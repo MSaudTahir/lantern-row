@@ -32,6 +32,7 @@ function geometry(shapeKey, n, seatW) {
   return { PW: rx * 2 + seatW * 0.95, PH: ry * 2 + margin, rx, ry };
 }
 const TILT = { iso: 34, persp: 46 };
+const PHONE_WIDTH = 560;         // a short phone's table is nearly square, but still wants rows
 const PORTRAIT_TILT = 24;        // nearer to top-down on a phone, so the table is not a sliver
 const PORTRAIT_BLEED = 1.5;      // a phone may let the felt run off the sides to fill the height
 const ARROW_R = 52;    // how far the pointer arrow orbits from the middle of a name plate
@@ -371,7 +372,7 @@ export default function Table3D({
   const { w, h } = useBox(sceneRef);
   const portrait = h > w * 1.02;
   // On a phone the table is upright rows instead of a ring of seats, always flat and always whole.
-  const rows = portrait && tableShape === 'auto' && w > 0;
+  const rows = (portrait || w < PHONE_WIDTH) && tableShape === 'auto' && w > 0;
   const seatStyle = rows ? 'flat' : wantedSeats;
   const camera = rows ? 'iso' : wantedCamera;
   const shapeKey = tableShape === 'auto' ? (portrait ? 'round' : 'wide') : tableShape;

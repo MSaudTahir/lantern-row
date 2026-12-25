@@ -831,3 +831,8 @@ by port or by `PORT=3400` in `/proc/<pid>/environ`, never by process name.
   zones slide from the old layout to the new. Measure positions only at rest (`isGliding()`).
 - **Screens.** The scenery sits behind the routes and stays put. The game screen only fades in,
   because the opening deal is measured while it arrives.
+- **Installing.** `client/src/net/install.js` keeps Chrome's prompt for the home screen's install card;
+  iPhones get written steps. `updates.js` holds a new version until the player is on the home screen.
+  The page, manifest and service worker are served `no-cache`, hashed assets forever (the server,
+  `client/public/_headers` and `vercel.json` say the same). Needs https once it is not on localhost.
+  `scripts/checks/pwa-test.mjs` covers all of it on its own port.

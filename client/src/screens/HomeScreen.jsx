@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useSyncExternalStore } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useAppStore } from '../store/useAppStore.js';
 import { clearHistory, toggleFave } from '../store/profile.js';
@@ -6,6 +6,7 @@ import { send } from '../net/connection.js';
 import CardCase from '../cards/CardCase.jsx';
 import CardFace from '../cards/CardFace.jsx';
 import CardViewer from '../cards/CardViewer.jsx';
+import InstallCard from '../ui/InstallCard.jsx';
 import Icon from '../ui/Icon.jsx';
 import PackPicker from '../packs/PackPicker.jsx';
 import { cardById } from '../packs/active.js';
@@ -51,6 +52,14 @@ function lastGame({ won, winner, others, at }) {
   return `${winner} won your last game, ${when(at)}. Time for a rematch?`;
 }
 
+function useOnline() {
+  return useSyncExternalStore((fn) => {
+    window.addEventListener('online', fn);
+    window.addEventListener('offline', fn);
+    return () => { window.removeEventListener('online', fn); window.removeEventListener('offline', fn); };
+  }, () => navigator.onLine);
+}
+
 export default function HomeScreen() {
   const roomList = useAppStore((s) => s.roomList);
   const connected = useAppStore((s) => s.connected);
@@ -65,7 +74,10 @@ export default function HomeScreen() {
   const profile = useAppStore((s) => s.profile);
   const updateProfile = useAppStore((s) => s.updateProfile);
 
-  const ready = !!name.trim();
+  const online = useOnline();
+  const named = !!name.trim();
+  const ready = named && connected;
+  const hostLabel = !named ? 'Add your name to play' : connected ? 'Host a game' : online ? 'Connecting…' : 'You are offline';
   const faves = profile.faves || STARTER_FAVES;
   const people = Object.entries(profile.people).sort((a, b) => b[1].at - a[1].at).slice(0, 5);
 
@@ -89,11 +101,11 @@ export default function HomeScreen() {
       <div className="home-scroll scroll-y">
         <header className="home-top">
           <h1 className="home-mark"><span>Lantern</span> Row</h1>
-          <span className={`conn-pill${connected ? ' on' : ''}`}><span className="conn-dot" />{connected ? 'Connected' : 'Connecting…'}</span>
+          <span className={`conn-pill${connected ? ' on' : ''}`}><span className="conn-dot" />{connected ? 'Connected' : online ? 'Connecting…' : 'Offline'}</span>
         </header>
 
         <motion.section className="home-me" initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }}>
-          <label className="home-greet" htmlFor="name-input">{ready ? `${greeting()},` : 'Welcome. What should we call you?'}</label>
+          <label className="home-greet" htmlFor="name-input">{named ? `${greeting()},` : 'Welcome. What should we call you?'}</label>
           <div className="home-name">
             <input
               id="name-input"
@@ -132,7 +144,7 @@ export default function HomeScreen() {
               <button className={!isPublic ? 'on' : ''} aria-pressed={!isPublic} onClick={() => setIsPublic(false)}><Icon name="lock" size={15} /> Private</button>
             </div>
             <p className="hint tight">{isPublic ? 'Anyone on this server can see it and join.' : 'Hidden from the list. Share the room code to invite people.'}</p>
-            <button className="btn block big" onClick={host} disabled={!ready}>{ready ? 'Host a game' : 'Add your name to play'}</button>
+            <button className="btn block big" onClick={host} disabled={!ready}>{hostLabel}</button>
           </motion.section>
 
           <motion.section className="glass home-panel" initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.12 }}>
@@ -179,6 +191,8 @@ export default function HomeScreen() {
             )}
           </AnimatePresence>
           </motion.section>
+
+          <InstallCard />
 
           {profile.games > 0 && (
             <motion.section className="glass home-panel" initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.18 }}>

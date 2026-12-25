@@ -1,6 +1,6 @@
 /* ================= 3D table scene ================= */
 
-.game-screen.mode-3d { gap: 6px; padding: 8px 8px calc(6px + var(--safe-bottom)); }
+.game-screen.mode-3d { gap: 6px; padding: calc(8px + var(--safe-top)) calc(8px + var(--safe-right)) calc(6px + var(--safe-bottom)) calc(8px + var(--safe-left)); }
 .table-wrap { position: relative; flex: 1; min-height: 0; display: flex; }
 .scene3d {
   position: relative;
@@ -421,7 +421,7 @@ body.dragging-card { cursor: grabbing; }
 .log-drawer {
   position: absolute;
   /* Stops above the action bar so the end-turn button stays reachable with the log open. */
-  top: 8px; right: 8px; bottom: 68px;
+  top: calc(8px + var(--safe-top)); right: 8px; bottom: calc(68px + var(--safe-bottom));
   width: min(360px, 88vw);
   z-index: 260;
   background: linear-gradient(180deg, rgba(28,40,74,0.97), rgba(13,20,38,0.97));
@@ -461,7 +461,7 @@ body.dragging-card { cursor: grabbing; }
 .peek-group { display: flex; flex-direction: column; gap: 4px; }
 .peek-row { display: flex; }
 @media (max-width: 640px) {
-  .log-drawer { left: 8px; width: auto; top: auto; bottom: 58px; height: 58%; }
+  .log-drawer { left: 8px; width: auto; top: auto; bottom: calc(62px + var(--safe-bottom)); height: 58%; }
   .hand-hint { font-size: 0.82rem; padding: 6px 12px; max-width: 94%; }
   .table-bubble { font-size: 0.82rem; padding: 7px 12px; }
   .zoom-controls { right: 6px; bottom: 6px; }

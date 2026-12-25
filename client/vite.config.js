@@ -10,20 +10,24 @@ export default defineConfig({
   plugins: [
     react(),
     VitePWA({
-      registerType: 'autoUpdate',
+      registerType: 'prompt', // src/net/updates.js decides when: never during a game
       includeAssets: ['favicon.ico', 'favicon.png', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'],
       manifest: {
+        id: '/',
+        scope: '/',
+        lang: 'en',
+        categories: ['games', 'entertainment'],
         name: 'Lantern Row',
         short_name: 'Lantern Row',
-        description: 'Fast-paced Lantern Row card game for 2-5 players',
+        description: 'A quick card game about lighting up a canal town, for 2-5 players',
         theme_color: '#22315a',
         background_color: '#16203a',
         display: 'standalone',
         orientation: 'portrait',
         start_url: '/',
         icons: [
-          { src: '/icons/icon-192.png', sizes: '192x192', type: 'image/png' },
-          { src: '/icons/icon-512.png', sizes: '512x512', type: 'image/png' },
+          { src: '/icons/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
+          { src: '/icons/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
           { src: '/icons/icon-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
         ],
       },
@@ -31,6 +35,7 @@ export default defineConfig({
       // We just want it installable and to load its own shell instantly.
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png,ico}'],
+        cleanupOutdatedCaches: true,
         navigateFallbackDenylist: [/^\/ws/],
       },
     }),

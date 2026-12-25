@@ -328,6 +328,8 @@
 .lobby-screen { position: relative; overflow: hidden; }
 
 /* ---------- home: you on one side, playing on the other ---------- */
+/* The scroll area keeps clear of the notch itself, so the scenery can run behind it. */
+.home-screen { padding-top: 0; padding-bottom: 0; align-items: center; }
 .home-scroll {
   position: relative; flex: 1; min-height: 0; width: 100%; max-width: 1080px;
   display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(320px, 1fr);
@@ -384,3 +386,11 @@
   .home-me { padding-top: 4px; }
   .home-faves { margin: 18px 0 24px; }
 }
+
+.install-card { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.install-card img { border-radius: 11px; }
+.install-card > div:nth-child(2) { flex: 1; min-width: 170px; }
+.install-card h2 { margin: 0 0 2px; }
+.install-card p { margin: 0; font-size: 0.86rem; color: var(--ink-dim); }
+.install-card p b { color: var(--ink); }
+.install-buttons { display: flex; gap: 8px; }

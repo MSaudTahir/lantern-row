@@ -94,7 +94,17 @@ function onMessage(raw) {
   }
 }
 
+// Phones drop the connection while the app is in the background: come straight back, no waiting.
+let watching = false;
+function watchNetwork() {
+  if (watching) return;
+  watching = true;
+  window.addEventListener('online', connect);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) connect(); });
+}
+
 export function connect() {
+  watchNetwork();
   if (ws && (ws.readyState === WebSocket.OPEN || ws.readyState === WebSocket.CONNECTING)) return;
   ws = new WebSocket(wsUrl());
 
@@ -107,7 +117,9 @@ export function connect() {
 
   ws.addEventListener('message', onMessage);
 
+  const mine = ws;
   ws.addEventListener('close', () => {
+    if (ws !== mine) return;
     useAppStore.getState().setConnected(false);
     clearTimeout(reconnectTimer);
     reconnectTimer = setTimeout(connect, 1500);

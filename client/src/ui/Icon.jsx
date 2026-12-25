@@ -14,6 +14,7 @@ const PATHS = {
     </>
   ),
   globe: <><circle cx="12" cy="12" r="9" /><path d="M3 12h18" /><path d="M12 3a15 15 0 0 1 0 18 15 15 0 0 1 0-18z" /></>,
+  share: <><path d="M12 14.5V3.5M8 7l4-3.8L16 7" /><path d="M8 10.5H5.5v10h13v-10H16" /></>,
   lock: <><rect x="4.5" y="10.5" width="15" height="10" rx="2.4" /><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3" /></>,
   cards: <><path d="M8 6.5 15.5 4.4a1.6 1.6 0 0 1 2 1.1l3 10.8" /><rect x="3.5" y="7.5" width="11.5" height="13" rx="2" /><path d="M9.2 10.8 12 14l-2.8 3.2L6.5 14z" fill="currentColor" stroke="none" /></>,
   house: <><path d="M4 20v-8h16v8zM2.5 12h19" /><path d="M8 12V9.5M16 12V9.5" /><circle cx="8" cy="6.8" r="2.8" /><circle cx="16" cy="6.8" r="2.8" /><path d="M10.2 15h3.6v5h-3.6z" fill="currentColor" stroke="none" /></>,

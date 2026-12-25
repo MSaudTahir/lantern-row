@@ -64,6 +64,9 @@ whole table in the waiting room. Words are in `shared/packs/`, drawings in `clie
 - **Lantern Row** (done): a canal town at dusk, paid for in glims.
 - **Mainboard** (done): computer parts, paid for in volts.
 - **Cars** (next): invented models and garages. No real brands, logos or car designs.
+- **Later**: Corporate, Music, Movie, Gaming, Sports, Family.
+
+Every deck uses invented names and art: no real brands, films, games, teams, bands or people.
 
 ## Stage 3: layout and feel
 
