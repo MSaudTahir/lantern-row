@@ -1,0 +1,53 @@
+:root {
+  --felt-1: #33477a;
+  --felt-2: #22315a;
+  --felt-3: #16203a;
+  --felt-4: #0d1426;
+
+  --panel: rgba(13, 20, 38, 0.6);
+  --panel-strong: rgba(9, 14, 28, 0.82);
+  --panel-light: rgba(255, 255, 255, 0.08);
+  --panel-border: rgba(255, 255, 255, 0.12);
+
+  --ink: #f6f2e6;
+  --ink-dim: #c9c2ac;
+  --ink-faint: #938f7e;
+
+  --gold-1: #ffe9b8;
+  --gold-2: #ffc35c;
+  --gold-3: #e58a3c;
+  --gold-4: #8a4a1c;
+
+  --danger-1: #ff6b6b;
+  --danger-2: #d7262e;
+  --danger-3: #8f161c;
+
+  --success-1: #6fe0a0;
+  --success-2: #1e8b3a;
+
+  --ink-btn: #2a2200;
+
+  --radius-sm: 8px;
+  --radius-md: 14px;
+  --radius-lg: 22px;
+  --radius-pill: 999px;
+
+  --shadow-drop: 0 10px 30px rgba(0, 0, 0, 0.45);
+  --shadow-drop-soft: 0 4px 14px rgba(0, 0, 0, 0.35);
+
+  --card-w: 124px;
+  --card-h: calc(var(--card-w) * 1.42);
+  --card-r: 7px;
+
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+}
+
+@media (max-width: 900px) { :root { --card-w: 110px; } }
+@media (max-width: 640px) { :root { --card-w: 92px; } }
+@media (max-width: 400px) { :root { --card-w: 84px; } }

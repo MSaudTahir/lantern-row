@@ -1,0 +1,112 @@
+import { useAppStore } from '../store/useAppStore.js';
+import { snapshot } from '../table/flight.js';
+
+let ws = null;
+let reconnectTimer = null;
+
+// By default the game server is whatever served this page, which is how `bun start` works. When the
+// client is hosted separately (a static host like Vercel cannot run a WebSocket server), point it
+// at the real server with VITE_WS_URL at build time, e.g. wss://deal.example.com/ws
+function wsUrl() {
+  const configured = import.meta.env.VITE_WS_URL;
+  if (configured) {
+    const url = configured.replace(/^http/, 'ws');
+    return /\/ws\/?$/.test(url) ? url.replace(/\/$/, '') : `${url.replace(/\/$/, '')}/ws`;
+  }
+  const proto = location.protocol === 'https:' ? 'wss' : 'ws';
+  return `${proto}://${location.host}/ws`;
+}
+
+export function send(msg) {
+  if (ws && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(msg));
+}
+
+function playerName(view, pid) {
+  const p = view.players.find((x) => x.id === pid);
+  return p ? p.name : '?';
+}
+
+const ACTION_LABELS = {
+  rent: 'charged Rent', birthday: "played Street Party", debtCollector: 'played Last Call',
+  slyDeal: 'played Light Fingers', forcedDeal: 'played Swap Meet', dealBreaker: 'played Clean Sweep',
+};
+
+function handleGameEvents(view) {
+  const store = useAppStore.getState();
+  for (const ev of view.events || []) {
+    if (ev.type === 'action') {
+      const name = playerName(view, ev.pid);
+      const label = ACTION_LABELS[ev.action] || ev.action;
+      store.pushToast(`${name} ${label}${ev.targetId ? ' on ' + playerName(view, ev.targetId) : ''}`);
+    } else if (ev.type === 'jsn') {
+      store.bumpJsnStamp();
+    } else if (ev.type === 'win') {
+      store.setWinInfo({ name: playerName(view, ev.pid) });
+    }
+  }
+}
+
+function onMessage(raw) {
+  const msg = JSON.parse(raw.data);
+  const store = useAppStore.getState();
+
+  switch (msg.type) {
+    case 'joined': {
+      localStorage.setItem('md-token', msg.token);
+      store.setIdentity(msg.pid, msg.roomId);
+      break;
+    }
+    case 'error':
+    case 'notice': {
+      store.pushToast(msg.msg);
+      break;
+    }
+    case 'roomList': {
+      store.setRoomList(msg.rooms);
+      if (store.screen !== 'lobby' && store.screen !== 'game') store.showHome(msg.rooms);
+      break;
+    }
+    case 'roomClosed': {
+      localStorage.removeItem('md-token');
+      store.pushToast(msg.msg || 'The host closed this game');
+      store.showHome();
+      send({ type: 'listRooms' });
+      break;
+    }
+    case 'lobby': {
+      store.setIdentity(msg.you, msg.roomId);
+      store.showLobby(msg);
+      store.setWinInfo(null);
+      break;
+    }
+    case 'view': {
+      store.setIdentity(msg.view.you, msg.roomId || store.myRoomId);
+      snapshot();
+      store.showGame(msg);
+      handleGameEvents(msg.view);
+      break;
+    }
+    default:
+      break;
+  }
+}
+
+export function connect() {
+  if (ws && (ws.readyState === WebSocket.OPEN || ws.readyState === WebSocket.CONNECTING)) return;
+  ws = new WebSocket(wsUrl());
+
+  ws.addEventListener('open', () => {
+    useAppStore.getState().setConnected(true);
+    const token = localStorage.getItem('md-token');
+    if (token) send({ type: 'reconnect', token });
+    else send({ type: 'listRooms' });
+  });
+
+  ws.addEventListener('message', onMessage);
+
+  ws.addEventListener('close', () => {
+    useAppStore.getState().setConnected(false);
+    clearTimeout(reconnectTimer);
+    reconnectTimer = setTimeout(connect, 1500);
+  });
+}

@@ -1,0 +1,244 @@
+@import './tokens.css';
+@import './buttons.css';
+
+* { box-sizing: border-box; }
+html, body, #root { height: 100%; }
+
+html {
+  background: var(--felt-4);
+  /* Prevent the classic mobile-browser overscroll bounce that makes a fixed-height app feel scrolly. */
+  overscroll-behavior: none;
+}
+
+body {
+  margin: 0;
+  color: var(--ink);
+  font-family: 'Segoe UI', system-ui, -apple-system, 'Inter', sans-serif;
+  background:
+    radial-gradient(ellipse 120% 80% at 30% 0%, var(--felt-1) 0%, var(--felt-2) 45%, var(--felt-3) 80%, var(--felt-4) 100%);
+  -webkit-font-smoothing: antialiased;
+  overscroll-behavior: none;
+}
+
+#root { display: flex; flex-direction: column; }
+
+.app-shell {
+  height: 100dvh;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  position: relative;
+}
+
+.route-frame {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+/* A "screen" always fills the viewport and owns its own scroll regions — the page itself never scrolls. */
+.screen {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding-top: var(--safe-top);
+  padding-bottom: var(--safe-bottom);
+  padding-left: var(--safe-left);
+  padding-right: var(--safe-right);
+}
+
+h1, h2, h3 { margin: 0; }
+
+a { color: inherit; }
+
+.glass {
+  background: var(--panel);
+  border: 1px solid var(--panel-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-drop-soft), 0 1px 0 rgba(255,255,255,0.06) inset;
+  backdrop-filter: blur(10px);
+}
+
+.gold-text {
+  color: var(--gold-2);
+  text-shadow: 0 2px 10px rgba(0,0,0,0.45);
+}
+
+.section-label {
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: var(--ink-faint);
+  font-weight: 700;
+}
+
+.scroll-x {
+  overflow-x: auto;
+  overflow-y: hidden;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+}
+.scroll-y {
+  overflow-y: auto;
+  overflow-x: hidden;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+  min-height: 0;
+}
+.scroll-x::-webkit-scrollbar, .scroll-y::-webkit-scrollbar { width: 6px; height: 6px; }
+.scroll-x::-webkit-scrollbar-thumb, .scroll-y::-webkit-scrollbar-thumb {
+  background: rgba(255,255,255,0.18); border-radius: 4px;
+}
+
+/* Toggle switch (public/private) */
+.switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+  user-select: none;
+}
+.switch-track {
+  width: 46px;
+  height: 26px;
+  border-radius: var(--radius-pill);
+  background: linear-gradient(180deg, #2a3557, #151d36);
+  box-shadow: 0 2px 5px rgba(0,0,0,0.4) inset;
+  position: relative;
+  transition: background 0.2s;
+  flex-shrink: 0;
+}
+.switch-thumb {
+  position: absolute;
+  top: 3px; left: 3px;
+  width: 20px; height: 20px;
+  border-radius: 50%;
+  background: linear-gradient(180deg, #fbfaf4, #d9d2ba);
+  box-shadow: 0 2px 4px rgba(0,0,0,0.4);
+  transition: transform 0.22s var(--ease-out);
+}
+.switch.on .switch-track { background: linear-gradient(180deg, var(--success-1), var(--success-2)); }
+.switch.on .switch-thumb { transform: translateX(20px); }
+
+/* Toasts */
+.toast-layer {
+  position: fixed;
+  top: calc(var(--safe-top) + 14px);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 500;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-items: center;
+  pointer-events: none;
+  width: min(92vw, 420px);
+}
+.toast {
+  background: var(--panel-strong);
+  border: 1px solid var(--panel-border);
+  color: var(--ink);
+  padding: 10px 18px;
+  border-radius: var(--radius-pill);
+  font-size: 0.85rem;
+  box-shadow: var(--shadow-drop-soft);
+  text-align: center;
+}
+
+.jsn-stamp {
+  position: fixed;
+  top: 38%;
+  left: 50%;
+  z-index: 600;
+  font-size: clamp(2rem, 10vw, 3.4rem);
+  font-weight: 900;
+  color: var(--danger-1);
+  border: 6px solid var(--danger-1);
+  border-radius: var(--radius-md);
+  padding: 8px 26px;
+  background: rgba(10, 10, 10, 0.55);
+  pointer-events: none;
+  letter-spacing: 0.05em;
+}
+
+/* Modal */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.55);
+  z-index: 700;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+@media (min-width: 640px) {
+  .modal-backdrop { align-items: center; }
+}
+.modal-sheet {
+  width: 100%;
+  max-width: 480px;
+  max-height: 86dvh;
+  background: linear-gradient(180deg, #1c1f1a, #14160f);
+  border: 1px solid var(--panel-border);
+  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+  box-shadow: var(--shadow-drop);
+  padding: 20px;
+  padding-bottom: calc(20px + var(--safe-bottom));
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+@media (min-width: 640px) {
+  .modal-sheet { border-radius: var(--radius-lg); }
+}
+.modal-sheet h2 { color: var(--gold-2); font-size: 1.15rem; margin-bottom: 6px; }
+.modal-sheet p.hint { color: var(--ink-dim); font-size: 0.85rem; margin: 4px 0 4px; }
+.modal-options { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+.modal-cardlist {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 14px 0;
+  overflow-y: auto;
+  min-height: 0;
+  padding: 4px;
+}
+.modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
+.pay-total { font-weight: 700; color: var(--gold-2); }
+
+.pickable { border-radius: var(--radius-sm); cursor: pointer; transition: transform 0.12s var(--ease-out); }
+.pickable:active { transform: scale(0.96); }
+.pickable.selected { outline: 3px solid var(--gold-2); outline-offset: 2px; border-radius: var(--radius-sm); }
+
+/* Win overlay */
+#confetti-canvas { position: fixed; inset: 0; pointer-events: none; z-index: 550; }
+.win-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.68);
+  z-index: 560;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  padding: 20px;
+  text-align: center;
+}
+.win-overlay h1 { font-size: clamp(1.8rem, 8vw, 3rem); color: var(--gold-2); text-shadow: 0 4px 20px rgba(0,0,0,0.6); }
+
+@media (prefers-reduced-motion: reduce) {
+  * { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}
+
+
+/* ---- icons ---- */
+.icon { display: inline-block; vertical-align: -0.15em; flex-shrink: 0; }
+.btn .icon, .seg button .icon { vertical-align: -0.18em; }
+.tag-ic { vertical-align: -0.12em; margin-left: 3px; }
+.btn.icon { line-height: 0; }

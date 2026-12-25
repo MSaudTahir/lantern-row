@@ -1,0 +1,467 @@
+import { useState, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
+import { AnimatePresence, motion } from 'framer-motion';
+import { cardById, canBeColor } from '@shared/cards.js';
+import { useAppStore } from '../store/useAppStore.js';
+import { send } from '../net/connection.js';
+import { playCard } from '../game/promptEngine.js';
+import { runFlights, eventCardIds } from '../table/flight.js';
+import { beginPlay, beginMove, beginRentFor, isValidTarget, pickTarget, myResponse, MONEY_PENDING, payableCards, rentAmount } from '../game/targeting.js';
+import { TABLE_THEMES } from '../table/tableThemes.js';
+import Card, { CardBack, FlatCard } from '../cards/Card.jsx';
+import Table3D from '../table/Table3D.jsx';
+import Hand from '../game/Hand.jsx';
+import LogPanel from '../game/LogPanel.jsx';
+import ActionBar from '../game/ActionBar.jsx';
+import CardViewer from '../cards/CardViewer.jsx';
+import PayTray from '../game/PayTray.jsx';
+import Icon from '../ui/Icon.jsx';
+
+const ACTION_LABELS = { rent: 'Rent', birthday: "Street Party", debtCollector: 'Last Call', slyDeal: 'Light Fingers', forcedDeal: 'Swap Meet', dealBreaker: 'Clean Sweep' };
+
+function statusFor(view) {
+  if (view.pending) {
+    const actor = view.players.find((p) => p.id === view.pending.actor);
+    const waiting = Object.entries(view.pending.targets)
+      .filter(([, t]) => t.status !== 'done')
+      .map(([pid]) => (view.players.find((p) => p.id === pid) || {}).name)
+      .join(', ');
+    return `${actor?.name} played ${ACTION_LABELS[view.pending.type] || view.pending.type}${view.pending.amount ? ` for ${view.pending.amount}g` : ''} — waiting on ${waiting}`;
+  }
+  if (view.turn === view.you) return `Your turn — ${view.playsLeft} play${view.playsLeft === 1 ? '' : 's'} left`;
+  return `${(view.players.find((p) => p.id === view.turn) || {}).name}'s turn`;
+}
+
+export default function GameScreen() {
+  const view = useAppStore((s) => s.view);
+  const connectedMap = useAppStore((s) => s.connectedMap);
+  const tableTheme = useAppStore((s) => s.tableTheme);
+  const setTableTheme = useAppStore((s) => s.setTableTheme);
+  const seatStyle = useAppStore((s) => s.seatStyle);
+  const setSeatStyle = useAppStore((s) => s.setSeatStyle);
+  const tableShape = useAppStore((s) => s.tableShape);
+  const setTableShape = useAppStore((s) => s.setTableShape);
+  const camera = useAppStore((s) => s.camera);
+  const setCamera = useAppStore((s) => s.setCamera);
+  const logOpen = useAppStore((s) => s.logOpen);
+  const toggleLog = useAppStore((s) => s.toggleLog);
+  const menuOpen = useAppStore((s) => s.menuOpen);
+  const toggleMenu = useAppStore((s) => s.toggleMenu);
+  const targeting = useAppStore((s) => s.targeting);
+  const setTargeting = useAppStore((s) => s.setTargeting);
+  const handOrder = useAppStore((s) => s.handOrder);
+  const setHandOrder = useAppStore((s) => s.setHandOrder);
+  const viewCardId = useAppStore((s) => s.viewCardId);
+  const setViewCardId = useAppStore((s) => s.setViewCardId);
+  const pushToast = useAppStore((s) => s.pushToast);
+  const hostId = useAppStore((s) => s.hostId);
+  const myPid = useAppStore((s) => s.myPid);
+
+  const [armedId, setArmedId] = useState(null);
+  const [draggingId, setDraggingId] = useState(null);
+  const [autoEnd, setAutoEnd] = useState(null);
+  const [endArmed, setEndArmed] = useState(false);
+  const armRef = useRef(null);
+
+  // Fly the cards the server says moved, once React has committed the new view.
+  useLayoutEffect(() => {
+    if (view) runFlights(view);
+    setArmedId(null);
+    // A prompt must never outlive its card: once the play has landed (or the turn moved on) the
+    // info line above the hand goes back to normal instead of showing stale text.
+    const t = useAppStore.getState().targeting;
+    if (t && t.kind !== 'pay' && t.kind !== 'discard') {
+      const myHand = view?.players.find((p) => p.id === view.you)?.hand || [];
+      if (t.kind === 'blocked' || (t.cardId && !myHand.includes(t.cardId)) || view?.turn !== view?.you) {
+        setTargeting(null);
+      }
+    }
+  }, [view]);
+
+  // A fresh turn always starts with the end-turn button unarmed.
+  useEffect(() => { setEndArmed(false); clearTimeout(armRef.current); }, [view?.turnNo]);
+
+  const me = view?.players.find((p) => p.id === view.you);
+  const handIds = me?.hand || [];
+  const handKey = handIds.join(',');
+
+  // Keep the player's own hand ordering, appending freshly drawn cards at the end.
+  useEffect(() => {
+    if (!me) return;
+    const present = new Set(handIds);
+    const kept = handOrder.filter((id) => present.has(id));
+    const added = handIds.filter((id) => !kept.includes(id));
+    const next = [...kept, ...added];
+    if (next.length !== handOrder.length || next.some((id, i) => handOrder[i] !== id)) setHandOrder(next);
+  }, [handKey]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const resp = view ? myResponse(view) : null;
+  const haveJSN = me?.hand.find((id) => cardById(id).action === 'justSayNo');
+  const myTurn = view && view.turn === view.you;
+  const playsLeft = view?.playsLeft ?? 0;
+  const mustDiscard = !!(myTurn && !view.pending && me && me.hand.length > 7);
+  const canEndTurn = !!(myTurn && !view.pending && me && me.hand.length <= 7);
+
+  // 2D keeps the old modal prompts; 3D resolves everything on the table.
+  
+  // With no Not Tonight in hand there is nothing to decide — let it happen and say what happened.
+  useEffect(() => {
+    if (!view || !resp || haveJSN) return;
+    const p = resp.pending;
+    const actor = view.players.find((x) => x.id === p.actor);
+    const label = ACTION_LABELS[p.type] || p.type;
+    if (!resp.isTarget) {
+      const t = view.players.find((x) => x.id === resp.targetId);
+      send({ type: 'respond', action: 'accept', targetId: resp.targetId });
+      pushToast(`${t?.name} said Not Tonight — your ${label} was cancelled`);
+      return;
+    }
+    if (MONEY_PENDING.has(p.type)) {
+      if (payableCards(me).length === 0) {
+        send({ type: 'respond', action: 'pay', cardIds: [] });
+        pushToast(`${actor?.name}'s ${label}: you had nothing to pay with`);
+      }
+      return; // otherwise the pay tray opens
+    }
+    send({ type: 'respond', action: 'accept' });
+    pushToast(`${actor?.name} played ${label} on you — no Not Tonight in hand`);
+  }, [resp?.sig, haveJSN]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Owing money opens the pay tray.
+  useEffect(() => {
+    if (!view) return;
+    const owing = resp && resp.isTarget && MONEY_PENDING.has(resp.pending.type) && payableCards(me).length > 0;
+    if (owing && targeting?.sig !== resp.sig) {
+      setTargeting({ kind: 'pay', amount: resp.pending.amount, selected: [], sig: resp.sig, prompt: `Pay ${resp.pending.amount}g` });
+    } else if (!owing && targeting?.kind === 'pay') {
+      setTargeting(null);
+    }
+  }, [resp?.sig, view]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Over the hand limit with no plays left: pick what to throw away.
+  useEffect(() => {
+    if (!view) return;
+    const need = me ? me.hand.length - 7 : 0;
+    if (mustDiscard && playsLeft === 0 && targeting?.kind !== 'discard') {
+      setTargeting({ kind: 'discard', need, selected: [], prompt: 'Discard down to 7' });
+    } else if (!mustDiscard && targeting?.kind === 'discard') {
+      setTargeting(null);
+    }
+  }, [mustDiscard, playsLeft, handKey]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Once the last play is used the turn ends itself. There is no way to linger: the countdown runs
+  // to zero, and pressing End turn once during it just ends the turn now.
+  useEffect(() => {
+    if (!view) return;
+    const idle = myTurn && playsLeft === 0 && !view.pending && canEndTurn && !targeting;
+    if (!idle) { setAutoEnd(null); return; }
+    setAutoEnd(10);
+    const iv = setInterval(() => {
+      setAutoEnd((s) => {
+        if (s === null) return null;
+        if (s <= 1) { clearInterval(iv); send({ type: 'endTurn' }); return null; }
+        return s - 1;
+      });
+    }, 1000);
+    return () => clearInterval(iv);
+  }, [myTurn, playsLeft, canEndTurn, !!targeting, view?.turnNo, !!view?.pending]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  if (!view || !me) return null;
+
+  const orderedHand = handOrder.length === handIds.length ? handOrder : handIds;
+  const payable = payableCards(me);
+  const paySelected = targeting?.kind === 'pay' ? targeting.selected : [];
+  const payTotal = paySelected.reduce((t, id) => t + cardById(id).value, 0);
+  const payAmount = targeting?.kind === 'pay' ? targeting.amount : 0;
+  const payValid = targeting?.kind === 'pay' && (payTotal >= payAmount || paySelected.length === payable.length);
+  const payLocked = targeting?.kind === 'pay' && payTotal >= payAmount;
+
+  function valid(d) {
+    if (!targeting) return false;
+    if (targeting.kind === 'pay') {
+      if (d.type !== 'card' || d.pid !== view.you || d.value <= 0) return false;
+      return paySelected.includes(d.cardId) || !payLocked;
+    }
+    return isValidTarget(targeting, d, view);
+  }
+
+  function handleTarget(descriptors) {
+    if (!targeting) {
+      // Nothing in progress: tapping one of your own wild properties starts moving it.
+      const mine = descriptors.find((x) => x.type === 'card' && x.pid === view.you && x.zone === 'props');
+      if (mine && myTurn && !view.pending && cardById(mine.cardId).wild) {
+        setTargeting(beginMove(mine.cardId, view));
+      }
+      return;
+    }
+    const d = descriptors.find((x) => valid(x));
+    if (!d) return;
+    setTargeting(pickTarget(targeting, d, view, send));
+  }
+
+  function handleChip(color) {
+    if (targeting?.kind !== 'propColor' && targeting?.kind !== 'moveColor') return;
+    setTargeting(pickTarget(targeting, { type: 'colorChip', color }, view, send));
+  }
+
+  function startPlay(id) {
+    if (!myTurn || view.pending || playsLeft <= 0) {
+      const card = cardById(id);
+      if (card.wild && card.kind === 'property') return; // handled on the table
+      pushToast(view.pending ? 'An action is waiting to resolve' : myTurn ? 'No plays left this turn' : 'Not your turn');
+      return;
+    }
+    setTargeting(beginPlay(id, view, send));
+  }
+
+  // Tapping a card arms it; tapping the same card again plays it, so a stray tap costs nothing.
+  function handleHandTap(id) {
+    if (targeting?.kind === 'discard') {
+      const sel = new Set(targeting.selected);
+      sel.has(id) ? sel.delete(id) : sel.add(id);
+      setTargeting({ ...targeting, selected: [...sel] });
+      return;
+    }
+    if (targeting?.kind === 'pay') { pushToast('Pick cards from the tray to pay with'); return; }
+    if (targeting) { setTargeting(null); setArmedId(null); return; }
+    if (armedId === id) { setArmedId(null); startPlay(id); return; }
+    setArmedId(id);
+  }
+
+  function handleDrop(id, el) {
+    if (targeting?.kind === 'discard' || targeting?.kind === 'pay') return;
+    const card = cardById(id);
+    const kind = el?.dataset?.drop;
+    if (!myTurn || view.pending || playsLeft <= 0) { pushToast(myTurn ? 'No plays left this turn' : 'Not your turn'); return; }
+
+    if (kind === 'bank') {
+      if (card.kind === 'property') { pushToast('Properties go in front of you, not in the bank'); return; }
+      send({ type: 'bank', cardId: id });
+      return;
+    }
+    if (kind === 'color' && el) {
+      const color = el.dataset.color;
+      if (card.kind === 'property' && canBeColor(card, color)) { send({ type: 'property', cardId: id, color }); return; }
+    }
+    if (kind === 'set' && el) {
+      const color = el.dataset.color;
+      const index = Number(el.dataset.index);
+      if (card.kind === 'property' && canBeColor(card, color)) { send({ type: 'property', cardId: id, color }); return; }
+      if (card.action === 'house' || card.action === 'hotel') { send({ type: card.action, cardId: id, stackIndex: index }); return; }
+      // A rent card dropped on one of your sets charges rent for that colour straight away; only a
+      // wild rent then asks who pays.
+      if (card.kind === 'rent' && (card.colors === 'any' || card.colors.includes(color))) {
+        const owned = me.sets.some((st) => st.color === color && st.cards.length > 0);
+        if (owned) { setTargeting(beginRentFor(id, color, view, send)); return; }
+      }
+    }
+    setTargeting(beginPlay(id, view, send));
+  }
+
+  // End turn asks twice, so a stray tap never throws away the rest of your turn.
+  // Any interaction cancels the auto-end countdown. Touching the table (but not the hand itself)
+  // also disarms whichever card was waiting for its second tap.
+  function onScreenPointerDown(e) {
+    if (!e.target?.closest?.('.hand-dock')) setArmedId(null);
+  }
+
+  function requestEndTurn() {
+    // Nothing left to play, so there is nothing to protect against: one press ends the turn.
+    if ((view?.playsLeft ?? 0) <= 0) {
+      clearTimeout(armRef.current);
+      setEndArmed(false);
+      send({ type: 'endTurn' });
+      return;
+    }
+    if (!endArmed) {
+      setEndArmed(true);
+      clearTimeout(armRef.current);
+      armRef.current = setTimeout(() => setEndArmed(false), 3000);
+      return;
+    }
+    clearTimeout(armRef.current);
+    setEndArmed(false);
+    send({ type: 'endTurn' });
+  }
+
+  function confirmBar() {
+    if (targeting?.kind === 'rentConfirm') {
+      send({ type: 'rent', cardId: targeting.cardId, color: targeting.color, targetId: targeting.targetId, doubleIds: targeting.doubleIds });
+      setTargeting(null);
+    } else if (targeting?.kind === 'discard') {
+      send({ type: 'discard', cardIds: targeting.selected });
+      setTargeting(null);
+    } else if (targeting?.kind === 'pay') {
+      send({ type: 'respond', action: 'pay', cardIds: targeting.selected });
+      setTargeting(null);
+    }
+  }
+
+  function toggleDouble() {
+    if (targeting?.kind !== 'rentConfirm') return;
+    const on = targeting.doubleIds.length > 0;
+    setTargeting({ ...targeting, doubleIds: on ? [] : [targeting.doubles[0]] });
+  }
+
+  function onJSN() {
+    send({ type: 'respond', action: 'jsn', cardId: haveJSN, targetId: resp.isTarget ? undefined : resp.targetId });
+    setTargeting(null);
+  }
+  function onAccept() {
+    send({ type: 'respond', action: 'accept', targetId: resp.isTarget ? undefined : resp.targetId });
+    setTargeting(null);
+  }
+
+  const pendingText = view.pending ? statusFor(view) : null;
+  const stencilIds = [...new Set([...eventCardIds(view), ...handIds])];
+  const stencils = (
+    <div id="flight-stencils" aria-hidden="true">
+      {stencilIds.map((id) => <FlatCard key={id} id={id} />)}
+      <div data-stencil-back><CardBack /></div>
+    </div>
+  );
+
+  const tools = (
+    <div className="ab-tools">
+      <button className="btn ghost icon" title="Game log" onClick={() => toggleLog()}><Icon name="menu" size={19} /></button>
+      <div className="menu-wrap">
+        <button className="btn ghost icon" title="Settings" onClick={() => toggleMenu()}><Icon name="settings" size={19} /></button>
+        <AnimatePresence>
+          {menuOpen && (
+            <motion.div className="menu-pop" initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }}>
+              <div className="section-label">Table</div>
+              <div className="theme-grid">
+                {Object.entries(TABLE_THEMES).map(([key, t]) => (
+                  <button
+                    key={key}
+                    className={`theme-swatch${tableTheme === key ? ' on' : ''}`}
+                    style={{ background: t.swatch }}
+                    title={t.name}
+                    onClick={() => setTableTheme(key)}
+                  />
+                ))}
+              </div>
+              <div className="section-label" style={{ marginTop: 10 }}>Table shape</div>
+              <div className="seg">
+                <button className={tableShape === 'auto' ? 'on' : ''} onClick={() => setTableShape('auto')}>Auto</button>
+                <button className={tableShape === 'wide' ? 'on' : ''} onClick={() => setTableShape('wide')}>Wide</button>
+                <button className={tableShape === 'round' ? 'on' : ''} onClick={() => setTableShape('round')}>Round</button>
+              </div>
+              <div className="section-label" style={{ marginTop: 10 }}>Camera</div>
+              <div className="seg">
+                <button className={camera === 'iso' ? 'on' : ''} onClick={() => setCamera('iso')}>Flat angle</button>
+                <button className={camera === 'persp' ? 'on' : ''} onClick={() => setCamera('persp')}>Perspective</button>
+              </div>
+              <div className="section-label" style={{ marginTop: 10 }}>Opponent cards</div>
+              <div className="seg">
+                <button className={seatStyle === 'float' ? 'on' : ''} onClick={() => setSeatStyle('float')}>Floating</button>
+                <button className={seatStyle === 'flat' ? 'on' : ''} onClick={() => setSeatStyle('flat')}>Flat on table</button>
+              </div>
+              {myPid === hostId && (
+                <>
+                  <div className="section-label" style={{ marginTop: 12 }}>Host</div>
+                  <button
+                    className="btn danger block small"
+                    onClick={() => {
+                      if (confirm('End this game and send everyone back to the waiting room?')) {
+                        send({ type: 'endGame' });
+                        toggleMenu(false);
+                      }
+                    }}
+                  >
+                    End game
+                  </button>
+                </>
+              )}
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </div>
+    </div>
+  );
+
+  // Hand first, then the action bar right at the bottom edge: table, hand, controls.
+  const bottom = (
+    <div className="hand-dock" data-anchor={`hand-${view.you}`}>
+      {targeting?.kind === 'pay' ? (
+        <PayTray
+          me={me}
+          amount={payAmount}
+          selected={paySelected}
+          locked={payLocked}
+          onToggle={(id) => {
+            const sel = new Set(paySelected);
+            sel.has(id) ? sel.delete(id) : sel.add(id);
+            setTargeting({ ...targeting, selected: [...sel] });
+          }}
+        />
+      ) : (
+        <Hand
+          ids={orderedHand}
+          playable={myTurn && !view.pending && playsLeft > 0 && !targeting}
+          armedId={armedId}
+          selected={targeting?.kind === 'discard' ? targeting.selected : []}
+          onTap={handleHandTap}
+          onReorder={setHandOrder}
+          onDropOnTable={handleDrop}
+          onDragStart={setDraggingId}
+          onDragEnd={() => setDraggingId(null)}
+          onView={setViewCardId}
+        />
+      )}
+      <ActionBar
+        view={view}
+        targeting={targeting}
+        onCancel={() => setTargeting(null)}
+        onChip={handleChip}
+        onConfirm={confirmBar}
+        onToggleDouble={toggleDouble}
+        resp={targeting?.kind === 'pay' ? resp : (targeting ? null : resp)}
+        haveJSN={haveJSN}
+        onJSN={onJSN}
+        onAccept={onAccept}
+        payTotal={payTotal}
+        payValid={payValid}
+        myTurn={myTurn}
+        canEndTurn={canEndTurn}
+        autoEnd={autoEnd}
+        onEndTurn={requestEndTurn}
+        endArmed={endArmed}
+        playsLeft={playsLeft}
+        armedName={armedId ? cardById(armedId).name : null}
+        onCancelArm={() => setArmedId(null)}
+        tools={tools}
+      />
+    </div>
+  );
+
+  const overlays = (
+    <>
+      <LogPanel view={view} open={logOpen} onClose={() => toggleLog(false)} />
+      <CardViewer id={viewCardId} onClose={() => setViewCardId(null)} />
+      {stencils}
+    </>
+  );
+
+  return (
+    <div className="screen game-screen mode-3d" onPointerDownCapture={onScreenPointerDown}>
+      <div className="table-wrap">
+        <Table3D
+          view={view}
+          connectedMap={connectedMap}
+          theme={tableTheme}
+          seatStyle={seatStyle}
+          tableShape={tableShape}
+          camera={camera}
+          targeting={targeting}
+          dragCard={draggingId ? cardById(draggingId) : null}
+          onTarget={handleTarget}
+          valid={valid}
+          onView={setViewCardId}
+          pendingText={pendingText}
+        />
+      </div>
+      {bottom}
+      {overlays}
+    </div>
+  );
+}

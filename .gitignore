@@ -1,0 +1,8 @@
+node_modules/
+*.log
+client/dist/
+.DS_Store
+.env*
+
+.check-output/
+examples/

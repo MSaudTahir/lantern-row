@@ -1,0 +1,20 @@
+{
+  "name": "lantern-row",
+  "version": "1.0.0",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "dev": "concurrently -n server,client -c green,cyan \"sh scripts/run.sh server/server.js\" \"sh scripts/client.sh dev\"",
+    "build": "sh scripts/client.sh install && sh scripts/client.sh build",
+    "start": "sh scripts/run.sh server/server.js",
+    "start:dev": "PORT=3400 sh scripts/run.sh server/server.js",
+    "test": "sh scripts/test.sh",
+    "postinstall": "sh scripts/client.sh install"
+  },
+  "dependencies": {
+    "ws": "^8.18.0"
+  },
+  "devDependencies": {
+    "concurrently": "^9.0.1"
+  }
+}

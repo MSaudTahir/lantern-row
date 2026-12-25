@@ -1,0 +1,73 @@
+.card {
+  width: var(--card-w);
+  height: var(--card-h);
+  border-radius: var(--card-r, 7px);
+  position: relative;
+  overflow: hidden;
+  user-select: none;
+  flex-shrink: 0;
+  cursor: default;
+  box-shadow:
+    0 1px 0 rgba(255,255,255,0.5),
+    0 6px 14px rgba(0,0,0,0.4),
+    0 1px 3px rgba(0,0,0,0.3);
+  transform-style: preserve-3d;
+  will-change: transform;
+}
+
+.card svg { display: block; width: 100%; height: 100%; pointer-events: none; }
+
+.card-gloss {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  mix-blend-mode: overlay;
+}
+
+.card-back {
+  width: var(--card-w);
+  height: var(--card-h);
+  border-radius: var(--card-r, 7px);
+  background:
+    repeating-linear-gradient(45deg, rgba(255,255,255,0.045) 0 6px, transparent 6px 12px),
+    linear-gradient(160deg, #4a5f9c, #22315a 55%, #16203a);
+  border: 3px solid var(--gold-2);
+  box-shadow: 0 6px 14px rgba(0,0,0,0.45), inset 0 0 0 2px rgba(0,0,0,0.25);
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.card-back-emblem {
+  width: 62%;
+  height: 74%;
+  border: 2px solid var(--gold-2);
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--gold-2);
+  font-weight: 900;
+  font-size: calc(var(--card-w) * 0.19);
+  letter-spacing: 0.02em;
+}
+
+.card.small, .card-back.small {
+  width: calc(var(--card-w) * 0.58);
+  height: calc(var(--card-h) * 0.58);
+  border-radius: 5px;
+}
+.card-back.small .card-back-emblem { font-size: calc(var(--card-w) * 0.6 * 0.19); }
+
+.card.playable { cursor: pointer; }
+.card.playable::after {
+  content: '';
+  position: absolute;
+  inset: -4px;
+  border-radius: 10px;
+  box-shadow: 0 0 14px 4px rgba(242,211,60,0.8);
+  pointer-events: none;
+  animation: card-glow 1.5s ease-in-out infinite;
+  z-index: -1;
+}
+@keyframes card-glow { 0%, 100% { opacity: 0.45; } 50% { opacity: 1; } }

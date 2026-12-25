@@ -1,0 +1,12 @@
+# Render reads this on "New > Blueprint". The free plan sleeps when idle and takes a few seconds
+# to wake, which is fine for a game night.
+services:
+  - type: web
+    name: lantern-row
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    plan: free
+    healthCheckPath: /
+    envVars:
+      - key: PORT
+        value: 8080

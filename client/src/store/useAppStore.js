@@ -1,0 +1,89 @@
+import { cardById } from '@shared/cards.js';
+import { create } from 'zustand';
+
+function readPref(key, fallback) {
+  try { return localStorage.getItem(key) || fallback; } catch { return fallback; }
+}
+function writePref(key, value) {
+  try { localStorage.setItem(key, value); } catch {}
+}
+
+// Central client state. The WebSocket connection (lib/connection.js) is the only thing that
+// writes the game payloads here; everything else just reads/dispatches actions.
+export const useAppStore = create((set, get) => ({
+  connected: false,
+  myPid: null,
+  myRoomId: null,
+
+  screen: 'home', // 'home' | 'lobby' | 'game'
+  roomList: [],
+  lobby: null,
+  view: null,
+  connectedMap: {},
+  hostId: null,
+
+  tableTheme: readPref('md-table', 'classic'),
+  // Cards lie flat on the table for everyone now. The key is deliberately not 'md-seats': that one
+  // holds the old per-browser choice, and reading it would keep showing floating cards to anyone
+  // who had picked that before it became the default.
+  seatStyle: readPref('md-seats2', 'flat'), // 'flat' lying on the felt, or 'float' above it
+  tableShape: readPref('md-shape', 'auto'),  // 'auto' | 'wide' | 'round'
+  camera: readPref('md-camera', 'iso'),      // 'iso' keeps far cards the same size as near ones
+  logOpen: false,
+  menuOpen: false,
+
+  handOrder: [],        // client-side hand ordering, so players can rearrange their hand
+  targeting: null,      // on-table action in progress — see lib/targeting.js
+  viewCardId: null,     // card being inspected full-screen
+
+  toasts: [],
+  modal: null,          // only used by the 2D fallback view
+  jsnStampKey: 0,
+  winInfo: null,
+
+  setConnected: (v) => set({ connected: v }),
+  setIdentity: (pid, roomId) => set({ myPid: pid, myRoomId: roomId }),
+
+  setTableTheme: (t) => { writePref('md-table', t); set({ tableTheme: t }); },
+  setSeatStyle: (v) => { writePref('md-seats2', v); set({ seatStyle: v }); },
+  setTableShape: (v) => { writePref('md-shape', v); set({ tableShape: v }); },
+  setCamera: (v) => { writePref('md-camera', v); set({ camera: v }); },
+  toggleLog: (open) => set((s) => ({ logOpen: open === undefined ? !s.logOpen : open, menuOpen: false })),
+  toggleMenu: (open) => set((s) => ({ menuOpen: open === undefined ? !s.menuOpen : open })),
+
+  setHandOrder: (ids) => set({ handOrder: ids }),
+  setTargeting: (t) => set({ targeting: t }),
+  setViewCardId: (id) => set({ viewCardId: id }),
+
+  showHome: (roomList) => set({ screen: 'home', roomList: roomList ?? get().roomList, lobby: null, view: null, myRoomId: null, winInfo: null, targeting: null }),
+  setRoomList: (roomList) => set({ roomList }),
+
+  showLobby: (payload) => set({ screen: 'lobby', lobby: payload, myRoomId: payload.roomId, hostId: payload.hostId, targeting: null }),
+
+  showGame: (payload) => set({
+    screen: 'game',
+    view: payload.view,
+    connectedMap: payload.connected || {},
+    hostId: payload.hostId,
+    myRoomId: payload.roomId || get().myRoomId,
+  }),
+
+  pushToast: (text) => {
+    const id = Math.random().toString(36).slice(2);
+    set((s) => ({ toasts: [...s.toasts, { id, text }] }));
+    setTimeout(() => set((s) => ({ toasts: s.toasts.filter((t) => t.id !== id) })), 3000);
+  },
+
+  bumpJsnStamp: () => set((s) => ({ jsnStampKey: s.jsnStampKey + 1 })),
+  setWinInfo: (info) => set({ winInfo: info }),
+
+  openModal: (modal) => set({ modal }),
+  closeModal: () => set({ modal: null }),
+}));
+
+// Handy for debugging and for the scripted UI tests: the view here is already the redacted one
+// the server sent to this client, so this exposes nothing a player could not already see.
+if (typeof window !== 'undefined') {
+  window.__mdStore = useAppStore;
+  window.__mdCardById = cardById;
+}

@@ -1,0 +1,17 @@
+# fly launch --no-deploy picks this up; then `fly deploy`.
+app = "lantern-row"
+primary_region = "iad"
+
+[build]
+  dockerfile = "Dockerfile"
+
+[http_service]
+  internal_port = 8080
+  force_https = true
+  auto_stop_machines = "suspend"   # sleeps when empty, wakes on the next request
+  auto_start_machines = true
+  min_machines_running = 0
+
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "256mb"
