@@ -81,7 +81,7 @@ const MACHINES = {
     <>
       <path d="M-46 -50 H46 L52 50 H-52 Z" fill={PANEL} stroke={INK} strokeWidth="3" />
       <rect x="-38" y="-40" width="76" height="56" rx="4" fill={INK} />
-      <text y="-24" textAnchor="middle" fontFamily={MONO} fontSize="11" fontWeight="800" fill={t.hex}>1ST</text>
+      <text y="-26" textAnchor="middle" fontFamily={MONO} fontSize="11" fontWeight="800" fill={t.hex}>1ST</text>
       <text className="m-twinkle" y="-5" textAnchor="middle" fontFamily={MONO} fontSize="19" fontWeight="800" fill={LIT}>48200</text>
       <path d="M-28 6 h22 M4 6 h24" stroke={GOLD} strokeWidth="3" />
       <path d="M-24 36 h16 M-16 28 v16" stroke={SCREEN} strokeWidth="5" {...S} /><circle cx="14" cy="38" r="6" fill={RED} /><circle cx="31" cy="32" r="6" fill={GOLD} />

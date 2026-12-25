@@ -136,7 +136,7 @@ export function Caption({ title, text }) {
       <rect y="178" width={W} height={H - 178} fill={PAPER} />
       <Title lines={[title]} x={W / 2} y={199} width={W - 28} size={23} fill={DEEP} />
       <text textAnchor="middle" fontSize="12" fontWeight="500" fill={NIGHT}>
-        {wrapText(text, 27).map((l, i) => <tspan key={i} x={W / 2} y={225 + i * 15}>{l}</tspan>)}
+        {wrapText(text, 27).map((l, i) => <tspan key={i} x={W / 2} y={229 + i * 15}>{l}</tspan>)}
       </text>
     </>
   );

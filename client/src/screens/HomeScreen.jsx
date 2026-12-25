@@ -1,11 +1,10 @@
 import { useState, useSyncExternalStore } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useAppStore } from '../store/useAppStore.js';
-import { clearHistory, toggleFave } from '../store/profile.js';
+import { clearHistory } from '../store/profile.js';
 import { send } from '../net/connection.js';
-import CardCase from '../cards/CardCase.jsx';
+import Collection from '../cards/Collection.jsx';
 import CardFace from '../cards/CardFace.jsx';
-import CardViewer from '../cards/CardViewer.jsx';
 import InstallCard from '../ui/InstallCard.jsx';
 import Icon from '../ui/Icon.jsx';
 import PackPicker from '../packs/PackPicker.jsx';
@@ -25,11 +24,11 @@ const SUGGESTIONS = [
 ];
 
 // Shown until you choose your own. Card ids mean the same card in every pack.
-const deck = buildDeck();
-const firstCard = (test) => deck.find((id) => test(cardById(id)));
+const DECK = buildDeck();
+const firstCard = (test) => DECK.find((id) => test(cardById(id)));
 const STARTER_FAVES = [
   firstCard((c) => c.action === 'slyDeal'),
-  deck.findLast((id) => { const c = cardById(id); return !c.wild && c.colors?.[0] === 'darkblue'; }),
+  DECK.findLast((id) => { const c = cardById(id); return !c.wild && c.colors?.[0] === 'darkblue'; }),
   firstCard((c) => c.action === 'birthday'),
 ];
 
@@ -66,9 +65,7 @@ export default function HomeScreen() {
   const [name, setName] = useState(() => localStorage.getItem('md-name') || '');
   const [code, setCode] = useState('');
   const [isPublic, setIsPublic] = useState(true);
-  const [caseMode, setCaseMode] = useState(null); // null | 'browse' | 'pick'
-  const viewCardId = useAppStore((s) => s.viewCardId);
-  const setViewCardId = useAppStore((s) => s.setViewCardId);
+  const [deck, setDeck] = useState(null); // the open collection: { slot }, the card it was opened from
   const packId = useAppStore((s) => s.packId);
   const choosePack = useAppStore((s) => s.choosePack);
   const profile = useAppStore((s) => s.profile);
@@ -124,15 +121,12 @@ export default function HomeScreen() {
 
           <div className="home-faves">
             {faves.map((id, i) => (
-              <button key={id} className="home-fave" style={{ '--turn': `${(i - (faves.length - 1) / 2) * 9}deg`, '--drop': `${Math.abs(i - (faves.length - 1) / 2) * 12}px` }} onClick={() => setViewCardId(id)} title={cardById(id).name}>
+              <button key={id} className="home-fave" style={{ '--turn': `${(i - (faves.length - 1) / 2) * 9}deg`, '--drop': `${Math.abs(i - (faves.length - 1) / 2) * 12}px` }} onClick={() => setDeck({ slot: i })} title={cardById(id).name}>
                 <span className="card"><CardFace card={cardById(id)} /></span>
               </button>
             ))}
           </div>
-          <div className="home-links">
-            <button className="btn ghost small" onClick={() => setCaseMode('pick')}>{faves.length ? 'Change my cards' : 'Pick my cards'}</button>
-            <button className="btn ghost small" onClick={() => setCaseMode('browse')}>See every card</button>
-          </div>
+          <button className="btn ghost small home-deck" onClick={() => setDeck({ slot: null })}><Icon name="cards" size={16} /> See the whole deck</button>
         </motion.section>
 
         <div className="home-side">
@@ -178,7 +172,7 @@ export default function HomeScreen() {
                         <strong>{r.hostName}'s game</strong>
                         <span className="room-sub">
                           <span className="seat-pips">
-                            {Array.from({ length: 8 }, (_, i) => <i key={i} className={i < r.playerCount ? 'on' : ''} />)}
+                            {Array.from({ length: MAX_PLAYERS }, (_, i) => <i key={i} className={i < r.playerCount ? 'on' : ''} />)}
                           </span>
                           {r.playerCount}/{MAX_PLAYERS} · <code>{r.roomId}</code>
                         </span>
@@ -210,14 +204,16 @@ export default function HomeScreen() {
           )}
         </div>
       </div>
-      {caseMode && (
-        <CardCase
-          onClose={() => setCaseMode(null)}
-          faves={caseMode === 'pick' ? faves : undefined}
-          onFave={caseMode === 'pick' ? (id) => updateProfile((p) => ({ ...p, faves: toggleFave(p.faves || STARTER_FAVES, id) })) : undefined}
-        />
-      )}
-      <CardViewer id={viewCardId} onClose={() => setViewCardId(null)} />
+      <AnimatePresence>
+        {deck && (
+          <Collection
+            faves={faves}
+            startSlot={deck.slot}
+            onFaves={(next) => updateProfile((p) => ({ ...p, faves: next }))}
+            onClose={() => setDeck(null)}
+          />
+        )}
+      </AnimatePresence>
     </div>
   );
 }

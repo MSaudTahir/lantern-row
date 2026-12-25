@@ -30,7 +30,9 @@ export function addGame(profile, { won, winner, others, at }) {
 // Forgets games and people, but keeps the cards you chose.
 export const clearHistory = (profile) => ({ ...EMPTY, faves: profile.faves });
 
-// Picking a card past the limit drops the one picked longest ago.
-export function toggleFave(faves, id) {
-  return faves.includes(id) ? faves.filter((f) => f !== id) : [...faves, id].slice(-FAVES_SHOWN);
+// Puts a card in one of your places; while there is an empty one it goes there instead.
+export function placeFave(faves, id, slot) {
+  if (faves.includes(id)) return faves;
+  if (faves.length < FAVES_SHOWN) return [...faves, id];
+  return faves.map((f, i) => (i === slot ? id : f));
 }

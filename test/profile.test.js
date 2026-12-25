@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { addGame, clearHistory, readProfile, toggleFave } from '../client/src/store/profile.js';
+import { addGame, clearHistory, readProfile, placeFave } from '../client/src/store/profile.js';
 
 const game = (won, others, at) => ({ won, winner: won ? 'Me' : others[0], others, at });
 
@@ -24,7 +24,8 @@ test('only recent people are kept, and forgetting history keeps favourites', () 
   assert.deepEqual(clearHistory(p), { ...readProfile(), faves: ['c1'] });
 });
 
-test('favourites toggle and hold three', () => {
-  assert.deepEqual(toggleFave(['a', 'b'], 'a'), ['b']);
-  assert.deepEqual(toggleFave(['a', 'b', 'c'], 'd'), ['b', 'c', 'd']);
+test('favourites fill three places, then swap one out', () => {
+  assert.deepEqual(placeFave(['a', 'b'], 'c', 0), ['a', 'b', 'c']);
+  assert.deepEqual(placeFave(['a', 'b', 'c'], 'd', 1), ['a', 'd', 'c']);
+  assert.deepEqual(placeFave(['a', 'b', 'c'], 'c', 0), ['a', 'b', 'c']);
 });

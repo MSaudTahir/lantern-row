@@ -2,7 +2,7 @@
    in the viewer. A full table stays still. Never put these classes on an element that has its own
    transform attribute, because the animation would replace it: wrap it in a <g> instead. */
 @media (prefers-reduced-motion: no-preference) {
-  :is(.card:hover, .c3:hover, .pay-card:hover, .hand-slot.selected, .card-viewer-card, .on-stage .card) {
+  :is(.card:hover, .c3:hover, .pay-card:hover, .hand-slot.selected, .card-viewer-card, .on-stage .card, .col-big) {
     .m-flicker { animation: m-flicker 1.7s ease-in-out infinite; }
     .m-twinkle { animation: m-twinkle 2.6s ease-in-out infinite; }
     .m-ripple  { animation: m-ripple 3.4s ease-in-out infinite; }

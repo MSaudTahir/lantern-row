@@ -1,5 +1,5 @@
 // Measures every piece of text on every distinct card and reports anything that runs off the card
-// or sits on top of something else. Uses the card case, so it covers the whole deck.
+// or sits on top of something else. Uses the deck popup, so it covers every card, in every pack.
 import { chromePath } from '../lib/chrome.mjs';
 import { chromium } from 'playwright-core';
 const URL = process.env.MD_URL || 'http://localhost:3400';
@@ -7,18 +7,18 @@ const browser = await chromium.launch({ executablePath: chromePath(), headless: 
 const page = await (await browser.newContext({ viewport: { width: 1280, height: 1000 } })).newPage();
 page.on('pageerror', (e) => console.log('[pageerror]', e.message));
 await page.goto(URL, { waitUntil: 'networkidle' });
-await page.click('text=Card case');
+await page.click('.home-deck');
 await page.waitForTimeout(600);
 
 const report = [];
-for (const tab of ['Properties', 'Actions', 'Rent', 'Money']) {
-  await page.locator('.case-tabs button', { hasText: tab }).first().click();
+for (const tab of await page.locator('.col-packs button').allInnerTexts()) {
+  await page.locator('.col-packs button', { hasText: tab }).click();
   await page.waitForTimeout(350);
   const found = await page.evaluate(() => {
     const W = 200, H = 280, PAD = 3;
     const out = [];
     window.__artStats = { cards: 0, texts: 0, shapes: 0 };
-    document.querySelectorAll('.case-slot').forEach((slot) => {
+    document.querySelectorAll('.col-card').forEach((slot) => {
       const svg = slot.querySelector('svg');
       if (!svg) return;
       const name = slot.getAttribute('title') || '?';
