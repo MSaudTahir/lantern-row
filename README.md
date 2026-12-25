@@ -33,8 +33,8 @@ For development (auto-rebuilding client, no separate build step needed), run `bu
 - Everyone lands on a home screen: **Host a game** (choose Public or Private) to start a fresh
   lobby, or join an existing one from the **Hosted Games** list or by typing its 4-character room
   code. Private games never appear in the list — only someone with the code can join.
-- The home screen has a **card case**: a cabinet holding one of every card in the deck, so you can
-  read what anything does (and how many copies exist) before you play.
+- **See the whole deck** on the home screen shows one of every card, what it does and how many copies
+  there are. Pick up to three to keep on your home screen.
 - One server can run several games at once, each its own room with its own code.
 - The host can start the game once 2+ players have joined, kick players before start, end a game
   that is already running (everyone goes back to the waiting room), or close the room entirely. A
@@ -77,7 +77,21 @@ For development (auto-rebuilding client, no separate build step needed), run `bu
 
 ## Deploying
 
-The game is one long-lived process: it holds every room in memory and talks to players over a
+### Cloudflare
+
+`wrangler.jsonc` holds the whole setup: Cloudflare serves the client, and one Durable Object holds
+the rooms and saves them after every move, so a deploy doesn't end anyone's game.
+
+```
+bunx wrangler login      # once, opens a browser
+bun run deploy
+```
+
+`bun run dev:cloudflare` runs the same thing on this computer (run `bun run build` first).
+
+### A container or your own machine
+
+Here the game is one long-lived process: it holds every room in memory and talks to players over a
 WebSocket, and it serves the built client itself. Anywhere that runs a container will do, and the
 repo carries the config for the usual free hosts:
 
@@ -139,7 +153,7 @@ bun scripts/checks/layout-test.mjs          # table and hand fit, phone and desk
 bun scripts/checks/cardart-test.mjs         # every card's text: overflow, overlap, hidden by art
 bun scripts/checks/zorder-test.mjs          # colour slots, log and settings really are on top
 bun scripts/checks/rent-test.mjs            # charging rent by dropping the card on a set
-bun scripts/checks/cardcase-test.mjs .      # screenshots of every card-case tab
+bun scripts/checks/cardcase-test.mjs .      # the deck popup: screenshots and swapping a favourite
 
 bun test                                    # includes test/illegal.test.js: every illegal move
 bun scripts/checks/screenshot.mjs http://localhost:3400 4     # 4-player game, screenshots saved to .

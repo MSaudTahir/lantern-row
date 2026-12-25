@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import WebSocket from 'ws';
 
-const URL = `ws://localhost:${process.env.PORT || 3400}/ws`;
+const URL = process.env.MD_WS || `ws://localhost:${process.env.PORT || 3400}/ws`;
 function client() {
   const ws = new WebSocket(URL);
   const inbox = [];

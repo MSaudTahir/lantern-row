@@ -48,6 +48,8 @@ function handleGameEvents(view) {
 }
 
 function onMessage(raw) {
+  lastHeard = Date.now();
+  if (raw.data === 'pong') return;
   const msg = JSON.parse(raw.data);
   const store = useAppStore.getState();
 
@@ -94,13 +96,36 @@ function onMessage(raw) {
   }
 }
 
-// Phones drop the connection while the app is in the background: come straight back, no waiting.
+// Phones drop the connection while the app is in the background, often without telling the page. A
+// ping that goes unanswered means the line is dead: drop it and dial again.
+const PING_EVERY = 25 * 1000;
+const PONG_WITHIN = 5 * 1000;
+let lastHeard = 0;
+let pongTimer = null;
+
+function checkLine() {
+  if (document.hidden) return;
+  if (!ws || ws.readyState !== WebSocket.OPEN) { connect(); return; }
+  const asked = Date.now();
+  ws.send('ping');
+  clearTimeout(pongTimer);
+  pongTimer = setTimeout(() => {
+    if (lastHeard >= asked || document.hidden) return;
+    const dead = ws;
+    ws = null; // its own close event is ignored from here on
+    dead?.close();
+    useAppStore.getState().setConnected(false);
+    connect();
+  }, PONG_WITHIN);
+}
+
 let watching = false;
 function watchNetwork() {
   if (watching) return;
   watching = true;
   window.addEventListener('online', connect);
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) connect(); });
+  document.addEventListener('visibilitychange', checkLine);
+  setInterval(checkLine, PING_EVERY);
 }
 
 export function connect() {

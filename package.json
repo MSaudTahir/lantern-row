@@ -9,6 +9,8 @@
     "build": "sh scripts/client.sh install && sh scripts/client.sh build",
     "start": "sh scripts/run.sh server/server.js",
     "start:dev": "PORT=3400 sh scripts/run.sh server/server.js",
+    "dev:cloudflare": "wrangler dev --port 3410",
+    "deploy": "sh scripts/client.sh build && wrangler deploy",
     "test": "sh scripts/test.sh",
     "postinstall": "sh scripts/client.sh install"
   },
@@ -16,6 +18,8 @@
     "ws": "^8.18.0"
   },
   "devDependencies": {
-    "concurrently": "^9.0.1"
+    "concurrently": "^9.0.1",
+    "playwright-core": "^1.66.1",
+    "wrangler": "^4.177.0"
   }
 }

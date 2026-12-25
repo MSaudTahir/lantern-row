@@ -836,3 +836,28 @@ by port or by `PORT=3400` in `/proc/<pid>/environ`, never by process name.
   The page, manifest and service worker are served `no-cache`, hashed assets forever (the server,
   `client/public/_headers` and `vercel.json` say the same). Needs https once it is not on localhost.
   `scripts/checks/pwa-test.mjs` covers all of it on its own port.
+
+---
+
+## 24. Addendum: Cloudflare and the deck popup
+
+- **One hub, two hosts.** `server/hub.js` holds rooms, tokens and every message handler. A host gives
+  it connections (`send`, optional `remember`) and storage (`save`, `drop`). `server/server.js` keeps
+  rooms in memory only; `server/worker.js` saves each room after each message that succeeds.
+- **One Durable Object for all rooms.** The protocol uses one socket for the home screen and the
+  game, so everything lives in the object named `main`. Splitting to one object per room only makes
+  sense if one object gets too busy, and needs the client to reconnect to a room's own address.
+- **Sleeping.** Connections use WebSocket hibernation, with each socket's seat kept in its attachment.
+  Waking restores rooms from storage, then adopts the open sockets. The abandoned-room sweep is an
+  alarm, set only while a room is empty.
+- **Heartbeat.** The client sends the text `ping` every 25 seconds while visible and on returning to
+  the foreground; no `pong` within 5 seconds means the line is dead and it dials again. Cloudflare
+  answers without waking the object.
+- **Limits**, in the hub so both hosts have them: 4096 characters a message, a burst of 40 then 10 a
+  second, 10 wrong room codes per connection, 1000 rooms. The worker also caps one address at 40
+  connections. Codes come from secure randomness.
+- **Late closes.** An old connection closing after its player returned no longer marks them offline.
+- **The deck** (`client/src/cards/Collection.jsx`) replaces the card case. One popup, no modes: every
+  card on one scrolling page, the opened card beside it, and your three always in view. A card on the
+  home screen opens the popup at that card and that place.
+- `scripts/checks/cloudflare-test.mjs` stops and restarts the local Cloudflare runtime mid-game.

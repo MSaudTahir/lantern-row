@@ -81,27 +81,13 @@ Done when: two, four and five players are playable at 375x812 with nothing clipp
 
 ## Stage 4: server split
 
-- Move room logic (host, join, leave, kick, rules, reconnect) out of `server/server.js` into a pure
-  module beside `game.js`, with tests. The Bun server becomes a thin adapter over it.
-- Save a room after each move, so a restart no longer loses games.
-- Limit message size and rate, and generate room codes with secure randomness.
-
-Done when: the current protocol scripts pass unchanged against the new structure.
+Done: see DESIGN.md §24.
 
 ## Stage 5: Cloudflare
 
-- A Worker serves the client. One Durable Object per room holds its sockets and saved state; one
-  more keeps the public room list. Both reuse the Stage 4 modules.
-- The client uses one socket for home and play today. It will need to reconnect to a room's own
-  object, with the room code stored beside the token.
-- Use hibernating WebSockets so idle rooms cost little. This means no in-memory timers: the
-  abandoned-room sweep becomes an alarm.
-- `bun start` keeps working for local play. Fly and Render configs go once this is live.
-
-Free-plan limits need checking against Cloudflare's own page before launch. Creating the account
-and the first deploy need you.
-
-Done when: two people on different networks finish a game, including one mid-game reconnect.
+Built and tested locally: see DESIGN.md §24. It uses one Durable Object for all rooms, not one each.
+Still to do: the first deploy, a full game between two networks, and then removing the Fly and Render
+configs.
 
 ## Stage 6: accounts and progress
 

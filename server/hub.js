@@ -1,0 +1,374 @@
+// Every room and who is in it, with no idea what a socket or a disk is. server/server.js (Bun or
+// Node) and server/worker.js (Cloudflare) are thin adapters over this, so both play the same game.
+//
+// A connection is `{ send(msg), remember?() , roomId, pid }`. The hub sets roomId and pid; `remember`
+// is called when they change, for a host that must survive being put to sleep. `save(record)` and
+// `drop(roomId)` are called after anything worth keeping changed.
+import { deckFor, isPack, MAX_PLAYERS } from '../shared/cards.js';
+import { createGame, reduce, DEFAULT_RULES } from './game.js';
+import { viewFor } from './view.js';
+import { sweepRooms } from './rooms.js';
+
+const ROOM_CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // no 0/O/1/I, avoids look-alikes. 32, so a byte maps evenly
+const MAX_ROOMS = 1000;
+const MAX_MESSAGE = 4096;      // the longest real move is a few hundred characters
+const BURST = 40;              // messages a connection may send at once,
+const PER_SECOND = 10;         // and how fast that allowance comes back
+const WRONG_CODES = 10;        // guesses at a private room before a connection stops being heard
+
+const bytes = (n) => crypto.getRandomValues(new Uint8Array(n));
+const hex = (n) => Array.from(bytes(n), (b) => b.toString(16).padStart(2, '0')).join('');
+
+// Names are letters and digits only, 16 characters at most. The client limits the field too, but
+// the server never trusts that: a name goes on everyone's screen.
+const cleanName = (raw) => String(raw || '').replace(/[^A-Za-z0-9]/g, '').slice(0, 16);
+
+export function createHub({ save = () => {}, drop = () => {}, now = Date.now } = {}) {
+  const rooms = new Map();       // roomId -> room
+  const tokens = new Map();      // token -> { roomId, pid }
+  const home = new Set();        // connections not in a room, who get the list of open games
+  const meters = new WeakMap();  // connection -> { left, at, misses }
+
+  /* ---------- sending ---------- */
+
+  function connectedMapFor(room) {
+    return Object.fromEntries(room.players.map((p) => [p.id, !!room.connected.get(p.id)]));
+  }
+
+  function broadcastLobby(room) {
+    for (const p of room.players) {
+      room.sockets.get(p.id)?.send({
+        type: 'lobby',
+        roomId: room.id,
+        isPublic: room.isPublic,
+        rules: room.rules,
+        pack: room.pack,
+        players: room.players.map((q) => ({ id: q.id, name: q.name, connected: !!room.connected.get(q.id) })),
+        hostId: room.hostId,
+        phase: room.phase,
+        winner: room.gameState ? room.gameState.winner : null,
+        you: p.id,
+      });
+    }
+  }
+
+  function broadcastViews(room) {
+    for (const p of room.players) {
+      room.sockets.get(p.id)?.send({
+        type: 'view', view: viewFor(room.gameState, p.id), connected: connectedMapFor(room), hostId: room.hostId, roomId: room.id,
+      });
+    }
+    room.gameState.events = []; // consumed: a later re-broadcast (a reconnect, say) must not replay them
+  }
+
+  const broadcast = (room) => (room.phase === 'lobby' ? broadcastLobby(room) : broadcastViews(room));
+
+  function roomListPayload() {
+    const list = [];
+    for (const room of rooms.values()) {
+      if (room.phase !== 'lobby' || !room.isPublic) continue;
+      const host = room.players.find((p) => p.id === room.hostId);
+      list.push({
+        roomId: room.id,
+        hostName: host ? host.name : '?',
+        playerCount: room.players.length,
+        connectedCount: room.players.filter((p) => room.connected.get(p.id)).length,
+      });
+    }
+    return { type: 'roomList', rooms: list };
+  }
+
+  function broadcastRoomList() {
+    const payload = roomListPayload();
+    for (const conn of home) conn.send(payload);
+  }
+
+  /* ---------- who is where ---------- */
+
+  function place(conn, roomId, pid) {
+    conn.roomId = roomId;
+    conn.pid = pid;
+    if (roomId) home.delete(conn); else home.add(conn);
+    conn.remember?.();
+  }
+
+  function sendHome(conn) {
+    place(conn, null, null);
+    conn.send(roomListPayload());
+  }
+
+  // A tab already in a room that hosts or joins another must not stay behind as a ghost player.
+  function detach(conn) {
+    const room = rooms.get(conn.roomId);
+    if (!room || room.sockets.get(conn.pid) !== conn) return;
+    room.sockets.delete(conn.pid);
+    room.connected.set(conn.pid, false);
+    broadcast(room);
+  }
+
+  function seat(conn, room, name) {
+    detach(conn);
+    const pid = hex(6);
+    const token = hex(16);
+    room.players.push({ id: pid, name });
+    room.sockets.set(pid, conn);
+    room.connected.set(pid, true);
+    tokens.set(token, { roomId: room.id, pid });
+    place(conn, room.id, pid);
+    conn.send({ type: 'joined', token, pid, roomId: room.id });
+    return pid;
+  }
+
+  function forgetPlayer(pid) {
+    for (const [token, entry] of tokens) if (entry.pid === pid) tokens.delete(token);
+  }
+
+  function newRoomId() {
+    let id;
+    do { id = Array.from(bytes(4), (b) => ROOM_CODE_CHARS[b % 32]).join(''); } while (rooms.has(id));
+    return id;
+  }
+
+  const makeRoom = (id, extra) => ({
+    id,
+    players: [],           // [{ id, name }] in join order
+    connected: new Map(),  // pid -> bool
+    sockets: new Map(),    // pid -> connection
+    hostId: null,
+    phase: 'lobby',        // 'lobby' | 'playing' | 'over'
+    gameState: null,
+    isPublic: true,        // private rooms are still joinable by code, just hidden from the list
+    rules: { ...DEFAULT_RULES },
+    pack: deckFor().id,    // names and art only, never rules
+    emptySince: null,      // when the last player left, for the abandoned-room sweep
+    ...extra,
+  });
+
+  /* ---------- messages ---------- */
+
+  function hostOnly(conn, room, what) {
+    if (conn.pid !== room.hostId) throw new Error(`Only the host can ${what}`);
+  }
+
+  // Before a room: these work from the home screen.
+  const lobbyMoves = {
+    listRooms: (conn) => { if (conn.roomId) detach(conn); sendHome(conn); },
+
+    reconnect(conn, msg) {
+      const entry = tokens.get(msg.token);
+      const room = entry && rooms.get(entry.roomId);
+      if (!room?.players.some((p) => p.id === entry.pid)) { sendHome(conn); return; }
+      if (conn.roomId && conn.pid !== entry.pid) detach(conn);
+      room.sockets.set(entry.pid, conn);
+      room.connected.set(entry.pid, true);
+      room.emptySince = null;
+      place(conn, room.id, entry.pid);
+      conn.send({ type: 'joined', token: msg.token, pid: entry.pid, roomId: room.id });
+      broadcast(room);
+    },
+
+    hostGame(conn, msg) {
+      if (rooms.size >= MAX_ROOMS) throw new Error('The server is full right now. Try again in a few minutes.');
+      const room = makeRoom(newRoomId(), { isPublic: msg.isPublic !== false, pack: deckFor(msg.pack).id });
+      rooms.set(room.id, room);
+      room.hostId = seat(conn, room, cleanName(msg.name) || 'Player1');
+      broadcastLobby(room);
+      broadcastRoomList();
+    },
+
+    joinRoom(conn, msg) {
+      const meter = meters.get(conn);
+      if (meter.misses >= WRONG_CODES) throw new Error('Too many wrong codes. Reload the page to try again.');
+      const room = rooms.get(String(msg.roomId || '').trim().toUpperCase());
+      if (!room) { meter.misses += 1; throw new Error('No game found with that code'); }
+      if (room.phase !== 'lobby') throw new Error('That game has already started');
+      if (room.players.length >= MAX_PLAYERS) throw new Error('That game is full');
+      seat(conn, room, cleanName(msg.name) || `Player${room.players.length + 1}`);
+      broadcastLobby(room);
+      broadcastRoomList();
+    },
+  };
+
+  // Running a room. Anything not listed here is a game move.
+  const roomMoves = {
+    leaveRoom(conn, room) {
+      if (room.phase !== 'lobby') throw new Error('Cannot leave once the game has started');
+      const pid = conn.pid;
+      room.players = room.players.filter((p) => p.id !== pid);
+      room.sockets.delete(pid);
+      room.connected.delete(pid);
+      forgetPlayer(pid);
+      if (room.hostId === pid) room.hostId = room.players[0]?.id ?? null;
+      if (!room.players.length) rooms.delete(room.id);
+      sendHome(conn);
+      broadcastLobby(room);
+      broadcastRoomList();
+    },
+
+    closeRoom(conn, room) {
+      hostOnly(conn, room, 'close the game');
+      if (room.phase !== 'lobby') throw new Error('Cannot close a game in progress');
+      rooms.delete(room.id);
+      for (const p of room.players) {
+        forgetPlayer(p.id);
+        const other = room.sockets.get(p.id);
+        if (other) { other.send({ type: 'roomClosed' }); sendHome(other); }
+      }
+      broadcastRoomList();
+    },
+
+    start(conn, room) {
+      hostOnly(conn, room, 'start the game');
+      if (room.phase !== 'lobby') throw new Error('Game already started');
+      if (room.players.length < 2) throw new Error('Need at least 2 players');
+      room.gameState = createGame(room.players.map((p) => ({ id: p.id, name: p.name })), undefined, room.rules, room.pack);
+      room.phase = 'playing';
+      broadcastViews(room);
+      broadcastRoomList();
+    },
+
+    // Stops a game in progress and puts everyone back in the waiting room.
+    endGame(conn, room) {
+      hostOnly(conn, room, 'end the game');
+      if (room.phase === 'lobby') throw new Error('No game is running');
+      const host = room.players.find((p) => p.id === room.hostId);
+      room.gameState = null;
+      room.phase = 'lobby';
+      for (const p of room.players) {
+        if (p.id !== room.hostId) room.sockets.get(p.id)?.send({ type: 'notice', msg: `${host ? host.name : 'The host'} ended the game` });
+      }
+      broadcastLobby(room);
+      broadcastRoomList();
+    },
+
+    restart(conn, room) {
+      hostOnly(conn, room, 'restart');
+      if (room.phase !== 'over') throw new Error('Game is not over');
+      room.gameState = null;
+      room.phase = 'lobby';
+      broadcastLobby(room);
+      broadcastRoomList();
+    },
+
+    setPack(conn, room, msg) {
+      hostOnly(conn, room, 'change the card pack');
+      if (room.phase !== 'lobby') throw new Error('The card pack is locked once the game starts');
+      if (!isPack(msg.pack)) throw new Error('Unknown card pack');
+      room.pack = msg.pack;
+      broadcastLobby(room);
+    },
+
+    setRules(conn, room, msg) {
+      hostOnly(conn, room, 'change the rules');
+      if (room.phase !== 'lobby') throw new Error('Rules are locked once the game starts');
+      const setsToWin = Math.max(1, Math.min(5, Number(msg.setsToWin ?? room.rules.setsToWin) || DEFAULT_RULES.setsToWin));
+      const cashRequired = Math.max(0, Math.min(200, Number(msg.cashRequired ?? room.rules.cashRequired) || 0));
+      room.rules = { setsToWin, cashRequired };
+      broadcastLobby(room);
+    },
+
+    kick(conn, room, msg) {
+      hostOnly(conn, room, 'kick players');
+      if (room.phase !== 'lobby') throw new Error('Cannot kick after the game has started');
+      if (msg.pid === room.hostId) throw new Error('Cannot kick the host');
+      if (!room.players.some((p) => p.id === msg.pid)) return;
+      room.players = room.players.filter((p) => p.id !== msg.pid);
+      const target = room.sockets.get(msg.pid);
+      forgetPlayer(msg.pid);
+      room.sockets.delete(msg.pid);
+      room.connected.delete(msg.pid);
+      if (target) { target.send({ type: 'roomClosed', msg: 'You were removed from the game' }); sendHome(target); }
+      broadcastLobby(room);
+      broadcastRoomList();
+    },
+  };
+
+  function handle(conn, msg) {
+    if (Object.hasOwn(lobbyMoves, msg.type)) { lobbyMoves[msg.type](conn, msg); return; }
+    const room = rooms.get(conn.roomId);
+    if (!room) throw new Error('Not in a game. Host or join one first.');
+    if (Object.hasOwn(roomMoves, msg.type)) { roomMoves[msg.type](conn, room, msg); return; }
+    if (room.phase !== 'playing') throw new Error('Game is not in progress');
+    room.gameState = reduce(room.gameState, conn.pid, msg);
+    if (room.gameState.phase === 'over') room.phase = 'over';
+    broadcastViews(room);
+  }
+
+  function allowed(conn) {
+    const m = meters.get(conn) || { left: BURST, at: now(), misses: 0 };
+    meters.set(conn, m);
+    m.left = Math.min(BURST, m.left + ((now() - m.at) / 1000) * PER_SECOND);
+    m.at = now();
+    if (m.left < 1) return false;
+    m.left -= 1;
+    return true;
+  }
+
+  /* ---------- keeping rooms ---------- */
+
+  function record(room) {
+    const { id, players, hostId, phase, gameState, isPublic, rules, pack, emptySince } = room;
+    const own = [...tokens].filter(([, e]) => e.roomId === id).map(([token, e]) => [token, e.pid]);
+    return { id, players, hostId, phase, gameState, isPublic, rules, pack, emptySince, tokens: own };
+  }
+
+  function keep(roomId) {
+    if (!roomId) return;
+    const room = rooms.get(roomId);
+    if (room) save(record(room)); else drop(roomId);
+  }
+
+  return {
+    rooms,
+
+    open(conn) { place(conn, null, null); },
+
+    // Takes the raw text, so every host gets the same limits.
+    message(conn, raw) {
+      if (raw === 'ping') { conn.send('pong'); return; }
+      if (!allowed(conn)) { conn.send({ type: 'error', msg: 'Slow down a little' }); return; }
+      let msg;
+      try { msg = raw.length <= MAX_MESSAGE ? JSON.parse(raw) : null; } catch { msg = null; }
+      if (!msg || typeof msg !== 'object') { conn.send({ type: 'error', msg: 'Invalid message' }); return; }
+      const before = conn.roomId;
+      try {
+        handle(conn, msg);
+      } catch (err) {
+        conn.send({ type: 'error', msg: err.message || 'Invalid move' });
+        return;
+      }
+      keep(before);
+      if (conn.roomId !== before) keep(conn.roomId);
+    },
+
+    close(conn) {
+      home.delete(conn);
+      // A phone that came back on a new connection keeps its seat when the old one finally dies.
+      detach(conn);
+    },
+
+    // After waking or restarting: the saved rooms first, then whoever is still connected.
+    restore(records) {
+      for (const { tokens: own, ...rest } of records) {
+        rooms.set(rest.id, makeRoom(rest.id, rest));
+        for (const [token, pid] of own) tokens.set(token, { roomId: rest.id, pid });
+      }
+    },
+    adopt(conn) {
+      const room = rooms.get(conn.roomId);
+      if (!room?.players.some((p) => p.id === conn.pid)) { place(conn, null, null); return; }
+      room.sockets.set(conn.pid, conn);
+      room.connected.set(conn.pid, true);
+    },
+
+    // Drops rooms everybody left (see server/rooms.js). Returns whether any are still waiting to go.
+    sweep() {
+      const was = new Map([...rooms.values()].map((r) => [r, r.emptySince]));
+      const removed = sweepRooms(rooms, now(), (room) => room.players.forEach((p) => forgetPlayer(p.id)));
+      for (const [room, since] of was) if (!rooms.has(room.id) || room.emptySince !== since) keep(room.id);
+      if (removed) broadcastRoomList();
+      return [...rooms.values()].some((r) => r.emptySince != null);
+    },
+    hasEmptyRooms: () => [...rooms.values()].some((r) => ![...r.connected.values()].some(Boolean)),
+  };
+}

@@ -3,13 +3,16 @@
 Read `docs/DESIGN.md` before doing anything non-trivial. §1-§9 are the original design (deck table,
 state shape, message protocol, Not Tonight parity loop, rule edge cases) and are still accurate.
 §10-§16 are addenda: §10 covers the multi-room home/lobby protocol, §11 covers the React
-client rewrite and card/board design system, §12 the 3D table view, card flights and turn log, §13 on-table targeting, drag & drop, card art and house rules, §14 two-tap play, the adaptive hand and seat styles, §15 the pay flow, card inspection, wild colour drops and the rendering/Safari fixes, §16 the reworked house rules and host end-game. Later addenda supersede earlier sections where they
+client rewrite and card/board design system, §12 the 3D table view, card flights and turn log, §13 on-table targeting, drag & drop, card art and house rules, §14 two-tap play, the adaptive hand and seat styles, §15 the pay flow, card inspection, wild colour drops and the rendering/Safari fixes, §16 the reworked house rules and host end-game, §23 phone rows and installing, §24 Cloudflare and the deck popup. Later addenda supersede earlier sections where they
 disagree.
 
 ## Stack
 - `server/`: plain Node + `ws`, unchanged since the original build. `server/game.js` is a pure
   reducer (`reduce(state, pid, msg)` returns a new state or throws `Error`); it never touches
-  sockets, timers, or the DOM. `server/server.js` owns rooms, tokens, and WebSocket routing, and
+  sockets, timers, or the DOM. `server/hub.js` owns rooms, tokens and message routing without knowing
+  what a socket or a disk is. Two thin adapters run it: `server/server.js` (Bun or Node, `bun start`)
+  and `server/worker.js` (Cloudflare, `bun run deploy`). Put room behaviour in the hub, never in an
+  adapter, and test it in `test/hub.test.js`. `server/server.js`
   serves the built client from `client/dist`.
 - `shared/cards.js`: the single source of card data (names, colors, rent tables, deck order). Both
   the server and the client import it directly — the client bundles it at build time via a `@shared`
@@ -85,8 +88,8 @@ one-page POSIX shell helpers: `scripts/run.sh` (run a file with the caller's run
 - The game screen is table → hand → action bar (bottom). There is no header bar: the log and
   settings buttons live in the action bar, whose height is fixed and whose buttons have fixed
   widths so nothing shifts when a label changes.
-- `client/src/cards/CardCase.jsx` is the lobby's deck browser. `scripts/checks/cardcase-test.mjs`
-  screenshots all four tabs — use it to review card art after touching `CardFace.jsx`.
+- `client/src/cards/Collection.jsx` is the home screen's deck browser and favourites picker. `scripts/checks/cardcase-test.mjs`
+  screenshots it — use it to review card art after touching `CardFace.jsx`.
 - Stacking: the control strip is z-index 250, the log drawer 260, the settings menu 300, flights
   650, modals 700. Table-plane elements that must sit above the piles use `translateZ`, not
   z-index, because the plane is a `preserve-3d` context.
