@@ -413,3 +413,44 @@ test('double the rent doubles amount and costs an extra play', () => {
   assert.equal(s.pending.amount, 16); // 8 * 2
   assert.equal(s.playsLeft, 1); // 3 - 2 plays used
 });
+
+function atTable(n) {
+  const names = ['a', 'b', 'c', 'd'].slice(0, n);
+  return createGame(names.map((id) => ({ id, name: id.toUpperCase() })), 7);
+}
+const everyCard = (s) => [...s.deck, ...s.discard, ...s.players.flatMap((p) => [...p.hand, ...p.bank, ...p.sets.flatMap((x) => [...x.cards, x.house, x.hotel].filter(Boolean))])].sort();
+
+test('leaving on your turn passes play on and loses no card', () => {
+  const s = atTable(3);
+  const next = reduce(s, 'a', { type: 'leave' });
+  assert.deepEqual(next.order, ['b', 'c']);
+  assert.equal(next.turn, 'b');
+  assert.equal(next.playsLeft, 3);
+  assert.deepEqual(everyCard(next), everyCard(s));
+  assert.equal(next.phase, 'playing');
+});
+
+test('leaving while others wait on you lets them carry on', () => {
+  const s = atTable(3);
+  s.pending = { type: 'birthday', actor: 'a', amount: 2, payload: {}, targets: { b: { status: 'awaiting', jsnCount: 0 }, c: { status: 'awaiting', jsnCount: 0 } } };
+  const one = reduce(s, 'c', { type: 'leave' });
+  assert.deepEqual(Object.keys(one.pending.targets), ['b']);
+  assert.equal(one.turn, 'a');
+  assert.equal(reduce({ ...one, pending: { ...one.pending, targets: { b: one.pending.targets.b } } }, 'a', { type: 'leave' }).phase, 'over');
+  const both = reduce(s, 'a', { type: 'leave' });
+  assert.equal(both.pending, null, 'nothing is owed to someone who left');
+});
+
+test('the last one at the table wins', () => {
+  const next = reduce(atTable(2), 'a', { type: 'leave' });
+  assert.equal(next.phase, 'over');
+  assert.equal(next.winner, 'b');
+});
+
+test('running out of cards shuffles the pile back in, and says so', () => {
+  const s = atTable(2);
+  s.discard = s.deck.splice(1);
+  const next = reduce(s, 'a', { type: 'endTurn' });
+  assert.ok(next.events.some((e) => e.type === 'shuffle'));
+  assert.deepEqual(everyCard(next), everyCard(s));
+});

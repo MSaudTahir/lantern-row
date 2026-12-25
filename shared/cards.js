@@ -16,10 +16,11 @@ import ocean from './packs/ocean.js';
 import myths from './packs/myths.js';
 import trains from './packs/trains.js';
 import dinos from './packs/dinos.js';
+import city from './packs/city.js';
 
 // The first pack is the default.
 export const PACKS = [
-  lanternRow, mainboard, cars, corporate, music, movie, gaming, sports, family,
+  lanternRow, mainboard, city, cars, corporate, music, movie, gaming, sports, family,
   space, food, haunted, ocean, myths, trains, dinos,
 ];
 export const DEFAULT_PACK = PACKS[0].id;

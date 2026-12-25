@@ -217,15 +217,11 @@ await page.waitForTimeout(1200);
 await page.screenshot({ path: `${out}/11-table-full.png`, fullPage: false });
 console.log('11-table-full');
 
-// Log drawer + theme menu.
-await page.locator('.ab-tools button').first().click();
-await page.waitForTimeout(500);
-await page.screenshot({ path: `${out}/12-log.png` });
-await page.locator('.log-head button').click();
+// Theme menu.
 await page.locator('.menu-wrap > button').click();
 await page.waitForTimeout(400);
 await page.screenshot({ path: `${out}/13-menu.png` });
-console.log('12-log, 13-menu');
+console.log('13-menu');
 await page.locator('.theme-grid .theme-swatch').nth(1).click();
 await page.waitForTimeout(600);
 await page.screenshot({ path: `${out}/14-theme.png` });

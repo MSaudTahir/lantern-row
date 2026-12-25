@@ -16,7 +16,6 @@ async function open(name) {
   ctx.setDefaultTimeout(8000);
   const page = await ctx.newPage();
   page.on('pageerror', (e) => check('no page errors', false, e.message));
-  page.on('dialog', (d) => d.accept());
   await page.goto(URL);
   await enter(page, name);
   const cdp = await ctx.newCDPSession(page);
@@ -216,10 +215,14 @@ async function dressed() {
     return { widths: [...new Set(cards.map((r) => Math.round(r.width)))], ratio: cards[0].height / cards[0].width, gaps: cards.slice(1).map((r, i) => Math.round(r.left - cards[i].right)), spare: Math.round(row.scrollWidth - (last.right - row.getBoundingClientRect().left + row.scrollLeft)), scrolls: row.scrollWidth > row.clientWidth };
   });
   check('the pay tray: every card its own width, no holes, nothing after the last', tray.widths.length === 1 && Math.abs(tray.ratio - 1.4) < 0.05 && Math.max(...tray.gaps) < 32 && tray.spare < 12 && tray.scrolls, JSON.stringify(tray));
-  const second = await centre(me.locator('.pay-card').nth(1));
-  await me.touchscreen.tap(...second);
+  const picked = () => me.evaluate(() => window.__mdStore.getState().targeting.selected);
+  const paid = async () => me.evaluate((ids) => ids.reduce((t, id) => t + window.__mdCardById(id).value, 0), await picked());
+  check('the tray opens with enough already picked', await paid() >= 5, JSON.stringify(await picked()));
+  const other = await me.evaluate(() => [...document.querySelectorAll('.pay-card')].findIndex((e) => !e.classList.contains('sel')));
+  await me.locator('.pay-card').nth(other).scrollIntoViewIfNeeded();
+  await me.touchscreen.tap(...await centre(me.locator('.pay-card').nth(other)));
   await me.waitForTimeout(150);
-  check('tapping a card picks that card', await me.locator('.pay-card').nth(1).evaluate((e) => e.classList.contains('sel')) && await me.locator('.pay-card.sel').count() === 1);
+  check('tapping another card swaps it in', await me.locator('.pay-card').nth(other).evaluate((e) => e.classList.contains('sel')) && await paid() >= 5);
   await me.screenshot({ path: `${OUT}/play-pay.png` });
   await me.context().close();
 }

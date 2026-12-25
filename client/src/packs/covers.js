@@ -4,6 +4,7 @@ import { PALETTE, svgOf } from './kit/draw.jsx';
 
 // id: [background, border, page colours light to dark, emblem in a 100-unit box, box lettering]
 export const COVERS = {
+  city: ['#2f6f5e', '#fbe9c4', ['#4a7568', '#30564d', '#1d3a36', '#101f20'], 'r -44 -14 28 54 1 R;r -16 -38 32 78 1 Y;r 16 -6 28 46 1 B;p M-48 -14 L-30 -30 L-12 -14 Z W;n 2 13 0;n 3 0 19;r -10 -30 7 10 0 K-;/;/;r -36 -2 11 13 0 W-;r 24 4 11 13 0 W-;r -36 22 12 18 0 K-;r 24 22 12 18 0 K-', 'slab'],
   cars: ['#b8352f', '#fbf6ea', ['#6b3340', '#46222f', '#2b1620', '#180d14'], 'r -46 -6 92 26 10 W;p M-28 -6 L-16 -28 H18 L32 -6 Z C;c -24 20 13 K-;c -24 20 5 S-;c 26 20 13 K-;c 26 20 5 S-;r 34 0 12 7 2 Y-', 'narrow'],
   corporate: ['#2f4a70', '#f7f5ef', ['#3d5272', '#2a3b56', '#1b283d', '#101827'], 'r -44 -18 88 56 7 N;l M-44 6 H44 K 4;p M-18 -18 V-30 H18 V-18 H9 V-22 H-9 V-18 Z K-;r -9 -2 18 17 3 Y', 'plain'],
   music: ['#5a2f86', '#ffc35c', ['#5a3a78', '#402659', '#28173a', '#160c22'], 'c 0 0 45 K;c 0 0 34 D-;c 0 0 30 K-;c 0 0 17 O;c 0 0 4 W-;p M0 0 L-30 -26 A40 40 0 0 1 -14 -37 Z W~', 'round'],

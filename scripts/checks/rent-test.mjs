@@ -103,7 +103,6 @@ for (let turn = 0; turn < 60 && !charged; turn++) {
           targetingAfterDrop: t ? t.kind : null,
           bar: bar.replace(/\s+/g, ' ').trim(),
           pending: after.pending?.type || null,
-          log: after.log.slice(-2).map((e) => e.text),
           playsBefore: before.playsLeft,
           playsAfter: after.playsLeft,
         };
@@ -130,7 +129,6 @@ else {
   console.log('  targeting after drop', charged.targetingAfterDrop, '(null = sent straight away)');
   console.log('  pending on server   ', charged.pending);
   console.log('  action bar          ', JSON.stringify(charged.bar.slice(0, 90)));
-  console.log('  log                 ', JSON.stringify(charged.log));
   await a.screenshot({ path: `${OUT}/rent-after-drop.png` });
 }
 await browser.close();

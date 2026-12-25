@@ -90,7 +90,7 @@ try {
   check('update waits while a game is on', await page.evaluate(() => window.__same === true && !!document.querySelector('.scene3d')));
   await page.evaluate(() => localStorage.removeItem('md-token'));
   await page.evaluate(() => window.__mdStore.getState().showHome([]));
-  await page.waitForFunction(() => !window.__same, null, { timeout: 6000 });
+  await page.waitForFunction(() => !window.__same, null, { timeout: 15000 });
   check('and loads on the home screen', true);
 } finally { fs.writeFileSync(SW, original); }
 

@@ -12,6 +12,7 @@ import Splash from './ui/Splash.jsx';
 import Toasts from './ui/Toasts.jsx';
 import JsnStamp from './game/JsnStamp.jsx';
 import WinOverlay from './game/WinOverlay.jsx';
+import HowTo from './game/HowTo.jsx';
 import FacesGallery from './screens/FacesGallery.jsx';
 
 const ROUTE_FOR_SCREEN = { home: '/', lobby: '/lobby', game: '/game' };
@@ -41,6 +42,14 @@ const tableTransition = {
   animate: { opacity: 1, transition: { duration: 0.35 } },
   exit: { opacity: 0, transition: { duration: 0.2 } },
 };
+
+// The rules, over whichever screen asked for them.
+function Help() {
+  const open = useAppStore((s) => s.helpOpen);
+  const showHelp = useAppStore((s) => s.showHelp);
+  const rules = useAppStore((s) => s.view?.rules || (s.screen === 'lobby' && s.lobby?.rules) || null);
+  return <AnimatePresence>{open && <HowTo rules={rules} onClose={() => showHelp(false)} />}</AnimatePresence>;
+}
 
 // The scenery stays put while the screens in front of it change, and dissolves between packs.
 function Scenery() {
@@ -86,6 +95,7 @@ export default function App() {
         <Toasts />
         <JsnStamp />
         <WinOverlay />
+        <Help />
         <Modal />
       </div>
     </HashRouter>

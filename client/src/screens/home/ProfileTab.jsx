@@ -1,5 +1,6 @@
 import { useAppStore } from '../../store/useAppStore.js';
 import { deleteFromServer, forgetGames, saveOnServer } from '../../net/device.js';
+import { ask } from '../../ui/ask.js';
 import IconPicker from '../../ui/IconPicker.jsx';
 import InstallCard from '../../ui/InstallCard.jsx';
 import NameField from '../../ui/NameField.jsx';
@@ -11,11 +12,11 @@ export default function ProfileTab() {
   const saved = useAppStore((s) => s.saved);
   const wantsSaving = useAppStore((s) => s.wantsSaving);
   const people = Object.entries(profile.people).sort((a, b) => b[1].at - a[1].at).slice(0, 5);
-  function forget() {
-    if (confirm('Forget your games and the people you played with? Your cards stay.')) forgetGames();
+  async function forget() {
+    if (await ask('Forget your games?', { body: 'Your counts and the people you played with go. Your cards stay.', yes: 'Forget them' })) forgetGames();
   }
-  function remove() {
-    if (confirm('Delete your name, picture and counts from the server? They stay in this browser.')) deleteFromServer();
+  async function remove() {
+    if (await ask('Delete from the server?', { body: 'Your name, picture and counts go. They stay in this browser.', yes: 'Delete' })) deleteFromServer();
   }
   return (
     <div className="profile-tab scroll-y">

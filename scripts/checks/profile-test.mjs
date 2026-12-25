@@ -108,10 +108,10 @@ try {
   await other.close();
   await page.screenshot({ path: path.join(process.env.OUT || '.check-output', `profile-${cloud ? 'cloud' : 'home'}.png`) });
 
-  page.on('dialog', (d) => d.accept());
   await context.setOffline(true); // the request is lost, and has to be made good later
   await page.evaluate(() => { const real = WebSocket.prototype.send; WebSocket.prototype.send = function (m) { if (!String(m).includes('forgetMe')) real.call(this, m); }; });
   await page.click('text=Delete them');
+  await page.click('.modal-actions .btn.danger');
   await page.waitForTimeout(300);
   await context.setOffline(false);
   await page.reload();

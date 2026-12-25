@@ -2,8 +2,13 @@ import { useState, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { cardById, ACTION_NAMES, money } from '../packs/active.js';
 import { useAppStore } from '../store/useAppStore.js';
-import { send } from '../net/connection.js';
-import { playCard } from '../game/promptEngine.js';
+import { leaveRoom, send } from '../net/connection.js';
+import { ask } from '../ui/ask.js';
+import { useAttention, useScreenOn } from '../ui/attention.js';
+import AwayBar from '../game/AwayBar.jsx';
+import { sortHand } from '../game/sortHand.js';
+import { suggestPayment, togglePayment } from '../game/payment.js';
+import { showTurn } from '../table/turns.js';
 import { clearFlights, dealHands, eventCardIds, isOpening, reducedMotion, runFlights } from '../table/flight.js';
 import { runMoments } from '../table/moments.js';
 import { beginBank, beginPlay, beginMove, beginRentFor, isValidTarget, pickTarget, myResponse, MONEY_PENDING, payableCards, rentAmount } from '../game/targeting.js';
@@ -15,7 +20,6 @@ import { tableThemes } from '../table/tableThemes.js';
 import Card, { CardBack, FlatCard } from '../cards/Card.jsx';
 import Table3D from '../table/Table3D.jsx';
 import Hand from '../game/Hand.jsx';
-import LogPanel from '../game/LogPanel.jsx';
 import ActionBar from '../game/ActionBar.jsx';
 import CardViewer from '../cards/CardViewer.jsx';
 import PayTray from '../game/PayTray.jsx';
@@ -34,7 +38,12 @@ function statusFor(view) {
   return `${(view.players.find((p) => p.id === view.turn) || {}).name}'s turn`;
 }
 
+// A new game is a new table: nothing of the last one may linger.
 export default function GameScreen() {
+  return <Table key={useAppStore((s) => s.gameNo)} />;
+}
+
+function Table() {
   const view = useAppStore((s) => s.view);
   const connectedMap = useAppStore((s) => s.connectedMap);
   const icons = useAppStore((s) => s.icons);
@@ -46,8 +55,7 @@ export default function GameScreen() {
   const setTableShape = useAppStore((s) => s.setTableShape);
   const camera = useAppStore((s) => s.camera);
   const setCamera = useAppStore((s) => s.setCamera);
-  const logOpen = useAppStore((s) => s.logOpen);
-  const toggleLog = useAppStore((s) => s.toggleLog);
+  const showHelp = useAppStore((s) => s.showHelp);
   const menuOpen = useAppStore((s) => s.menuOpen);
   const toggleMenu = useAppStore((s) => s.toggleMenu);
   const targeting = useAppStore((s) => s.targeting);
@@ -70,7 +78,12 @@ export default function GameScreen() {
   const seenView = useRef(null);
   const [dealing, setDealing] = useState(() => isOpening(view) && !reducedMotion());
   useLayoutEffect(() => {
-    if (view && seenView.current) runMoments(seenView.current, view, runFlights(view));
+    if (view && seenView.current) {
+      const before = seenView.current;
+      const landed = runFlights(view);
+      runMoments(before, view, landed);
+      showTurn(before, view, landed);
+    }
     seenView.current = view;
     setArmedId(null);
     // A prompt must never outlive its card: once the play has landed (or the turn moved on) the
@@ -86,11 +99,14 @@ export default function GameScreen() {
 
   // A new game opens with the deal, once the table and the hand have settled into their sizes.
   useEffect(() => {
-    const t = dealing && setTimeout(() => { dealHands(useAppStore.getState().view); setDealing(false); }, 380);
+    const t = dealing && setTimeout(() => { const now = useAppStore.getState().view; dealHands(now); showTurn(null, now, 1500); setDealing(false); }, 380);
     return () => { clearTimeout(t); clearFlights(); };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => { if (view && view.turn === view.you) sound('myturn', dealing ? 1400 : 0); }, [view?.turnNo]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  useAttention(!!view && view.phase === 'playing' && (view.turn === view.you && !view.pending || !!myResponse(view)));
+  useScreenOn(view?.phase === 'playing');
 
   // A fresh turn always starts with the end-turn button unarmed.
   useEffect(() => { setEndArmed(false); clearTimeout(armRef.current); }, [view?.turnNo]);
@@ -116,8 +132,6 @@ export default function GameScreen() {
   const mustDiscard = !!(myTurn && !view.pending && me && me.hand.length > 7);
   const canEndTurn = !!(myTurn && !view.pending && me && me.hand.length <= 7);
 
-  // 2D keeps the old modal prompts; 3D resolves everything on the table.
-  
   // With no Not Tonight in hand there is nothing to decide — let it happen and say what happened.
   useEffect(() => {
     if (!view || !resp || haveJSN) return;
@@ -146,7 +160,7 @@ export default function GameScreen() {
     if (!view) return;
     const owing = resp && resp.isTarget && MONEY_PENDING.has(resp.pending.type) && payableCards(me).length > 0;
     if (owing && targeting?.sig !== resp.sig) {
-      setTargeting({ kind: 'pay', amount: resp.pending.amount, selected: [], sig: resp.sig, prompt: `Pay ${money(resp.pending.amount)}` });
+      setTargeting({ kind: 'pay', amount: resp.pending.amount, selected: suggestPayment(me, resp.pending.amount), sig: resp.sig, prompt: `Pay ${money(resp.pending.amount)}` });
     } else if (!owing && targeting?.kind === 'pay') {
       setTargeting(null);
     }
@@ -191,14 +205,12 @@ export default function GameScreen() {
   const payTotal = paySelected.reduce((t, id) => t + cardById(id).value, 0);
   const payAmount = targeting?.kind === 'pay' ? targeting.amount : 0;
   const payValid = targeting?.kind === 'pay' && (payTotal >= payAmount || paySelected.length === payable.length);
-  const payLocked = targeting?.kind === 'pay' && payTotal >= payAmount;
 
   function valid(d) {
     if (draggingId) return canPlay && takesDrop(draggingId, d, view);
     if (!targeting) return false;
     if (targeting.kind === 'pay') {
-      if (d.type !== 'card' || d.pid !== view.you || d.value <= 0) return false;
-      return paySelected.includes(d.cardId) || !payLocked;
+      return d.type === 'card' && d.pid === view.you && d.value > 0;
     }
     return isValidTarget(targeting, d, view);
   }
@@ -214,7 +226,13 @@ export default function GameScreen() {
     }
     const d = descriptors.find((x) => valid(x));
     if (!d) return;
+    if (targeting.kind === 'pay') { togglePay(d.cardId); return; }
     setTargeting(pickTarget(targeting, d, view, send));
+  }
+
+  function togglePay(id) {
+    const now = useAppStore.getState().targeting; // two quick taps can land in one frame
+    setTargeting({ ...now, selected: togglePayment(now.selected, id, now.amount) });
   }
 
   function handleColor(color) { setTargeting(pickTarget(targeting, { type: 'colorChip', color }, view, send)); }
@@ -334,7 +352,18 @@ export default function GameScreen() {
     setTargeting(null);
   }
 
-  const pendingText = view.pending ? statusFor(view) : null;
+  async function leave() {
+    toggleMenu(false);
+    const last = view.players.length === 2;
+    if (await ask('Leave this game?', { body: last ? 'The other player wins, and you cannot rejoin.' : 'Your cards go back into the pile and the others play on. You cannot rejoin.', yes: 'Leave' })) leaveRoom();
+  }
+  async function endGame() {
+    toggleMenu(false);
+    if (await ask('End this game?', { body: 'Everyone goes back to the waiting room.', yes: 'End it' })) send({ type: 'endGame' });
+  }
+
+  // When it is yours to answer, the prompt above your hand already says so.
+  const pendingText = view.pending && !resp ? statusFor(view) : null;
   const stencilIds = [...new Set([...eventCardIds(view), ...handIds])];
   const stencils = (
     <div id="flight-stencils" aria-hidden="true">
@@ -345,9 +374,9 @@ export default function GameScreen() {
 
   const tools = (
     <div className="ab-tools">
-      <button className="btn ghost icon" title="Game log" onClick={() => toggleLog()}><Icon name="menu" size={19} /></button>
+      <button className="btn ghost icon" title="Sort your hand" aria-label="Sort your hand" disabled={handIds.length < 2 || targeting?.kind === 'pay'} onClick={() => { setHandOrder(sortHand(handIds)); sound('draw'); }}><Icon name="sort" size={19} /></button>
       <div className="menu-wrap">
-        <button className="btn ghost icon" title="Settings" onClick={() => toggleMenu()}><Icon name="settings" size={19} /></button>
+        <button className="btn ghost icon" title="Settings" aria-label="Settings" onClick={() => toggleMenu()}><Icon name="settings" size={19} /></button>
         <AnimatePresence>
           {menuOpen && (
             <motion.div className="menu-pop" initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }}>
@@ -381,22 +410,11 @@ export default function GameScreen() {
                 <button className={seatStyle === 'float' ? 'on' : ''} onClick={() => setSeatStyle('float')}>Floating</button>
                 <button className={seatStyle === 'flat' ? 'on' : ''} onClick={() => setSeatStyle('flat')}>Flat on table</button>
               </div>
-              {myPid === hostId && (
-                <>
-                  <div className="section-label" style={{ marginTop: 12 }}>Host</div>
-                  <button
-                    className="btn danger block small"
-                    onClick={() => {
-                      if (confirm('End this game and send everyone back to the waiting room?')) {
-                        send({ type: 'endGame' });
-                        toggleMenu(false);
-                      }
-                    }}
-                  >
-                    End game
-                  </button>
-                </>
-              )}
+              <div className="menu-game">
+                <button className="btn ghost small" onClick={() => showHelp(true)}>How to play</button>
+                <button className="btn ghost small" onClick={leave}>Leave game</button>
+                {myPid === hostId && <button className="btn danger small" onClick={endGame}>End game for everyone</button>}
+              </div>
             </motion.div>
           )}
         </AnimatePresence>
@@ -412,13 +430,7 @@ export default function GameScreen() {
           me={me}
           amount={payAmount}
           selected={paySelected}
-          locked={payLocked}
-          onToggle={(id) => {
-            const now = useAppStore.getState().targeting; // two quick taps can land in one frame
-            const sel = new Set(now.selected);
-            sel.has(id) ? sel.delete(id) : sel.add(id);
-            setTargeting({ ...now, selected: [...sel] });
-          }}
+          onToggle={togglePay}
         />
       ) : (
         <Hand
@@ -466,7 +478,6 @@ export default function GameScreen() {
 
   const overlays = (
     <>
-      <LogPanel view={view} open={logOpen} onClose={() => toggleLog(false)} />
       <CardViewer id={viewCardId} onClose={() => setViewCardId(null)} />
       {stencils}
     </>
@@ -475,6 +486,7 @@ export default function GameScreen() {
   return (
     <div className={`screen game-screen mode-3d${dealing ? ' dealing' : ''}`} onPointerDownCapture={onScreenPointerDown}>
       <div className="table-wrap">
+        <AwayBar view={view} />
         <AnimatePresence>{picking && <ColorPicker key={targeting.cardId} targeting={targeting} view={view} onPick={handleColor} />}</AnimatePresence>
         <Table3D
           view={view}

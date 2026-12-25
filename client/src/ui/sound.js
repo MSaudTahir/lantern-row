@@ -72,6 +72,7 @@ const SOUNDS = {
   lift: (t) => { puff(t, 1400, 0.09, { to: 3200, gain: 0.12 }); },
   turn: (t) => { puff(t, 900, 0.16, { to: 2600, q: 2, gain: 0.16 }); tone(t + 0.12, 620, 0.06, { type: 'triangle', gain: 0.08 }); },
   draw: (t) => { puff(t, 2600, 0.1, { to: 1200, q: 0.8, gain: 0.14 }); },
+  shuffle: (t) => { for (let i = 0; i < 14; i++) puff(t + i * 0.038, 2200 + (i % 3) * 500, 0.04, { q: 1.4, gain: 0.13 }); },
   land: (t) => { tone(t, 170, 0.1, { to: 80, gain: 0.32 }); puff(t, 1500, 0.05, { gain: 0.12 }); },
   toss: (t) => { puff(t, 1800, 0.14, { to: 600, gain: 0.13 }); },
   coin: (t) => { tone(t, 1319, 0.09, { type: 'triangle', gain: 0.13 }); tone(t + 0.06, 1976, 0.28, { type: 'triangle', gain: 0.13 }); },

@@ -25,13 +25,22 @@ export function send(msg) {
   if (ws && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(msg));
 }
 
+// Leaves the room, from the waiting room or in the middle of a game.
+let leaving = false;
+export function leaveRoom() {
+  leaving = true;
+  localStorage.removeItem('md-token');
+  send({ type: 'leaveRoom' });
+}
+
 function playerName(view, pid) {
   const p = view.players.find((x) => x.id === pid);
   return p ? p.name : '?';
 }
 
-function handleGameEvents(view) {
+function handleGameEvents(view, before) {
   const store = useAppStore.getState();
+  const name = (pid) => before?.players.find((p) => p.id === pid)?.name || 'Someone';
   for (const ev of view.events || []) {
     if (ev.type === 'action') {
       if (!reducedMotion()) continue; // the card itself is shown centre stage with a caption
@@ -40,6 +49,8 @@ function handleGameEvents(view) {
       store.pushToast(`${name} ${label}${ev.targetId ? ' on ' + playerName(view, ev.targetId) : ''}`);
     } else if (ev.type === 'jsn') {
       store.stampRefusal(ev.pid === view.you ? 'by you' : `by ${playerName(view, ev.pid)}`);
+    } else if (ev.type === 'left') {
+      store.pushToast(`${name(ev.pid)} left the game`);
     } else if (ev.type === 'win') {
       const winner = playerName(view, ev.pid);
       const others = view.players.filter((p) => p.id !== view.you).map((p) => p.name);
@@ -82,8 +93,12 @@ function handle(msg) {
       break;
     }
     case 'roomList': {
-      store.setRoomList(msg.rooms);
-      if (store.screen !== 'lobby' && store.screen !== 'game') store.showHome(msg.rooms);
+      // Only someone who is in no room is sent this. If we thought we were, the room is gone.
+      if ((store.screen === 'lobby' || store.screen === 'game') && !leaving) store.pushToast('That game has ended, or went on without you');
+      if (store.screen !== 'home') localStorage.removeItem('md-token');
+      leaving = false;
+      store.setWinInfo(null);
+      store.showHome(msg.rooms);
       break;
     }
     case 'roomClosed': {
@@ -102,10 +117,14 @@ function handle(msg) {
     }
     case 'view': {
       store.setIdentity(msg.view.you, msg.roomId || store.myRoomId);
+      const before = store.view;
       snapshot();
       store.setPack(msg.view.pack);
       store.showGame(msg);
-      handleGameEvents(msg.view);
+      if (msg.view.phase === 'playing') store.setWinInfo(null);
+      handleGameEvents(msg.view, before);
+      // Coming back to a game that finished meanwhile.
+      if (msg.view.phase === 'over' && !useAppStore.getState().winInfo) store.setWinInfo({ name: playerName(msg.view, msg.view.winner) });
       break;
     }
     default:

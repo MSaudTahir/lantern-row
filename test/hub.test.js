@@ -224,3 +224,74 @@ test('the cookie is private to the server, renewed as it is, and replaced when o
   assert.ok(!deviceCookie('', false).includes('Secure'), 'plain http on a home network still works');
   for (const odd of [undefined, '', 'third-set=', "third-set=' OR 1=1", `third-set=${'g'.repeat(32)}`]) assert.equal(deviceFrom(odd), null);
 });
+
+function threePlaying() {
+  const t = twoPlayers();
+  const cat = join(t.hub, { type: 'joinRoom', name: 'Cat', roomId: t.roomId });
+  say(t.hub, t.ann, { type: 'start' });
+  return { ...t, cat };
+}
+
+test('someone can leave a game, and the rest play on', () => {
+  const { hub, ann, ben, cat, roomId } = threePlaying();
+  const { token, pid } = ann.last('joined');
+  say(hub, ann, { type: 'leaveRoom' });
+  assert.equal(ann.got.at(-1).type, 'roomList', 'they are back home');
+  const { view, hostId } = ben.last('view');
+  assert.equal(view.players.length, 2);
+  assert.equal(view.turn, ben.pid);
+  assert.equal(hostId, ben.pid, 'someone still there hosts');
+  assert.ok(!('log' in view));
+  const back = join(hub, { type: 'reconnect', token });
+  assert.equal(back.roomId, null, 'the seat is gone');
+  assert.ok(hub.rooms.get(roomId).players.every((p) => p.id !== pid));
+  say(hub, ben, { type: 'leave' });
+  assert.match(ben.last('error').msg, /Unknown/);
+  say(hub, ben, { type: 'leaveRoom' });
+  assert.equal(cat.last('view').view.winner, cat.pid);
+  say(hub, cat, { type: 'leaveRoom' });
+  assert.equal(hub.rooms.size, 0);
+});
+
+test('the table can play on without someone who has been gone a minute, not sooner', () => {
+  const { hub, ann, ben, cat, tick } = threePlaying();
+  say(hub, ben, { type: 'playWithout', pid: ann.pid });
+  assert.match(ben.last('error').msg, /is here/);
+  const gone = ann.pid;
+  hub.close(ann);
+  tick(20000);
+  say(hub, ben, { type: 'playWithout', pid: gone });
+  assert.match(ben.last('error').msg, /40 more seconds/);
+  tick(41000);
+  say(hub, ben, { type: 'playWithout', pid: gone });
+  assert.equal(cat.last('view').view.players.length, 2);
+  assert.equal(cat.last('view').view.turn, ben.pid);
+});
+
+test('a phone that wakes up in time keeps its seat, and restarts count from the restart', () => {
+  const { hub, make, saved, ann, ben, tick } = threePlaying();
+  const { token, pid } = ann.last('joined');
+  hub.close(ann);
+  tick(61000);
+  join(hub, { type: 'reconnect', token });
+  say(hub, ben, { type: 'playWithout', pid });
+  assert.match(ben.last('error').msg, /is here/);
+  const next = make();
+  next.restore([...saved.values()]);
+  const again = join(next, { type: 'reconnect', token: ben.last('joined').token });
+  say(next, again, { type: 'playWithout', pid });
+  assert.match(again.last('error').msg, /60 more seconds/);
+});
+
+test('another game starts at once, with the next player going first', () => {
+  const { hub, ann, ben } = twoPlayers();
+  say(hub, ann, { type: 'start' });
+  say(hub, ann, { type: 'rematch' });
+  assert.match(ann.last('error').msg, /not over/);
+  hub.rooms.values().next().value.phase = 'over';
+  say(hub, ben, { type: 'rematch' });
+  assert.match(ben.last('error').msg, /Only the host/);
+  say(hub, ann, { type: 'rematch' });
+  assert.equal(ann.last('view').view.turn, ben.pid);
+  assert.equal(ann.last('view').view.turnNo, 1);
+});

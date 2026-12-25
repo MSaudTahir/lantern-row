@@ -1,7 +1,8 @@
 import { motion, AnimatePresence } from 'framer-motion';
 import { MAX_PLAYERS, PACKS } from '@shared/cards.js';
 import { useAppStore } from '../store/useAppStore.js';
-import { send } from '../net/connection.js';
+import { leaveRoom, send } from '../net/connection.js';
+import { ask } from '../ui/ask.js';
 import { money } from '../packs/active.js';
 import PackPicker from '../packs/PackPicker.jsx';
 import Avatar from '../ui/Avatar.jsx';
@@ -113,16 +114,16 @@ export default function LobbyScreen() {
               {(!isHost || others.length > 0) && (
                 <button
                   className="btn secondary"
-                  onClick={() => {
-                    if (isHost && !confirm(`Leave? ${others[0].name} becomes the host.`)) return;
-                    send({ type: 'leaveRoom' });
+                  onClick={async () => {
+                    if (isHost && !(await ask('Leave this game?', { body: `${others[0].name} becomes the host.`, yes: 'Leave' }))) return;
+                    leaveRoom();
                   }}
                 >
                   {isHost ? `Leave (${others[0].name} hosts)` : 'Leave'}
                 </button>
               )}
               {isHost && (
-                <button className="btn danger" onClick={() => { if (confirm('Close this game for everyone?')) send({ type: 'closeRoom' }); }}>
+                <button className="btn danger" onClick={async () => { if (await ask('Close this game?', { body: 'Everyone goes back home.', yes: 'Close it' })) send({ type: 'closeRoom' }); }}>
                   Close Game
                 </button>
               )}

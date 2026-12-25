@@ -13,7 +13,29 @@ function bit(className, css, frames, opts) {
   el.animate(frames, { fill: 'forwards', ...opts }); // unseen until its delay is up
   later(() => el.remove(), opts.duration + (opts.delay || 0));
 }
-const move = (x, y, rest = '') => `translate(${x}px, ${y}px) ${rest}`;
+export const move = (x, y, rest = '') => `translate(${x}px, ${y}px) ${rest}`;
+
+// A throw, as one smooth curve: it leaves gently, slows as it arrives, and rises and falls on the
+// way. `lift` is how high in pixels, `bow` how far it swings to the side, `turns` whole spins.
+export function curve(src, dst, { lift = 40, bow = 0, turns = 0, grow = 0, lean = 0, steps = 18 } = {}) {
+  const dx = dst.x - src.x;
+  const dy = dst.y - src.y;
+  const d = Math.hypot(dx, dy) || 1;
+  return Array.from({ length: steps + 1 }, (_, i) => {
+    const t = i / steps;
+    const go = 0.4 * t * t * (3 - 2 * t) + 0.6 * (1 - (1 - t) ** 2.3);
+    const up = 4 * go * (1 - go);
+    const side = Math.sin(Math.PI * go) * bow;
+    return {
+      x: src.x + dx * go - (dy / d) * side,
+      y: src.y + dy * go + (dx / d) * side - up * lift,
+      ground: src.y + dy * go + (dx / d) * side,
+      w: (src.w + (dst.w - src.w) * go) * (1 + grow * up),
+      a: src.a + (dst.a - src.a) * go + turns * 360 * go + Math.sin(Math.PI * go) * lean,
+      up,
+    };
+  });
+}
 
 // A card put down: a ring of its own colour spreads out from under it.
 export function ring(spot, hex, { delay = 0, big = 1 } = {}) {
@@ -76,6 +98,16 @@ export function confetti(spot, { delay = 0, n = 34 } = {}) {
 // Something was done to them: it shakes on top of whatever transform the element already has.
 export function shake(el, { delay = 0, by = 6 } = {}) {
   el?.animate([0, -1, 1, -0.7, 0.6, -0.3, 0].map((k) => ({ transform: `translateX(${k * by}px)` })), { duration: 420, delay, composite: 'add' });
+}
+// A card touching down gives a little under its own speed.
+export function settleIn(el) {
+  el?.animate([{ transform: 'scale(1.06)' }, { transform: 'scale(0.985)', offset: 0.55 }, { transform: 'scale(1)' }], { duration: 190, composite: 'add', easing: 'ease-out' });
+}
+// A finished set: its cards jump one after another.
+export function wave(el) {
+  el?.querySelectorAll('.c3').forEach((card, i) => {
+    card.animate([{ transform: 'translateY(0) scale(1)' }, { transform: 'translateY(-20px) scale(1.06)', offset: 0.4 }, { transform: 'translateY(0) scale(1)' }], { duration: 420, delay: i * 90, composite: 'add', easing: 'cubic-bezier(0.3, 0, 0.4, 1)' });
+  });
 }
 // A pile that just received something dips under the weight.
 export function bump(el, { delay = 0 } = {}) {

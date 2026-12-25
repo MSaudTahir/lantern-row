@@ -12,7 +12,8 @@
   padding: 14px;
   width: 262px;
 }
-.menu-pop .btn { margin-top: 9px; }
+.menu-game { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+.menu-game .btn { flex: 1 1 auto; white-space: nowrap; }
 .theme-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; margin-top: 6px; }
 .theme-swatch { aspect-ratio: 1; border-radius: var(--radius-sm); border: 2.5px solid var(--line); cursor: pointer; }
 .theme-swatch.on { box-shadow: 0 0 0 3px var(--gold-2); }
@@ -55,15 +56,15 @@
 .pay-total.ok { color: var(--success-1); font-weight: 800; }
 /* Sizes are worked out from the tray, never from the card's own height: phones disagree about a
    width that comes from `height: 100%`, which gave cards the width of the whole row. */
-.pay-tray { --ph: calc(var(--card-h) - 50px); --pw: calc(var(--ph) / 1.405); }
+.pay-tray { --ph: calc(var(--card-h) - 54px); --pw: calc(var(--ph) / 1.405); }
 .pay-row { display: flex; gap: 9px; padding: 6px 7px 2px 4px; }
 .pay-card { position: relative; flex: none; width: var(--pw); cursor: pointer; }
 .pay-card .card { width: var(--pw); height: var(--ph); border-radius: 6px; overflow: hidden; position: relative; }
 .pay-gap { flex: none; width: 1px; margin: 6px 5px 16px; background: var(--panel-border); }
 .pay-card .eye-btn { width: 20px; height: 20px; font-size: 10px; top: 3px; right: 3px; }
 .pay-card.sel .card { outline: 3px solid var(--gold-2); outline-offset: 2px; }
-.pay-card.disabled { cursor: not-allowed; }
-.pay-sub { display: block; margin-top: 2px; text-align: center; font-size: 0.65rem; line-height: 12px; color: var(--ink-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pay-head small { margin-left: 8px; font-size: 0.78rem; color: var(--ink-dim); }
+.pay-sub { display: block; margin-top: 6px; text-align: center; font-size: 0.65rem; line-height: 12px; color: var(--ink-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .pay-check {
   position: absolute; top: -6px; right: -6px;
   width: 22px; height: 22px; border-radius: 50%;

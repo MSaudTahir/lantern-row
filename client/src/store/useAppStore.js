@@ -33,6 +33,8 @@ export const useAppStore = create((set, get) => ({
   lobby: null,
   view: null,
   connectedMap: {},
+  awaySince: {},        // pid -> when we saw them drop out, for as long as they are gone
+  gameNo: 0,            // goes up when a new game starts, so the table is set afresh
   icons: {},            // pid -> picture, during a game
   hostId: null,
 
@@ -70,7 +72,7 @@ export const useAppStore = create((set, get) => ({
   seatStyle: readPref('md-seats2', 'flat'), // 'flat' lying on the felt, or 'float' above it
   tableShape: readPref('md-shape', 'auto'),  // 'auto' | 'wide' | 'round'
   camera: readPref('md-camera', 'iso'),      // 'iso' keeps far cards the same size as near ones
-  logOpen: false,
+  helpOpen: false,
   menuOpen: false,
 
   handOrder: [],        // client-side hand ordering, so players can rearrange their hand
@@ -78,7 +80,7 @@ export const useAppStore = create((set, get) => ({
   viewCardId: null,     // card being inspected full-screen
 
   toasts: [],
-  modal: null,          // only used by the 2D fallback view
+  modal: null,          // the question being asked, see ui/ask.js
   jsnStamp: null,       // the last refusal: { key, who }
   winInfo: null,
 
@@ -89,26 +91,28 @@ export const useAppStore = create((set, get) => ({
   setSeatStyle: (v) => { writePref('md-seats2', v); set({ seatStyle: v }); },
   setTableShape: (v) => { writePref('md-shape', v); set({ tableShape: v }); },
   setCamera: (v) => { writePref('md-camera', v); set({ camera: v }); },
-  toggleLog: (open) => set((s) => ({ logOpen: open === undefined ? !s.logOpen : open, menuOpen: false })),
+  showHelp: (open) => set({ helpOpen: open, menuOpen: false }),
   toggleMenu: (open) => set((s) => ({ menuOpen: open === undefined ? !s.menuOpen : open })),
 
   setHandOrder: (ids) => set({ handOrder: ids }),
   setTargeting: (t) => set({ targeting: t }),
   setViewCardId: (id) => set({ viewCardId: id }),
 
-  showHome: (roomList) => set({ screen: 'home', packId: activatePack(packReady(get().myPack()) ? get().myPack() : DEFAULT_PACK), roomList: roomList ?? get().roomList, lobby: null, view: null, myRoomId: null, winInfo: null, targeting: null }),
+  showHome: (roomList) => set({ screen: 'home', packId: activatePack(packReady(get().myPack()) ? get().myPack() : DEFAULT_PACK), roomList: roomList ?? get().roomList, lobby: null, view: null, awaySince: {}, menuOpen: false, modal: null, myRoomId: null, winInfo: null, targeting: null }),
   setRoomList: (roomList) => set({ roomList }),
 
-  showLobby: (payload) => set({ screen: 'lobby', lobby: payload, myRoomId: payload.roomId, hostId: payload.hostId, targeting: null }),
+  showLobby: (payload) => set({ screen: 'lobby', lobby: payload, myRoomId: payload.roomId, hostId: payload.hostId, view: null, menuOpen: false, targeting: null }),
 
-  showGame: (payload) => set({
+  showGame: (payload) => set((s) => ({
     screen: 'game',
     view: payload.view,
     connectedMap: payload.connected || {},
+    awaySince: Object.fromEntries(Object.entries(payload.connected || {}).filter(([, here]) => !here).map(([pid]) => [pid, s.awaySince[pid] || Date.now()])),
+    gameNo: s.gameNo + (s.view && (payload.view.turnNo < s.view.turnNo || (s.view.phase === 'over' && payload.view.phase === 'playing')) ? 1 : 0),
     icons: payload.icons || {},
     hostId: payload.hostId,
     myRoomId: payload.roomId || get().myRoomId,
-  }),
+  })),
 
   pushToast: (text) => {
     const id = Math.random().toString(36).slice(2);

@@ -17,6 +17,7 @@ export default function PlayTab({ asMe, online, onCards }) {
   const packId = useAppStore((s) => s.packId);
   const choosePack = useAppStore((s) => s.choosePack);
   const last = useAppStore((s) => s.profile.last);
+  const showHelp = useAppStore((s) => s.showHelp);
   const [code, setCode] = useState('');
   const [isPublic, setIsPublic] = useState(true);
   const codeBox = useRef(null);
@@ -34,6 +35,7 @@ export default function PlayTab({ asMe, online, onCards }) {
       <section className="play-hero">
         <Logo />
         <p className="home-line">{last ? lastGame(last) : `Finish three sets before anyone else does. 2 to ${MAX_PLAYERS} players, any device.`}</p>
+        <button className="btn ghost small how-btn" onClick={() => showHelp(true)}>How to play</button>
         <Faves onOpen={onCards} />
       </section>
 

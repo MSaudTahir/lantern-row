@@ -868,6 +868,7 @@ by port or by `PORT=3400` in `/proc/<pid>/environ`, never by process name.
 
 ## 25. Addendum: sixteen decks, boards, boxes and moments
 
+- Main Street, a town of buildings and railways, came later and makes seventeen.
 - **Making a deck.** Words go in `shared/packs/<id>.js` through `words()`, one line of text per set.
   Drawings go in `client/src/packs/decks/<id>.js` through `deck()`: a font, a frame, a rent meter, a
   badge, and one short string per picture. The drawing language is described at the top of
@@ -976,3 +977,31 @@ by port or by `PORT=3400` in `/proc/<pid>/environ`, never by process name.
 - **Deleting** is on the profile tab. It also turns saving off for that browser, so a record is not remade.
 - Records unused for 400 days go when new ones are made. `scripts/checks/profile-test.mjs` covers all this
   in a browser, and with `--cloudflare` against the Cloudflare runtime.
+
+## 29. Addendum: Main Street, and a game that never gets stuck
+
+- **Main Street** (`city`) is the seventeenth deck: a town's streets, four railway lines, a power
+  station and a water tower. Names, wording and art are its own, as in every deck.
+- **There is no log any more.** `state.log` is still written and tested in the engine, but
+  `viewFor` no longer sends it, so messages stay small.
+- **Leaving.** `leave` is a move in the reducer: the player's cards go under the discard pile, what
+  they owed or were owed is dropped, play passes on, and the last one left wins. Clients never send
+  it: the hub does, for `leaveRoom` (any time) and `playWithout {pid}`. Anyone may send the second
+  once a player has been disconnected for `AWAY_MS` (a minute). `awaySince` is on the room's player
+  record, private, and starts again after a restart. `AwayBar.jsx` offers it only when the game is
+  waiting for that player.
+- **Going again.** `rematch` (host, game over) deals the same people a new game and moves the start
+  round by one. `gameNo` in the store goes up, which gives `GameScreen` a fresh table. A page
+  reloaded on a finished game shows the win screen again.
+- **Paying.** The tray opens with `suggestPayment` picked (`game/payment.js`): least harm to your
+  sets, then least overpaid. Tapping another card swaps it in.
+- **Around the table.** Sorting your hand (`sortHand.js`), how to play (`HowTo.jsx`, with cards from
+  the deck in use), the tab title, a buzz and the screen kept on (`ui/attention.js`). Questions go
+  through `ask()` in `ui/ask.js`; never use the browser's own `confirm`.
+- **Movement.** Thrown cards follow `curve()` in `effects.js`: one sampled arc, not eased keyframes
+  joined in mid-air, with a shadow on the felt. Cards settle as they land, a finished set's cards
+  jump in turn, reshuffling is shown (the engine's `shuffle` event), and `turns.js` passes a token
+  and says "Your turn".
+- `scripts/checks/comforts-test.mjs` covers all of this in real browsers.
+- A scrolling box clips the outline and lip that panels draw outside themselves. Give it padding and
+  the same negative margin, as `.play-side` does.

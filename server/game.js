@@ -49,6 +49,7 @@ function drawCards(state, player, n) {
       if (state.discard.length === 0) break; // no cards left anywhere
       state.deck = shuffle(state.discard, Math.random);
       state.discard = [];
+      pushEvent(state, { type: 'shuffle', count: state.deck.length });
     }
     drawn.push(state.deck.pop());
   }
@@ -683,8 +684,12 @@ function handleEndTurn(state, pid) {
   const player = findPlayer(state, pid);
   if (player.hand.length > HAND_LIMIT) throw new Error('Must discard down to 7 first');
 
-  const idx = state.order.indexOf(pid);
-  const nextId = state.order[(idx + 1) % state.order.length];
+  startTurn(state, playerAfter(state, pid));
+}
+
+const playerAfter = (state, pid) => state.order[(state.order.indexOf(pid) + 1) % state.order.length];
+
+function startTurn(state, nextId) {
   state.turn = nextId;
   state.turnNo += 1;
   state.playsLeft = PLAYS_PER_TURN;
@@ -694,6 +699,30 @@ function handleEndTurn(state, pid) {
   pushEvent(state, { type: 'draw', pid: nextId, count: drawn.length });
   pushEvent(state, { type: 'turn', pid: nextId });
   pushLog(state, `${nextPlayer.name}'s turn — drew ${drawn.length} cards.`, nextId, 'turn');
+}
+
+// Somebody goes home in the middle of a game. Their cards go under the discard pile, anything they
+// were owed or asked for is dropped, and play passes on. The last one left at the table wins.
+function handleLeave(state, pid) {
+  const player = findPlayer(state, pid);
+  const nextId = playerAfter(state, pid);
+  state.players = state.players.filter((p) => p !== player);
+  state.order = state.order.filter((id) => id !== pid);
+  const laid = player.sets.flatMap((s) => [...s.cards, s.house, s.hotel].filter(Boolean));
+  state.discard.unshift(...player.hand, ...player.bank, ...laid);
+  if (state.pending?.actor === pid) state.pending = null;
+  else if (state.pending?.targets[pid]) {
+    delete state.pending.targets[pid];
+    if (Object.values(state.pending.targets).every((t) => t.status === 'done')) state.pending = null;
+  }
+  pushEvent(state, { type: 'left', pid });
+  pushLog(state, `${player.name} left the game.`, pid, 'info');
+  if (state.players.length === 1) {
+    state.phase = 'over';
+    state.winner = state.players[0].id;
+    pushEvent(state, { type: 'win', pid: state.winner });
+    pushLog(state, `${state.players[0].name} is the last one at the table and wins the game!`, state.winner, 'win');
+  } else if (state.turn === pid) startTurn(state, nextId);
 }
 
 // --- main reducer -------------------------------------------------------------
@@ -713,6 +742,7 @@ const HANDLERS = {
   dealBreaker: handleDealBreaker,
   respond: handleRespond,
   discard: handleDiscard,
+  leave: handleLeave,
 };
 
 export function reduce(stateIn, pid, msg) {

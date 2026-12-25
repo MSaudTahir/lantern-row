@@ -16,6 +16,7 @@ const MAX_ROOMS = 1000;
 const MAX_MESSAGE = 4096;      // the longest real move is a few hundred characters
 const BURST = 40;              // messages a connection may send at once,
 const PER_SECOND = 10;         // and how fast that allowance comes back
+const AWAY_MS = 60 * 1000;     // how long someone must be gone before the table may play on without them
 const WRONG_CODES = 10;        // guesses at a private room before a connection stops being heard
 
 const bytes = (n) => crypto.getRandomValues(new Uint8Array(n));
@@ -127,7 +128,48 @@ export function createHub({ save = () => {}, drop = () => {}, now = Date.now, pl
     if (!room || room.sockets.get(conn.pid) !== conn) return;
     room.sockets.delete(conn.pid);
     room.connected.set(conn.pid, false);
+    playerIn(room, conn.pid).awaySince = now();
     broadcast(room);
+  }
+
+  const playerIn = (room, pid) => room.players.find((p) => p.id === pid);
+  function backAgain(room, pid) {
+    room.connected.set(pid, true);
+    delete playerIn(room, pid).awaySince;
+  }
+
+  // Out of the room for good. Whoever is still there keeps it, and one of them hosts.
+  function unseat(room, pid) {
+    room.players = room.players.filter((p) => p.id !== pid);
+    room.sockets.delete(pid);
+    room.connected.delete(pid);
+    forgetPlayer(pid);
+    if (room.hostId === pid) room.hostId = (room.players.find((p) => room.connected.get(p.id)) || room.players[0])?.id ?? null;
+    if (!room.players.length) rooms.delete(room.id);
+  }
+
+  // One move, by a player or on their behalf.
+  function play(room, pid, msg) {
+    room.gameState = reduce(room.gameState, pid, msg);
+    const over = room.gameState.phase === 'over';
+    if (over) room.phase = 'over';
+    return over;
+  }
+
+  // Someone walks away from the table, or is given up on. The others carry on.
+  function leaveTable(room, pid) {
+    const over = room.phase === 'playing' && play(room, pid, { type: 'leave' });
+    unseat(room, pid);
+    if (room.players.length) broadcast(room);
+    if (over) quietly(() => countGame(room));
+    broadcastRoomList();
+  }
+
+  function deal(room) {
+    if (room.players.length < 2) throw new Error('Need at least 2 players');
+    room.gameState = createGame(room.players.map((p) => ({ id: p.id, name: p.name })), undefined, room.rules, room.pack);
+    room.phase = 'playing';
+    broadcastViews(room);
   }
 
   function seat(conn, room, name, icon) {
@@ -184,7 +226,7 @@ export function createHub({ save = () => {}, drop = () => {}, now = Date.now, pl
       if (!room?.players.some((p) => p.id === entry.pid)) { sendHome(conn); return; }
       if (conn.roomId && conn.pid !== entry.pid) detach(conn);
       room.sockets.set(entry.pid, conn);
-      room.connected.set(entry.pid, true);
+      backAgain(room, entry.pid);
       room.emptySince = null;
       place(conn, room.id, entry.pid);
       conn.send({ type: 'joined', token: msg.token, pid: entry.pid, roomId: room.id });
@@ -226,17 +268,21 @@ export function createHub({ save = () => {}, drop = () => {}, now = Date.now, pl
   // Running a room. Anything not listed here is a game move.
   const roomMoves = {
     leaveRoom(conn, room) {
-      if (room.phase !== 'lobby') throw new Error('Cannot leave once the game has started');
-      const pid = conn.pid;
-      room.players = room.players.filter((p) => p.id !== pid);
-      room.sockets.delete(pid);
-      room.connected.delete(pid);
-      forgetPlayer(pid);
-      if (room.hostId === pid) room.hostId = room.players[0]?.id ?? null;
-      if (!room.players.length) rooms.delete(room.id);
+      const { pid } = conn;
+      place(conn, null, null);
+      leaveTable(room, pid);
       sendHome(conn);
-      broadcastLobby(room);
-      broadcastRoomList();
+    },
+
+    // Nobody has to wait for someone who isn't coming back.
+    playWithout(conn, room, msg) {
+      if (room.phase !== 'playing') throw new Error('Game is not in progress');
+      const gone = playerIn(room, msg.pid);
+      if (!gone) return;
+      if (room.connected.get(gone.id)) throw new Error(`${gone.name} is here`);
+      const wait = Math.ceil((gone.awaySince + AWAY_MS - now()) / 1000);
+      if (wait > 0) throw new Error(`Give ${gone.name} ${wait} more second${wait === 1 ? '' : 's'}`);
+      leaveTable(room, gone.id);
     },
 
     closeRoom(conn, room) {
@@ -254,10 +300,7 @@ export function createHub({ save = () => {}, drop = () => {}, now = Date.now, pl
     start(conn, room) {
       hostOnly(conn, room, 'start the game');
       if (room.phase !== 'lobby') throw new Error('Game already started');
-      if (room.players.length < 2) throw new Error('Need at least 2 players');
-      room.gameState = createGame(room.players.map((p) => ({ id: p.id, name: p.name })), undefined, room.rules, room.pack);
-      room.phase = 'playing';
-      broadcastViews(room);
+      deal(room);
       broadcastRoomList();
     },
 
@@ -273,6 +316,14 @@ export function createHub({ save = () => {}, drop = () => {}, now = Date.now, pl
       }
       broadcastLobby(room);
       broadcastRoomList();
+    },
+
+    // Straight into another game with the same people. The next one round the table starts.
+    rematch(conn, room) {
+      hostOnly(conn, room, 'start another game');
+      if (room.phase !== 'over') throw new Error('Game is not over');
+      room.players.push(room.players.shift());
+      deal(room);
     },
 
     restart(conn, room) {
@@ -306,11 +357,8 @@ export function createHub({ save = () => {}, drop = () => {}, now = Date.now, pl
       if (room.phase !== 'lobby') throw new Error('Cannot kick after the game has started');
       if (msg.pid === room.hostId) throw new Error('Cannot kick the host');
       if (!room.players.some((p) => p.id === msg.pid)) return;
-      room.players = room.players.filter((p) => p.id !== msg.pid);
       const target = room.sockets.get(msg.pid);
-      forgetPlayer(msg.pid);
-      room.sockets.delete(msg.pid);
-      room.connected.delete(msg.pid);
+      unseat(room, msg.pid);
       if (target) { target.send({ type: 'roomClosed', msg: 'You were removed from the game' }); sendHome(target); }
       broadcastLobby(room);
       broadcastRoomList();
@@ -327,9 +375,8 @@ export function createHub({ save = () => {}, drop = () => {}, now = Date.now, pl
     if (!room) throw new Error('Not in a game. Host or join one first.');
     if (Object.hasOwn(roomMoves, msg.type)) { roomMoves[msg.type](conn, room, msg); return; }
     if (room.phase !== 'playing') throw new Error('Game is not in progress');
-    room.gameState = reduce(room.gameState, conn.pid, msg);
-    const over = room.gameState.phase === 'over';
-    if (over) room.phase = 'over';
+    if (msg.type === 'leave') throw new Error('Unknown message type: leave'); // leaveRoom, which gives up the seat too
+    const over = play(room, conn.pid, msg);
     broadcastViews(room);
     if (over) quietly(() => countGame(room));
   }
@@ -385,12 +432,14 @@ export function createHub({ save = () => {}, drop = () => {}, now = Date.now, pl
       home.delete(conn);
       // A phone that came back on a new connection keeps its seat when the old one finally dies.
       detach(conn);
+      keep(conn.roomId);
     },
 
     // After waking or restarting: the saved rooms first, then whoever is still connected.
     restore(records) {
       for (const { tokens: own, ...rest } of records) {
         rooms.set(rest.id, makeRoom(rest.id, rest));
+        for (const p of rest.players) p.awaySince ??= now();
         for (const [token, pid] of own) tokens.set(token, { roomId: rest.id, pid });
       }
     },
@@ -398,7 +447,7 @@ export function createHub({ save = () => {}, drop = () => {}, now = Date.now, pl
       const room = rooms.get(conn.roomId);
       if (!room?.players.some((p) => p.id === conn.pid)) { place(conn, null, null); return; }
       room.sockets.set(conn.pid, conn);
-      room.connected.set(conn.pid, true);
+      backAgain(room, conn.pid);
     },
 
     // Drops rooms everybody left (see server/rooms.js). Returns whether any are still waiting to go.

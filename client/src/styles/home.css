@@ -24,6 +24,7 @@
 .play-hero .logo { flex: 0 1 auto; min-height: 0; max-width: 260px; max-height: 118px; }
 .home-line { margin: 8px 0 0; color: var(--ink-dim); line-height: 1.4; text-wrap: balance; }
 .play-hero .home-line { display: none; }
+.how-btn { flex: none; margin-top: 8px; }
 /* The cards take what height is left, and bow out when there is too little to read them. */
 .home-faves { flex: 1 1 0; min-height: 0; width: 100%; container-type: size; overflow: visible; }
 .home-faves > div { height: 100%; display: flex; justify-content: center; align-items: center; }
@@ -37,7 +38,9 @@
 @media (hover: hover) { .home-fave:hover { transform: translateY(-4%) rotate(0deg); z-index: 2; position: relative; } }
 @container (max-height: 95px) { .home-faves > div { display: none; } }
 
-.play-side { display: flex; flex-direction: column; gap: 18px; flex: 0 1 auto; }
+/* It scrolls when it has to, which clips whatever its boxes draw outside themselves: their outline and
+   lip get room inside it instead. */
+.play-side { display: flex; flex-direction: column; gap: 18px; flex: 0 1 auto; padding: 5px 5px 11px; margin: -5px -5px -11px; }
 .home-panel { padding: 14px 16px; }
 .home-panel h2 { margin: 0 0 10px; font-size: 1.1rem; font-weight: 900; }
 .home-panel .vis-seg { margin: 10px 0; }
@@ -112,20 +115,21 @@
   .play-hero .logo { max-width: 460px; max-height: 34vh; }
   .play-hero .home-line { display: block; text-align: center; max-width: 44ch; }
   .home-fave { --w: min(29cqw, 54cqh, 190px); }
-  .play-side { max-height: 100%; }
+  .play-side { max-height: calc(100% + 16px); }
   .play-side .room-rows { max-height: 190px; }
   .decks-tab { display: grid; grid-template: minmax(0, 1fr) / 300px minmax(0, 1fr); gap: 30px; }
   .decks-held { flex-direction: column; justify-content: center; gap: 40px; padding: 0; }
   .decks-tab .shelf-boxes { grid-template-columns: repeat(4, 1fr); padding: 12px; gap: 6px; }
   .decks-tab .shelf-box { padding: 14px 4px 8px; gap: 12px; }
-  .decks-tab .shelf-box .box-thumb { --bw: min(92px, 8.4vh); }
+  .decks-tab .shelf-box .box-thumb { --bw: min(88px, 10vh, 6vw); }
   .decks-held .held-box { --bw: min(180px, 24vh); }
   .decks-held .held-text { flex: none; align-items: center; text-align: center; }
   .profile-tab { display: grid; grid-template-columns: 1fr 1fr; align-content: safe center; align-items: start; gap: 24px; }
 }
+@media (min-width: 1000px) { .decks-tab .shelf-boxes { grid-template-columns: repeat(6, 1fr); } }
 @media (max-width: 760px) {
-  .decks-tab .shelf-boxes { padding: 8px 6px; }
-  .decks-tab .shelf-box .box-thumb { --bw: min(46px, 5.6vh); }
+  .decks-tab .shelf-boxes { grid-template-columns: repeat(5, minmax(0, 1fr)); padding: 8px 4px; }
+  .decks-tab .shelf-box .box-thumb { --bw: min(46px, 5vh); }
   .decks-tab .shelf-boxes { gap: 2px; }
 }
 /* A short phone. */
@@ -149,7 +153,7 @@
   .play-side .btn.big { padding-block: 0.55em; }
   .play-side .hint { margin-top: 6px; }
   .icon-picker { margin-top: 10px; }
-  .decks-tab .shelf-boxes { grid-template-columns: repeat(8, 1fr); padding: 6px; }
+  .decks-tab .shelf-boxes { grid-template-columns: repeat(9, 1fr); padding: 6px; }
   .decks-tab .shelf-box .box-thumb { --bw: 38px; }
   .decks-tab .shelf-box strong { font-size: 0.64rem; }
   .name-dialog { padding-top: 10px; }

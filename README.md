@@ -1,7 +1,7 @@
 # Third Set
 
 A card game for 2–5 players. Finish three sets before anyone else does. Pick one of
-sixteen decks for the table, from **Lantern Row**, a canal town at dusk, to **Lost Valley**, full of
+seventeen decks for the table, from **Lantern Row**, a canal town at dusk, to **Lost Valley**, full of
 dinosaurs. Each has its own cards, board and box, and all play by the same rules. Host a game from any machine that stays
 reachable to your players — on your LAN, or on a real host if you deploy it — and everyone else
 just opens a URL, no installs required (though it's installable as a PWA if you want an app icon).
@@ -61,7 +61,7 @@ For development (auto-rebuilding client, no separate build step needed), run `bu
   Rent is a single gesture: drop the rent card on one of your own sets and it charges for that
   colour, asking who pays only when the card is the wild rent.
 - Everything you need sits in one bar along the bottom: whose turn it is, your plays left as three
-  pips, the end-turn button, the game log and the settings menu. What to do next appears as a
+  pips, the end-turn button, a button to sort your hand and the settings menu. What to do next appears as a
   tooltip above your hand rather than in the bar.
 - When your last play is spent the turn ends itself after ten seconds, and pressing End turn once
   ends it straight away.
@@ -168,7 +168,8 @@ bun scripts/checks/plates-test.mjs          # name plates stay on screen at 2 an
 bun scripts/checks/turn-test.mjs            # end-turn presses, stale prompts, card flight shape
 bun scripts/checks/layout-test.mjs          # table and hand fit, phone and desktop
 bun scripts/checks/cardart-test.mjs         # every card's text: overflow, overlap, hidden by art
-bun scripts/checks/zorder-test.mjs          # colour slots, log and settings really are on top
+bun scripts/checks/zorder-test.mjs          # colour slots and settings really are on top
+bun scripts/checks/comforts-test.mjs        # help, sorting, dropping out, leaving and rematches
 bun scripts/checks/moments-test.mjs         # payments, thefts, refusals and finished sets are called out
 bun scripts/checks/home-test.mjs            # every home tab fits every window; names and pictures
 bun scripts/checks/phone-play-test.mjs      # playing by finger: drops, paying, a whole game
@@ -193,7 +194,7 @@ bun scripts/checks/screenshot-3d.mjs http://localhost:3400 . # a tour of the tab
 | `client/src/packs/` | The drawings of each deck: `decks/` one file each, `kit/` what draws them |
 | `client/src/cards/` | Card components, and `solid/`: cards and boxes you can turn |
 | `client/src/table/` | The 3D table, card flights and themes |
-| `client/src/game/` | Hand, action bar, log, targeting and prompts |
+| `client/src/game/` | Hand, action bar, paying, targeting, how to play |
 | `client/src/net/`, `store/`, `ui/`, `screens/` | Connection, state, shared UI, pages |
 | `scripts/checks/` | Browser and protocol checks |
 | `docs/` | [Design notes](docs/DESIGN.md) and the [roadmap](docs/ROADMAP.md) |

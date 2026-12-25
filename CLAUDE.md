@@ -1,12 +1,12 @@
 # Third Set
 
-The game is Third Set. Lantern Row, Mainboard and fourteen others are decks (theme packs) inside it; never use a deck's
+The game is Third Set. Lantern Row, Mainboard and fifteen others are decks (theme packs) inside it; never use a deck's
 name for the game. The Cloudflare worker still carries the old name, `lantern-row`.
 
 Read `docs/DESIGN.md` before doing anything non-trivial. §1-§9 are the original design (deck table,
 state shape, message protocol, Not Tonight parity loop, rule edge cases) and are still accurate.
 §10-§16 are addenda: §10 covers the multi-room home/lobby protocol, §11 covers the React
-client rewrite and card/board design system, §12 the 3D table view, card flights and turn log, §13 on-table targeting, drag & drop, card art and house rules, §14 two-tap play, the adaptive hand and seat styles, §15 the pay flow, card inspection, wild colour drops and the rendering/Safari fixes, §16 the reworked house rules and host end-game, §23 phone rows and installing, §24 Cloudflare and the deck popup, §25 the sixteen decks, boards, boxes, 3D viewer and moments, §26 home, players' pictures, dropping and Safari touch, §27 turning cards, the colour picker, move effects, sounds and the cut-paper look, §28 remembering a browser. Later addenda supersede earlier sections where they
+client rewrite and card/board design system, §12 the 3D table view, card flights and turn log, §13 on-table targeting, drag & drop, card art and house rules, §14 two-tap play, the adaptive hand and seat styles, §15 the pay flow, card inspection, wild colour drops and the rendering/Safari fixes, §16 the reworked house rules and host end-game, §23 phone rows and installing, §24 Cloudflare and the deck popup, §25 the sixteen decks, boards, boxes, 3D viewer and moments, §26 home, players' pictures, dropping and Safari touch, §27 turning cards, the colour picker, move effects, sounds and the cut-paper look, §28 remembering a browser, §29 leaving a game, rematches, payment and movement. Later addenda supersede earlier sections where they
 disagree.
 
 ## Stack
@@ -92,18 +92,19 @@ one-page POSIX shell helpers: `scripts/run.sh` (run a file with the caller's run
   renderer. Cards lie flat on the table by default (`seatStyle: 'flat'`, stored under `md-seats2`;
   the older `md-seats` key is ignored on purpose so a browser that once chose floating still opens
   flat).
-- The game screen is table → hand → action bar (bottom). There is no header bar: the log and
+- The game screen is table → hand → action bar (bottom). There is no header bar and no game log: the sort and
   settings buttons live in the action bar, whose height is fixed and whose buttons have fixed
   widths so nothing shifts when a label changes.
 - `client/src/cards/Collection.jsx` is the home screen's deck browser and favourites picker. `scripts/checks/cardcase-test.mjs`
   screenshots it — use it to review card art after touching `CardFace.jsx`.
-- Stacking: the control strip is z-index 250, the log drawer 260, the settings menu 300, flights
+- Stacking: the control strip is z-index 250, the settings menu 300, flights
   650, modals 700. Table-plane elements that must sit above the piles use `translateZ`, not
   z-index, because the plane is a `preserve-3d` context.
 - After touching `CardFace.jsx`, run `bun scripts/checks/cardart-test.mjs`: it measures every text
   box on every card and fails loudly on overflow, overlap, or text hidden behind a shape.
 - The engine refuses every illegal move (74 throws in `server/game.js`); `test/illegal.test.js`
   pins the important ones. The client only ever offers legal choices as a convenience.
+- Ask before anything final with `ask()` from `client/src/ui/ask.js`, not `confirm()`.
 - Use `client/src/ui/Icon.jsx` for interface icons. No emoji in the UI.
 - Never position an overlay with a percentage transform: the plate bug came from `translate(-50%)`
   resolving against a box whose height changes. Place overlays in pixels from measured sizes.

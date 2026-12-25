@@ -4,6 +4,7 @@
 const T = { fill: 'currentColor', fillOpacity: 0.3 };
 const PATHS = {
   menu: <><path d="M4 7h16" /><path d="M4 12h16" /><path d="M4 17h16" /></>,
+  sort: <><path d="M4 6h9M4 12h6.5M4 18h4" /><path d="M17 5v13.5M12.8 14.6 17 19l4.2-4.4" /></>,
   settings: <><path d="M3.5 7h7M17.5 7h3M3.5 17h3M13.5 17h7" /><circle cx="14" cy="7" r="3.2" {...T} /><circle cx="10" cy="17" r="3.2" {...T} /></>,
   eye: <><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z" {...T} /><circle cx="12" cy="12" r="2.6" fill="currentColor" /></>,
   dice: <><rect x="3.5" y="3.5" width="17" height="17" rx="4" {...T} /><circle cx="8.3" cy="8.3" r="1.6" fill="currentColor" stroke="none" /><circle cx="15.7" cy="15.7" r="1.6" fill="currentColor" stroke="none" /><circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none" /></>,

@@ -14,7 +14,6 @@ export function viewFor(state, pid) {
     discardTop: state.discard.length ? state.discard[state.discard.length - 1] : null,
     pending: state.pending,
     winner: state.winner,
-    log: state.log,
     events: state.events,
     you: pid,
     players: state.players.map((p) => {

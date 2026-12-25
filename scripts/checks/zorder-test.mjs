@@ -1,5 +1,5 @@
 // Checks that the things that open on top really are on top: the wild colour slots over the deck,
-// the log drawer and the settings menu over the hand.
+// and the settings menu over the hand.
 import { chromePath } from '../lib/chrome.mjs';
 import { enter } from '../lib/enter.mjs';
 import { chromium } from 'playwright-core';
@@ -38,21 +38,7 @@ for (const s of slotCheck) console.log(`  ${String(s.color).padEnd(8)} ${s.onTop
 await a.screenshot({ path: `${OUT}/z-colour-slots.png` });
 await a.evaluate(() => window.__mdStore.getState().setTargeting(null));
 
-// 2. log drawer over the hand
-await a.locator('.ab-tools button').first().click();
-await a.waitForTimeout(500);
-const logCheck = await a.evaluate(() => {
-  const d = document.querySelector('.log-drawer');
-  const r = d.getBoundingClientRect();
-  const pts = [[r.left + 30, r.bottom - 30], [r.left + r.width / 2, r.bottom - 60]];
-  return pts.map(([x, y]) => { const t = document.elementFromPoint(x, y); return { inside: !!(t && d.contains(t)), topEl: t?.className?.toString().slice(0, 40) }; });
-});
-console.log('[log drawer]  ', logCheck.every((c) => c.inside) ? 'on top of the hand' : `COVERED: ${JSON.stringify(logCheck)}`);
-await a.screenshot({ path: `${OUT}/z-log.png` });
-await a.locator('.log-head button').click();
-await a.waitForTimeout(300);
-
-// 3. settings menu over the hand
+// 2. settings menu over the hand
 await a.locator('.ab-tools .menu-wrap button').click();
 await a.waitForTimeout(500);
 const menuCheck = await a.evaluate(() => {

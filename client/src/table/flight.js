@@ -6,7 +6,7 @@
 // how the table is laid out.
 import { ACTION_NAMES, COLORS, cardById, money } from '../packs/active.js';
 import { play as sound } from '../ui/sound.js';
-import { beam, bump, coins, confetti, ring, shake } from './effects.js';
+import { beam, bump, coins, confetti, curve, ring, settleIn, shake } from './effects.js';
 
 const ASPECT = 116 / 163; // a real card's width / height
 const OUT = 'cubic-bezier(0.2, 0.85, 0.3, 1)';
@@ -49,7 +49,7 @@ function anchorSpot(el) {
 function collect() {
   const cards = new Map();
   document.querySelectorAll('[data-card-id]').forEach((el) => {
-    if (cards.has(el.dataset.cardId) || el.closest('#flight-stencils, #flight-layer, .card-viewer, .log-drawer')) return;
+    if (cards.has(el.dataset.cardId) || el.closest('#flight-stencils, #flight-layer, .card-viewer')) return;
     const spot = cardSpot(el);
     if (spot.w >= 4) cards.set(el.dataset.cardId, { el, spot });
   });
@@ -176,7 +176,7 @@ function cloneCard(id, { back = false } = {}) {
 const at = (spot, w) => `translate(${spot.x - w / 2}px, ${spot.y - w / ASPECT / 2}px) scale(${Math.max(0.05, spot.w / w)}) rotate(${spot.a}deg)`;
 
 // Puts a clone on the layer, moves it through `frames`, and shows the real card when it lands.
-function launch({ node, turner, flips }, w, frames, { duration, delay, hideEl, hidden, turnMs, spin }) {
+function launch({ node, turner, flips }, w, frames, { duration, delay, hideEl, hidden, turnMs, spin, settles = true }) {
   node.style.width = `${w}px`;
   node.style.height = `${w / ASPECT}px`;
   layer().appendChild(node);
@@ -189,7 +189,7 @@ function launch({ node, turner, flips }, w, frames, { duration, delay, hideEl, h
     face?.animate([{ transform: `rotate(${spin.from}deg)` }, { transform: `rotate(${spin.to}deg)` }], { duration: spin.ms, delay: delay + spin.at, easing: IN_OUT, fill: 'both' });
     if (spin.from !== spin.to) sound('turn', delay + spin.at);
   }
-  later(() => { if (hideEl) hideEl.style.visibility = ''; node.remove(); }, delay + duration);
+  later(() => { if (hideEl) { hideEl.style.visibility = ''; if (settles) settleIn(hideEl); } node.remove(); }, delay + duration);
 }
 
 // The ways a card can travel. Each gives its frames between two places, how long it takes, and when
@@ -198,23 +198,12 @@ const PATHS = {
   // a card dealt, drawn or put down: a small arc
   arc(src, dst) {
     const dx = dst.x - src.x;
-    const lift = Math.min(64, (Math.abs(dx) + Math.abs(dst.y - src.y)) * 0.1 + 18);
-    return { ms: 520, frames: [
-      { ...src, easing: 'ease-in' },
-      { x: src.x + dx * 0.5, y: (src.y + dst.y) / 2 - lift, w: (src.w + dst.w) / 2, a: (src.a + dst.a) / 2 + Math.sign(dx) * 5, offset: 0.45, easing: OUT },
-      dst,
-    ] };
+    return { ms: 500, frames: curve(src, dst, { lift: Math.min(70, Math.hypot(dx, dst.y - src.y) * 0.12 + 16), lean: Math.sign(dx) * 6, grow: 0.06 }) };
   },
   // thrown away: it spins loosely onto the pile
-  toss(src, dst, i) {
-    const spin = (i % 2 ? -1 : 1) * 360;
-    return { ms: 560, frames: [{ ...src, easing: 'ease-out' }, { x: (src.x + dst.x) / 2, y: Math.min(src.y, dst.y) - 40, w: dst.w * 1.1, a: src.a + spin * 0.6, offset: 0.5, easing: 'ease-in' }, { ...dst, a: dst.a + spin }] };
-  },
+  toss: (src, dst, i) => ({ ms: 580, frames: curve(src, dst, { lift: 60, turns: i % 2 ? -1 : 1, grow: 0.12 }) }),
   // handed over in payment: a high lob, one after another
-  pay(src, dst, i) {
-    const spin = dst.x < src.x ? -360 : 360;
-    return { ms: 640, frames: [{ ...src, easing: 'cubic-bezier(0.3, 0, 0.6, 1)' }, { x: (src.x + dst.x) / 2 + ((i % 3) - 1) * 26, y: (src.y + dst.y) / 2 - 70, w: Math.max(src.w, dst.w) * 1.15, a: src.a + spin / 2, offset: 0.5, easing: 'cubic-bezier(0.4, 0, 0.7, 1)' }, { ...dst, a: dst.a + spin }] };
-  },
+  pay: (src, dst, i) => ({ ms: 680, frames: curve(src, dst, { lift: 110, turns: dst.x < src.x ? -1 : 1, grow: 0.22, bow: ((i % 3) - 1) * 26 }) }),
   // snatched: it is tugged at, comes loose, and is whipped away
   steal(src, dst) {
     const big = src.w * 1.12;
@@ -226,11 +215,7 @@ const PATHS = {
     ] };
   },
   // a trade: both cards leave together and pass each other on opposite sides
-  swap(src, dst) {
-    const dx = dst.x - src.x, dy = dst.y - src.y, d = Math.hypot(dx, dy) || 1;
-    const out = Math.min(90, d * 0.3);
-    return { ms: 1000, frames: [{ ...src, easing: 'ease-in' }, { x: src.x + dx / 2 - (dy / d) * out, y: src.y + dy / 2 + (dx / d) * out, w: Math.max(src.w, dst.w) * 1.25, a: (src.a + dst.a) / 2 + 180, offset: 0.5, easing: 'ease-out' }, { ...dst, a: dst.a + 360 }] };
-  },
+  swap: (src, dst) => ({ ms: 960, frames: curve(src, dst, { lift: 26, bow: Math.min(110, Math.hypot(dst.x - src.x, dst.y - src.y) * 0.34), turns: 1, grow: 0.3 }) }),
   // a whole set carried off: it rattles, lifts as a fan, and lands as one
   breaker(src, dst, i, n) {
     const off = i - (n - 1) / 2;
@@ -242,11 +227,23 @@ const PATHS = {
   },
 };
 
-function fly(clone, src, dst, { delay = 0, hideEl = null, hidden = false, path = 'arc', i = 0, n = 1 } = {}) {
+// What a card in the air leaves on the table: the higher it is, the further off and the fainter.
+function shadow(w, frames, { ms, delay }) {
+  const el = div('flying-shadow');
+  el.style.width = `${w}px`;
+  el.style.height = `${w / ASPECT}px`;
+  layer().prepend(el);
+  el.animate(frames.map(({ x, ground, w: size, a, up }) => ({ transform: at({ x: x + up * 10, y: ground + up * 16, w: size * 0.96, a }, w), opacity: 0.34 - up * 0.2 })), { duration: ms, delay, fill: 'forwards' });
+  el.style.opacity = 0;
+  later(() => el.remove(), delay + ms);
+}
+
+function fly(clone, src, dst, { delay = 0, hideEl = null, hidden = false, path = 'arc', i = 0, n = 1, shaded = true } = {}) {
   const w = Math.max(src.w, dst.w, 20) * (path === 'arc' ? 1 : 1.35); // drawn at its largest, so it stays sharp
   const { ms, frames } = PATHS[path](src, dst, i, n);
+  if (shaded && frames[0].up !== undefined) shadow(w, frames, { ms, delay });
   launch(clone, w, frames.map(({ x, y, w: size, a, offset, easing }) => ({ transform: at({ x, y, w: size, a }, w), ...(offset !== undefined && { offset }), ...(easing && { easing }) })),
-    { duration: ms, delay, hideEl, hidden, turnMs: ms * 0.8, spin: { from: src.turn || 0, to: dst.turn || 0, at: ms * 0.25, ms: ms * 0.5 } });
+    { duration: ms, delay, hideEl, hidden, turnMs: ms * 0.8, spin: { from: src.turn || 0, to: dst.turn || 0, at: ms * 0.25, ms: ms * 0.5 }, settles: shaded });
   return ms;
 }
 
@@ -313,7 +310,7 @@ function showOff(moves, { delay, mine, caption, dim, build, onStage }) {
 function zoneKey(zone, pid) {
   if (zone === 'deck' || zone === 'discard') return zone;
   if (zone === 'hand') return `hand-${pid}`;
-  if (zone === 'bank') return `bank-${pid}`;
+  if (zone === 'bank' || zone === 'mixed') return `bank-${pid}`; // a payment whose card is deep in the pile
   if (zone === 'property') return `props-${pid}`;
   return `seat-${pid}`;
 }
@@ -451,6 +448,19 @@ export function runFlights(view) {
         if (path !== 'swap' || trading) delay += (moves.length - 1) * apart + ms * 0.8;
         trading = path === 'swap' && !trading;
       }
+    } else if (ev.type === 'shuffle') {
+      const from = prev.anchors.get('discard') || anchor('discard');
+      const deck = anchor('deck');
+      if (!from || !deck) continue;
+      const n = Math.min(9, ev.count);
+      for (let i = 0; i < n; i++) fly(cloneCard(null), from, deck, { delay: delay + i * 45, hidden: true, path: 'toss', i, shaded: false });
+      sound('shuffle', delay);
+      bump(document.querySelector('[data-anchor="deck"]'), { delay: delay + n * 45 + 520 });
+      delay += n * 45 + 480;
+    } else if (ev.type === 'left') {
+      const from = prev.anchors.get(`seat-${ev.pid}`);
+      const pile = anchor('discard');
+      for (let i = 0; from && pile && i < 6; i++) fly(cloneCard(null), { ...from, w: pile.w }, pile, { delay: delay + i * 60, hidden: true, path: 'toss', i, shaded: false });
     } else if (ev.type === 'draw') {
       const deck = anchor('deck');
       if (!deck) continue;
@@ -492,7 +502,7 @@ export function dealHands(view) {
       const id = p.id === view.you ? p.hand[round] : null;
       const real = id && cards.get(id);
       const dst = real?.spot || anchors.get(`hand-${p.id}`) || anchors.get(`seat-${p.id}`);
-      if (dst) fly(cloneCard(id, { back: true }), deck, dst, { delay, hideEl: real?.el, hidden: true });
+      if (dst) fly(cloneCard(id, { back: true }), deck, dst, { delay, hideEl: real?.el, hidden: true, shaded: false });
       sound('draw', delay);
       delay += step;
     }

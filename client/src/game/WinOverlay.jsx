@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
 import { useAppStore } from '../store/useAppStore.js';
-import { send } from '../net/connection.js';
+import { leaveRoom, send } from '../net/connection.js';
 import { reducedMotion } from '../table/flight.js';
 import { play as sound } from '../ui/sound.js';
 import { COLORS } from '../packs/active.js';
@@ -67,6 +67,7 @@ export default function WinOverlay() {
   }, [win]);
   const hostId = useAppStore((s) => s.hostId);
   const myPid = useAppStore((s) => s.myPid);
+  const here = useAppStore((s) => Object.values(s.connectedMap).length);
   const icons = useAppStore((s) => s.icons);
   const view = useAppStore((s) => s.view);
   const winner = view?.players.find((p) => p.id === view.winner);
@@ -93,9 +94,12 @@ export default function WinOverlay() {
             {winInfo.name} wins!
           </motion.h1>
           {winner && <div className="win-sets">{doneSets(winner).map((s, i) => <span key={i} style={{ background: COLORS[s.color].hex, color: inkOn(COLORS[s.color].hex) }}>{COLORS[s.color].name}</span>)}</div>}
-          {myPid === hostId
-            ? <button className="btn big" onClick={() => send({ type: 'restart' })}>Back to the waiting room</button>
-            : <span className="hint">Waiting for the host to start another game…</span>}
+          <div className="win-next">
+            {myPid === hostId && here > 1 && <button className="btn big" onClick={() => send({ type: 'rematch' })}>Play again</button>}
+            {myPid === hostId && <button className={here > 1 ? 'btn ghost' : 'btn big'} onClick={() => send({ type: 'restart' })}>Back to the waiting room</button>}
+            {myPid !== hostId && <span className="hint">Waiting for the host to start another game…</span>}
+            <button className="btn ghost" onClick={leaveRoom}>Leave</button>
+          </div>
         </motion.div>
       )}
     </>

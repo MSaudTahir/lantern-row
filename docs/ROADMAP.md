@@ -1,6 +1,6 @@
 # Overhaul plan
 
-Status: the game is named Third Set. The folder layout and the malformed-URL fix are in. So are sixteen decks and the table overhaul.
+Status: the game is named Third Set. The folder layout and the malformed-URL fix are in. So are seventeen decks and the table overhaul.
 
 ## Direction
 
@@ -57,7 +57,7 @@ The scene moves on the card being looked at, unless the device asks for reduced 
 A pack changes names, wording, colours, money and drawings, never a rule. The host picks one for the
 whole table in the waiting room. Words are in `shared/packs/`, drawings in `client/src/packs/`.
 
-Sixteen decks are in, each with its own cards, board and box: Lantern Row, Mainboard, Open Road,
+Seventeen decks are in, each with its own cards, board and box: Lantern Row, Mainboard, Main Street, Open Road,
 Corner Office, Backstage, Big Screen, Bonus Round, Home Ground, Sunday Lunch, Far Orbit, Second
 Helping, Creaky Manor, Blue Deep, Tall Tales, Night Express and Lost Valley.
 
