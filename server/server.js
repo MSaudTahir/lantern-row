@@ -38,6 +38,7 @@ const server = http.createServer((req, res) => {
   let urlPath;
   try {
     urlPath = decodeURIComponent(req.url.split('?')[0]);
+    if (urlPath.includes('\0')) throw new Error('null byte'); // reading such a path throws
   } catch {
     // A malformed escape such as "/%" must not take down every game in the process.
     res.writeHead(400);

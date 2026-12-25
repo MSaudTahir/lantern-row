@@ -89,6 +89,18 @@ bun run deploy
 
 `bun run dev:cloudflare` runs the same thing on this computer (run `bun run build` first).
 
+### From your own computer, for friends anywhere
+
+[Tailscale Funnel](https://tailscale.com/kb/1223/funnel) gives this computer a public https address
+while you play. Friends don't need Tailscale. The computer has to stay awake, and the address shows
+its Tailscale device name.
+
+```
+bun run build
+caffeinate -i bun start      # macOS: keeps it awake while the server runs
+tailscale funnel 3000        # in a second terminal; Ctrl+C takes it offline
+```
+
 ### A container or your own machine
 
 Here the game is one long-lived process: it holds every room in memory and talks to players over a
@@ -153,6 +165,7 @@ bun scripts/checks/layout-test.mjs          # table and hand fit, phone and desk
 bun scripts/checks/cardart-test.mjs         # every card's text: overflow, overlap, hidden by art
 bun scripts/checks/zorder-test.mjs          # colour slots, log and settings really are on top
 bun scripts/checks/rent-test.mjs            # charging rent by dropping the card on a set
+bun scripts/checks/server-abuse-test.mjs    # hostile requests can't read files or crash it
 bun scripts/checks/cardcase-test.mjs .      # the deck popup: screenshots and swapping a favourite
 
 bun test                                    # includes test/illegal.test.js: every illegal move
