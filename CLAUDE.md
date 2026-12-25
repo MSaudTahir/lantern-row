@@ -1,7 +1,7 @@
 # Third Set
 
 The game is Third Set. Lantern Row and Mainboard are decks (theme packs) inside it; never use a deck's
-name for the game. The Cloudflare worker and the GitHub repo still carry the old name, `lantern-row`.
+name for the game. The Cloudflare worker still carries the old name, `lantern-row`.
 
 Read `docs/DESIGN.md` before doing anything non-trivial. §1-§9 are the original design (deck table,
 state shape, message protocol, Not Tonight parity loop, rule edge cases) and are still accurate.
