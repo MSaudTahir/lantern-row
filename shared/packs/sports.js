@@ -3,7 +3,6 @@ import { words } from './words.js';
 export default words({
   id: 'sports',
   name: 'Home Ground',
-  tagline: 'Every game, one big match',
   unit: 'p', coin: 'point',
   sets: `
     Bowling #9a6a48: Bowling Ball, Ten Pins

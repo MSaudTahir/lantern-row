@@ -34,7 +34,7 @@ export default function PlayTab({ asMe, online, onCards }) {
     <div className="play-tab">
       <section className="play-hero">
         <Logo />
-        <p className="home-line">{last ? lastGame(last) : `Finish three sets before anyone else does. 2 to ${MAX_PLAYERS} players, any device.`}</p>
+        {last && <p className="home-line">{lastGame(last)}</p>}
         <button className="btn ghost small how-btn" onClick={() => showHelp(true)}>How to play</button>
         <Faves onOpen={onCards} />
       </section>
@@ -72,7 +72,7 @@ export default function PlayTab({ asMe, online, onCards }) {
           <AnimatePresence mode="wait">
             {roomList.length === 0 ? (
               <motion.p key="empty" className="hint" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
-                No open games right now.
+                No open games
               </motion.p>
             ) : (
               <motion.div key="list" className="room-rows scroll-y">

@@ -58,7 +58,6 @@ export default function DeckShelf({ value, onPick, onClose }) {
           <Turntable key={id} ref={box} className="held-box" label={`${pack.name} box`} rest={REST} from={[-100, -14]}><DeckBox id={id} open={opened} /></Turntable>
           <div className="held-text">
             <strong>{pack.name}</strong>
-            <span>{pack.tagline}</span>
             <div className="held-tools">
               <button className="btn ghost small" onClick={() => box.current.flip()}><Icon name="reset" size={14} /> Turn round</button>
               <button className="btn ghost small" onClick={() => { setOpened(!opened); box.current.turnTo(REST[0], opened ? REST[1] : -28); }}>{opened ? 'Close the box' : 'Open the box'}</button>

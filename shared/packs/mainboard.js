@@ -2,7 +2,6 @@
 export default {
   id: 'mainboard',
   name: 'Mainboard',
-  tagline: 'Build a computer, part by part',
   unit: 'v',
   money: (n) => `${n} ${n === 1 ? 'volt' : 'volts'}`,
   districts: {

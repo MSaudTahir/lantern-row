@@ -27,13 +27,13 @@ export default function ProfileTab() {
       </section>
       <div className="profile-side">
         <section className="glass home-panel">
-          <h2>Your story so far</h2>
+          <h2>Your games</h2>
           <dl className="home-stats">
             <div><dt>{profile.games === 1 ? 'Game' : 'Games'}</dt><dd>{profile.games}</dd></div>
             <div><dt>{profile.wins === 1 ? 'Win' : 'Wins'}</dt><dd>{profile.wins}</dd></div>
             <div><dt>Win streak</dt><dd>{profile.streak}</dd></div>
           </dl>
-          {profile.games === 0 ? <p className="hint tight">Finish a game and it shows up here, with who you played.</p> : (
+          {profile.games === 0 ? <p className="hint tight">No games yet</p> : (
             <>
               {profile.last && <p className="home-line">{lastGame(profile.last)}</p>}
               <div className="home-people">
@@ -42,8 +42,8 @@ export default function ProfileTab() {
               <p className="hint tight"><button className="text-btn" onClick={forget}>Forget these games</button></p>
             </>
           )}
-          {saved && <p className="hint tight">Your name, picture and counts are saved on the server for this browser, with no login. <button className="text-btn" onClick={remove}>Delete them</button></p>}
-          {saved === false && !wantsSaving && <p className="hint tight">Kept in this browser only. <button className="text-btn" onClick={saveOnServer}>Save on the server</button></p>}
+          {saved && <p className="hint tight">Saved on the server for this browser. <button className="text-btn" onClick={remove}>Delete them</button></p>}
+          {saved === false && !wantsSaving && <p className="hint tight">Saved in this browser only. <button className="text-btn" onClick={saveOnServer}>Save on the server</button></p>}
         </section>
         <InstallCard />
       </div>

@@ -3,7 +3,6 @@ import { words } from './words.js';
 export default words({
   id: 'family',
   name: 'Sunday Lunch',
-  tagline: 'One house, everyone home at once',
   unit: 'h', coin: 'hug',
   sets: `
     Shed #9c7050: Toolbox, Old Bicycle

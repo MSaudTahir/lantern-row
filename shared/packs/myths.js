@@ -3,7 +3,6 @@ import { words } from './words.js';
 export default words({
   id: 'myths',
   name: 'Tall Tales',
-  tagline: 'Gods, monsters and enchanted things',
   unit: 'o', coin: 'obol',
   sets: `
     Underworld #8c6e5d: River Boat, Three-Headed Dog

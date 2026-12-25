@@ -3,7 +3,6 @@ import { words } from './words.js';
 export default words({
   id: 'corporate',
   name: 'Corner Office',
-  tagline: 'Climb the ladder, mind the stapler',
   unit: 's', coin: 'share',
   sets: `
     Mailroom #976e51: Parcel Cart, Stamp Machine

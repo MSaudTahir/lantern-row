@@ -3,7 +3,6 @@ import { words } from './words.js';
 export default words({
   id: 'dinos',
   name: 'Lost Valley',
-  tagline: 'Big teeth, small brains, good hearts',
   unit: 'b', coin: 'bone',
   sets: `
     Fossils #9a7352: Ammonite, Old Skull

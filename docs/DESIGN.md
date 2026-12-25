@@ -872,7 +872,8 @@ by port or by `PORT=3400` in `/proc/<pid>/environ`, never by process name.
 - **Making a deck.** Words go in `shared/packs/<id>.js` through `words()`, one line of text per set.
   Drawings go in `client/src/packs/decks/<id>.js` through `deck()`: a font, a frame, a rent meter, a
   badge, and one short string per picture. The drawing language is described at the top of
-  `kit/draw.jsx`. The card back, page colours, emblem and box lettering are one line in `covers.js`.
+  `kit/draw.jsx`. The card back, page colours and emblem are one line in `covers.js`, and
+  the box is an entry in `boxes.js`.
   List the deck in `shared/cards.js`. Lantern Row and Mainboard keep their own hand-written faces.
 - **Loading.** Only Lantern Row's drawings and the covers ship with the page. `loadPack` fetches a
   deck the first time it is used; `connection.js` holds messages, in order, until the table's deck is
@@ -883,6 +884,11 @@ by port or by `PORT=3400` in `/proc/<pid>/environ`, never by process name.
 - **Boxes and the 3D viewer** (`cards/solid/`): `Turntable` turns whatever is in it by drag, flick or
   arrow keys; `SolidCard` and `DeckBox` are what goes in it. Plain CSS 3D. Reduced motion drops the
   flick and the swing.
+- **Every box is its own object** (`packs/boxes.js`): a shopfront, a car, an amp, a fish tank. An entry
+  draws each side in the drawing language, sets the depth, and may stand something on the lid (`top`)
+  or pitch a roof over it (`roof`); both lift with the lid. A new deck needs a new object, not a
+  recoloured one. The back shows the set colours.
+- **No slogans.** Decks have a name and no tagline, and screens say only what someone needs to act.
 - **The shelf** (`packs/DeckShelf.jsx`) is the only deck picker, opened from the home screen, the
   waiting room and the deck popup. Guests see the table's box but can't change it.
 - **Winning at a glance** (`table/Goal.jsx`): a block per set needed, on every name plate and in the

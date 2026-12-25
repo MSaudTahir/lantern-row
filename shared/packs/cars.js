@@ -3,7 +3,6 @@ import { words } from './words.js';
 export default words({
   id: 'cars',
   name: 'Open Road',
-  tagline: 'Cars, trucks and the roads they live on',
   unit: 'm', coin: 'mile',
   sets: `
     Vans #9c6f55: Milk Van, Camper

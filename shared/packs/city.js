@@ -3,7 +3,6 @@ import { words } from './words.js';
 export default words({
   id: 'city',
   name: 'Main Street',
-  tagline: 'Buy the block, then the railway',
   unit: 'k', coin: 'grand', coins: 'grand',
   sets: `
     Old Town #8a5c42: Cobbler Court, Laundry Lane

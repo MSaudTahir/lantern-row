@@ -11,8 +11,8 @@ export default function InstallCard() {
     <section className="glass home-panel install-card">
       <img src="/icons/icon-192.png" alt="" width="48" height="48" />
       <div>
-        <h2>Play it like an app</h2>
-        <p>{how === 'ios' ? <>Tap <Icon name="share" size={16} /> Share, then <b>Add to Home Screen</b>.</> : 'Full screen, one tap from your home screen.'}</p>
+        <h2>Get the app</h2>
+        {how === 'ios' && <p>Tap <Icon name="share" size={16} /> Share, then <b>Add to Home Screen</b>.</p>}
       </div>
       <div className="install-buttons">
         {how === 'prompt' && <button className="btn small" onClick={install}>Install</button>}

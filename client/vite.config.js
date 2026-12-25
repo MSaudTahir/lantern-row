@@ -19,7 +19,7 @@ export default defineConfig({
         categories: ['games', 'entertainment'],
         name: 'Third Set',
         short_name: 'Third Set',
-        description: 'A quick card game for 2-5 players: finish three sets before anyone else',
+        description: 'A card game for 2 to 5 players',
         theme_color: '#22315a',
         background_color: '#16203a',
         display: 'standalone',

@@ -17,11 +17,11 @@ export default function HowTo({ rules, onClose }) {
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const sets = rules?.setsToWin || 3;
   const steps = [
-    [pick((c) => c.kind === 'property' && !c.wild && c.colors[0] === 'red'), `Finish ${sets} sets`, `Lay property cards in front of you. A set is finished when it has every card of its colour. First to ${sets} wins${rules?.cashRequired ? `, with ${money(rules.cashRequired)} in the bank` : ''}.`],
-    [pick((c) => c.action === 'passGo'), 'Draw 2, play up to 3', 'Your turn starts with two new cards, or five if your hand is empty. End your turn with seven cards or fewer.'],
-    [pick((c) => c.kind === 'money' && c.value === 5), 'Bank what you can spare', 'Money goes in your bank. So can actions and rent, but from then on they are only money.'],
+    [pick((c) => c.kind === 'property' && !c.wild && c.colors[0] === 'red'), `Finish ${sets} sets`, `Lay property cards in front of you. First to ${sets} wins${rules?.cashRequired ? `, with ${money(rules.cashRequired)} in the bank` : ''}.`],
+    [pick((c) => c.action === 'passGo'), 'Draw 2, play up to 3', 'Draw five if your hand is empty. End your turn with seven cards or fewer.'],
+    [pick((c) => c.kind === 'money' && c.value === 5), 'Bank what you can spare', 'Actions and rent can go in your bank too, but then they are only money.'],
     [pick((c) => c.kind === 'rent' && c.colors !== 'any'), 'Charge rent', 'Pick one of your sets on the card. The fuller the set, the higher the rent. Nobody gives change, and property counts as money when the bank runs out.'],
-    [pick((c) => c.action === 'justSayNo'), 'Refuse', `${ACTION_NAMES.justSayNo} stops any card played on you, at any time. It costs no play.`],
+    [pick((c) => c.action === 'justSayNo'), 'Refuse', `${ACTION_NAMES.justSayNo} stops any card played on you. It costs no play.`],
   ];
   return (
     <motion.div className="howto" role="dialog" aria-modal="true" aria-label="How to play" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.16 }} onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>

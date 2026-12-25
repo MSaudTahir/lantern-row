@@ -3,7 +3,6 @@ import { words } from './words.js';
 export default words({
   id: 'food',
   name: 'Second Helping',
-  tagline: 'A full table from breakfast to pudding',
   unit: 'c', coin: 'cookie',
   sets: `
     Bakery #a0714b: Crusty Loaf, Cinnamon Roll

@@ -3,7 +3,6 @@ import { words } from './words.js';
 export default words({
   id: 'trains',
   name: 'Night Express',
-  tagline: 'All aboard, mind the gap',
   unit: 'f', coin: 'fare',
   sets: `
     Freight #8f6548: Log Wagon, Coal Truck

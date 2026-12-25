@@ -38,7 +38,7 @@ export default function LobbyScreen() {
           </button>
           <p className="lobby-open">
             <Icon name={lobby.isPublic ? 'globe' : 'lock'} size={14} />{' '}
-            {lobby.isPublic ? 'Public — listed for anyone on this server' : 'Private — only this code gets people in'}
+            {lobby.isPublic ? 'Anyone can join' : 'Code only'}
           </p>
 
           <div className="section-label">Players ({lobby.players.length}/{MAX_PLAYERS})</div>
@@ -87,21 +87,12 @@ export default function LobbyScreen() {
                 </div>
               ) : <b>{rules.cashRequired ? money(rules.cashRequired) : 'None'}</b>}
             </div>
-            <p className="hint tight" style={{ margin: 0 }}>
-              {rules.cashRequired
-                ? `Win by completing ${rules.setsToWin} full sets while holding at least ${money(rules.cashRequired)} in your bank.`
-                : `Win by completing ${rules.setsToWin} full sets.`}
-            </p>
           </div>
 
         </motion.section>
       </div>
       <div className="lobby-foot">
-          <p className="hint">
-            {isHost
-              ? (lobby.players.length < 2 ? 'Need at least 2 players to start.' : 'Everyone in? Deal them in.')
-              : 'Waiting for the host to start the game…'}
-          </p>
+          {isHost ? others.length === 0 && <p className="hint">You need at least 2 players.</p> : <p className="hint">Waiting for the host to start</p>}
 
           <div>
             {isHost && (

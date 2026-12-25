@@ -3,7 +3,6 @@ import { words } from './words.js';
 export default words({
   id: 'ocean',
   name: 'Blue Deep',
-  tagline: 'From the tide pools to the trench',
   unit: 's', coin: 'shell',
   sets: `
     Driftwood #9f7a5a: Lost Bottle, Old Barrel

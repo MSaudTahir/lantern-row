@@ -3,7 +3,6 @@ import { words } from './words.js';
 export default words({
   id: 'gaming',
   name: 'Bonus Round',
-  tagline: 'Slimes, spikes and secret levels',
   unit: 'c', coin: 'coin',
   sets: `
     Dungeon #a1785f: Grumpy Slime, Torch Room

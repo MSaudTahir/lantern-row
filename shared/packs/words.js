@@ -6,9 +6,9 @@ const ACTIONS = ['dealBreaker', 'justSayNo', 'slyDeal', 'forcedDeal', 'debtColle
 const lines = (text) => text.trim().split('\n').map((l) => l.trim());
 const cut = (line, mark) => { const i = line.indexOf(mark); return [line.slice(0, i).trim(), line.slice(i + mark.length).trim()]; };
 
-export function words({ id, name, tagline, unit, coin, coins = `${coin}s`, sets, actions, rent, wildAny }) {
+export function words({ id, name, unit, coin, coins = `${coin}s`, sets, actions, rent, wildAny }) {
   return {
-    id, name, tagline, unit, wildAny,
+    id, name, unit, wildAny,
     money: (n) => `${n} ${n === 1 ? coin : coins}`,
     // "Set name #colour: Card, Card, Card"
     districts: Object.fromEntries(lines(sets).map((line, i) => {

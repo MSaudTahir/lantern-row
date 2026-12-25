@@ -3,7 +3,6 @@ import { words } from './words.js';
 export default words({
   id: 'haunted',
   name: 'Creaky Manor',
-  tagline: 'Friendly ghosts and squeaky floors',
   unit: 'c', coin: 'candy', coins: 'candies',
   sets: `
     Cellar #84644f: Old Coffin, Dusty Bottles

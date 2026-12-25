@@ -3,7 +3,6 @@ import { words } from './words.js';
 export default words({
   id: 'music',
   name: 'Backstage',
-  tagline: 'Instruments, bands and the big tour',
   unit: 'b', coin: 'beat',
   sets: `
     Buskers #926242: Street Guitar, Harmonica

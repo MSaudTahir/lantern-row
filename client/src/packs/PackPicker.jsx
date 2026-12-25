@@ -14,7 +14,7 @@ export default function PackPicker({ value, onPick, compact }) {
     <>
       <button className={`pack-now${compact ? ' compact' : ''}`} onClick={() => setOpen(true)}>
         <span className="box-thumb"><DeckBox id={pack.id} still /></span>
-        <span className="pack-text"><strong>{pack.name}</strong>{!compact && <small>{pack.tagline}</small>}</span>
+        <span className="pack-text"><strong>{pack.name}</strong></span>
         <span className="pack-change">{onPick ? 'Change' : 'Look'}</span>
       </button>
       {createPortal(

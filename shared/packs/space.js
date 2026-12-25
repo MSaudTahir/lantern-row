@@ -3,7 +3,6 @@ import { words } from './words.js';
 export default words({
   id: 'space',
   name: 'Far Orbit',
-  tagline: 'Planets, pups and polite aliens',
   unit: 's', coin: 'star',
   sets: `
     Rocks #8d6a5a: Moon Rock, Lost Asteroid

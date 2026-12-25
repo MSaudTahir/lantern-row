@@ -28,7 +28,6 @@ export default function DecksTab({ onCards }) {
         <Turntable key={packId} ref={box} className="held-box" label={`${pack.name} box`} rest={REST} from={[-100, -12]}><DeckBox id={packId} open={opened} /></Turntable>
         <div className="held-text">
           <strong>{pack.name}</strong>
-          <span>{pack.tagline}</span>
           <div className="held-tools">
             <button className="btn small home-deck" onClick={() => onCards(null)}><Icon name="cards" size={15} /> See every card</button>
             <button className="btn ghost small" onClick={() => { setOpened(!opened); box.current.turnTo(REST[0], opened ? REST[1] : -28); }}>{opened ? 'Close box' : 'Open box'}</button>
