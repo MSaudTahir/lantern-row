@@ -12,24 +12,6 @@
 }
 .home-card { padding: 20px; }
 .home-card .field { margin-bottom: 14px; }
-.host-row { margin-bottom: 14px; }
-.home-divider {
-  display: flex;
-  align-items: center;
-  text-align: center;
-  color: var(--ink-faint);
-  font-size: 0.78rem;
-  margin: 16px 0;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-}
-.home-divider::before, .home-divider::after {
-  content: '';
-  flex: 1;
-  height: 1px;
-  background: var(--panel-border);
-}
-.home-divider span { padding: 0 10px; }
 .join-row { display: flex; gap: 8px; }
 .join-row .field { flex: 1; }
 .room-rows { display: flex; flex-direction: column; gap: 8px; }
@@ -58,41 +40,12 @@
 /* ---------- Lobby screen ---------- */
 
 .lobby-screen { align-items: center; }
-.room-code-display { text-align: center; color: var(--gold-2); font-weight: 700; letter-spacing: 0.3em; font-size: 1.1rem; margin: 2px 0 0; }
 .lobby-actions { margin-top: 18px; display: flex; flex-direction: column; gap: 10px; }
 .lobby-actions-row { display: flex; gap: 10px; }
 .lobby-actions-row .btn { flex: 1; }
 /* ---------- Game screen ---------- */
 
 .game-screen { padding: 10px 10px calc(10px + var(--safe-bottom)); gap: 10px; }
-.table-felt {
-  position: absolute;
-  left: 8%;
-  right: 8%;
-  top: 4%;
-  bottom: -60%;
-  border-radius: 50%;
-  background: radial-gradient(ellipse at 50% 30%, rgba(74,95,156,0.45), rgba(22,32,58,0.15) 70%, transparent 75%);
-  border: 1px solid rgba(255,255,255,0.05);
-  pointer-events: none;
-}
-.opp-tile.my-turn { border-color: var(--gold-2); box-shadow: 0 0 0 1px var(--gold-2), 0 0 16px rgba(242,211,60,0.35); }
-.opp-tile.offline { opacity: 0.55; }
-.opp-tile.expanded { min-width: 240px; }
-.chip {
-  font-size: 0.68rem;
-  padding: 2px 6px;
-  border-radius: var(--radius-pill);
-  background: rgba(255,255,255,0.12);
-  display: flex;
-  align-items: center;
-  gap: 4px;
-}
-.chip .dot { width: 7px; height: 7px; border-radius: 50%; }
-.chip.full { background: rgba(242,211,60,0.3); font-weight: 700; }
-.pending-banner.idle { background: transparent; border-color: var(--panel-border); color: var(--ink-dim); }
-.stack-cards .card { margin-left: calc(-1 * var(--card-w) * 0.55); }
-.stack-cards .card:first-child { margin-left: 0; }
 /* ---------- home screen (refreshed) ---------- */
 
 .home-screen { align-items: center; position: relative; overflow: hidden; }
@@ -108,24 +61,6 @@
 }
 .home-card { padding: 20px; }
 .home-card .field { margin-bottom: 14px; }
-.host-row { margin-bottom: 14px; }
-.home-divider {
-  display: flex;
-  align-items: center;
-  text-align: center;
-  color: var(--ink-faint);
-  font-size: 0.78rem;
-  margin: 16px 0;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-}
-.home-divider::before, .home-divider::after {
-  content: '';
-  flex: 1;
-  height: 1px;
-  background: var(--panel-border);
-}
-.home-divider span { padding: 0 10px; }
 .join-row { display: flex; gap: 8px; }
 .join-row .field { flex: 1; }
 .room-rows { display: flex; flex-direction: column; gap: 8px; }
@@ -154,41 +89,12 @@
 /* ---------- Lobby screen ---------- */
 
 .lobby-screen { align-items: center; }
-.room-code-display { text-align: center; color: var(--gold-2); font-weight: 700; letter-spacing: 0.3em; font-size: 1.1rem; margin: 2px 0 0; }
 .lobby-actions { margin-top: 18px; display: flex; flex-direction: column; gap: 10px; }
 .lobby-actions-row { display: flex; gap: 10px; }
 .lobby-actions-row .btn { flex: 1; }
 /* ---------- Game screen ---------- */
 
 .game-screen { padding: 10px 10px calc(10px + var(--safe-bottom)); gap: 10px; }
-.table-felt {
-  position: absolute;
-  left: 8%;
-  right: 8%;
-  top: 4%;
-  bottom: -60%;
-  border-radius: 50%;
-  background: radial-gradient(ellipse at 50% 30%, rgba(74,95,156,0.45), rgba(22,32,58,0.15) 70%, transparent 75%);
-  border: 1px solid rgba(255,255,255,0.05);
-  pointer-events: none;
-}
-.opp-tile.my-turn { border-color: var(--gold-2); box-shadow: 0 0 0 1px var(--gold-2), 0 0 16px rgba(242,211,60,0.35); }
-.opp-tile.offline { opacity: 0.55; }
-.opp-tile.expanded { min-width: 240px; }
-.chip {
-  font-size: 0.68rem;
-  padding: 2px 6px;
-  border-radius: var(--radius-pill);
-  background: rgba(255,255,255,0.12);
-  display: flex;
-  align-items: center;
-  gap: 4px;
-}
-.chip .dot { width: 7px; height: 7px; border-radius: 50%; }
-.chip.full { background: rgba(242,211,60,0.3); font-weight: 700; }
-.pending-banner.idle { background: transparent; border-color: var(--panel-border); color: var(--ink-dim); }
-.stack-cards .card { margin-left: calc(-1 * var(--card-w) * 0.55); }
-.stack-cards .card:first-child { margin-left: 0; }
 /* ---------- home screen (refreshed) ---------- */
 
 .home-screen { align-items: center; position: relative; overflow: hidden; }
@@ -203,11 +109,6 @@
 .hint.tight { margin: 6px 0 10px; font-size: 0.78rem; color: var(--ink-faint); }
 .btn.big { padding: 0.85em 1.4em; font-size: 1.05rem; }
 .vis-seg { width: 100%; margin-top: 6px; }
-.room-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
-.room-count {
-  background: var(--panel-light); color: var(--ink-dim);
-  border-radius: var(--radius-pill); padding: 1px 9px; font-size: 0.75rem; font-weight: 800;
-}
 .room-row code { background: rgba(255,255,255,0.1); padding: 1px 6px; border-radius: 6px; letter-spacing: 0.12em; }
 .seat-pips { display: inline-flex; gap: 2px; margin-right: 7px; vertical-align: middle; }
 .seat-pips i { width: 5px; height: 5px; border-radius: 50%; background: rgba(255,255,255,0.22); }
@@ -232,13 +133,6 @@
 .seg.tiny { width: auto; margin-top: 0; }
 .seg.tiny button { padding: 4px 10px; font-size: 0.74rem; }
 .room-row-name.inline { flex-direction: row; align-items: center; gap: 0; }
-.legal-note {
-  margin: 18px 0 0;
-  text-align: center;
-  font-size: 0.68rem;
-  line-height: 1.45;
-  color: var(--ink-faint);
-}
 
 /* ================= the deck: every card, and your three ================= */
 .collection {

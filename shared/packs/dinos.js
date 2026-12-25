@@ -8,7 +8,7 @@ export default words({
   sets: `
     Fossils #9a7352: Ammonite, Old Skull
     Flyers #86cde0: Pteranodon, Giant Dragonfly, Cliff Nest
-    Babies #e37fa6: Speckled Egg, Baby Longneck, Sleepy Hatchling
+    Babies #cc7295: Speckled Egg, Baby Longneck, Sleepy Hatchling
     Horned #ee9448: Triceratops, Styracosaurus, Bonehead
     Hunters #d14d42: Tyrannosaurus, Velociraptor, Spinosaurus
     Armoured #e6c34e: Stegosaurus, Ankylosaurus, Spiky Tail

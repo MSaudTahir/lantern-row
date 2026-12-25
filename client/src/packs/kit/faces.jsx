@@ -92,7 +92,7 @@ export function makeFaces(deck) {
       <rect width={W} height="44" fill={INK} /><rect y="44" width={W} height="3" fill={mix(hex, '#ffffff', 0.45)} />
       <rect y="178" width={W} height={H - 178} fill={INK} /><rect y="178" width={W} height="3" fill={mix(hex, INK, 0.45)} />
       <Title lines={wrapText(card.name, 12)} x={50} y={22} width={W - 60} size={18} fill={PAPER} anchor="start" />
-      <text x="16" y="198" fontSize="11" fontWeight="700" fill={mix(hex, '#ffffff', 0.4)}>{COLORS[k].name} rent</text>
+      <text x="16" y="198" fontSize="11" fontWeight="700" fill={mix(hex, '#ffffff', 0.6)}>{COLORS[k].name} rent</text>
       <Meter district={k} base={270} step={COLORS[k].size > 3 ? 13 : 16} dark />
       <Badge value={card.value} />
     </Face>

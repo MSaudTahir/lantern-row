@@ -10,7 +10,7 @@ export default words({
     Winter #84cbe2: Skis, Ice Skate, Sled
     Gymnastics #df6ea2: Balance Beam, Ribbon, Trampoline
     Court #ec9040: Basketball, Hoop, High-Top
-    Ring #d24a46: Boxing Glove, Ring Bell, Black Belt
+    Ring #c54642: Boxing Glove, Ring Bell, Black Belt
     Rackets #e9c84a: Tennis Racket, Shuttlecock, Table Tennis
     Pitch #54a05f: Football, Goal Net, Corner Flag
     Water #3f69b8: Surfboard, Diving Board

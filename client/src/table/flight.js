@@ -113,7 +113,7 @@ function runGlides() {
 
 /* ---------- the clones ---------- */
 
-function layer() {
+export function layer() {
   let el = document.getElementById('flight-layer');
   if (!el) {
     el = document.createElement('div');
@@ -124,7 +124,7 @@ function layer() {
 }
 
 let timers = new Set();
-function later(fn, ms) {
+export function later(fn, ms) {
   const t = setTimeout(() => { timers.delete(t); fn(); }, ms);
   timers.add(t);
 }
@@ -273,9 +273,10 @@ function wholeStack(el) {
   return stack && stack.querySelectorAll('[data-card-id]').length === 1 ? stack : el;
 }
 
+// Returns how long it will be, in milliseconds, until the last card has landed.
 export function runFlights(view) {
   const events = view.events || [];
-  if (reducedMotion()) return;
+  if (reducedMotion()) return 0;
   const now = collect();
   runGlides();
   const anchor = (key) => now.anchors.get(key) || prev.anchors.get(key);
@@ -319,6 +320,7 @@ export function runFlights(view) {
     }
   }
   dropped = null;
+  return events.some((e) => e.type === 'cardsMoved') ? delay + 480 : 0;
 }
 
 // The opening deal: one card each, round the table, until every hand is full.

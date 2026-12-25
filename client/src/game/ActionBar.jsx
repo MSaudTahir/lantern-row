@@ -2,14 +2,18 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { COLORS, ACTION_NAMES, cardById, money } from '../packs/active.js';
 import { MONEY_PENDING, rentAmount } from './targeting.js';
 import Icon from '../ui/Icon.jsx';
+import Goal from '../table/Goal.jsx';
 
 // Three pips instead of a sentence: how many plays are left reads at a glance and never changes
 // the width of anything around it.
-function Plays({ left, label, armed = false, idle = false, counting = false }) {
+function Plays({ left, label, note, armed = false, idle = false, counting = false, me, rules }) {
   return (
     <span className={`plays${idle ? ' idle' : ''}${armed ? ' armed' : ''}${counting ? ' counting' : ''}`}>
-      <b className="plays-label">{label}</b>
-      {!idle && (
+      <span className="plays-text">
+        <b className="plays-label">{label}</b>
+        {note ? <small>{note}</small> : <Goal player={me} rules={rules} />}
+      </span>
+      {!idle && !armed && (
         <span className="pips" title={`${left} play${left === 1 ? '' : 's'} left`} aria-label={`${left} plays left`}>
           {[0, 1, 2].map((i) => <i key={i} className={i < left ? 'on' : ''} />)}
         </span>
@@ -23,6 +27,7 @@ export default function ActionBar({
   resp, haveJSN, onJSN, onAccept, payTotal, payValid,
   myTurn, canEndTurn, autoEnd, onEndTurn, playsLeft, endArmed, armedName, onCancelArm, tools,
 }) {
+  const me = view.players.find((p) => p.id === view.you);
   let body = null;
   let hint = null;   // the "what do I do now" line, shown as a tooltip above the hand
 
@@ -112,17 +117,16 @@ export default function ActionBar({
       );
     }
   } else if (myTurn && armedName) {
-    hint = <>Tap <b>{armedName}</b> again to play it, or drag it onto the table</>;
     body = (
       <>
-        <Plays left={playsLeft} label={armedName} armed />
+        <Plays left={playsLeft} label={armedName} note="Tap again or drag it up" armed />
         <button className="btn ghost small fixed" onClick={onCancelArm}>Cancel</button>
       </>
     );
   } else if (myTurn) {
     body = (
       <>
-        <Plays left={playsLeft} label={autoEnd !== null ? `Turn ends in ${autoEnd}` : 'Your turn'} counting={autoEnd !== null} />
+        <Plays left={playsLeft} label={autoEnd !== null ? `Turn ends in ${autoEnd}` : 'Your turn'} counting={autoEnd !== null} me={me} rules={view.rules} />
         <button
           className={`btn end-turn fixed${playsLeft === 0 && !endArmed ? ' urgent' : ''}${endArmed ? ' danger armed' : ''}`}
           disabled={!canEndTurn}
@@ -134,7 +138,7 @@ export default function ActionBar({
     );
   } else {
     const turnPlayer = view.players.find((p) => p.id === view.turn);
-    body = <Plays left={0} label={`${turnPlayer?.name}'s turn`} idle />;
+    body = <Plays left={0} label={`${turnPlayer?.name}'s turn`} idle me={me} rules={view.rules} />;
   }
 
   return (

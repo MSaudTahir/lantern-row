@@ -6,13 +6,13 @@ export default words({
   tagline: 'Slimes, spikes and secret levels',
   unit: 'c', coin: 'coin',
   sets: `
-    Dungeon #97694d: Grumpy Slime, Torch Room
+    Dungeon #a1785f: Grumpy Slime, Torch Room
     Ice World #79d0ea: Snow Fort, Frozen Key, Penguin Boss
     Puzzles #ea6cae: Block Stack, Tile Maze, Gem Match
     Platforms #f2943c: Moving Platform, Spring Pad, Spike Pit
     Arena #dc4c49: Broad Sword, Round Shield, Health Potion
     Treasure #f2cb46: Loot Chest, Secret Map, Coin Pile
-    Forest #4fa861: Mushroom House, Fairy Pond, Talking Tree
+    Forest #54ab66: Mushroom House, Fairy Pond, Talking Tree
     Sky World #4a6bd0: Cloud Castle, Dragon Nest
     Portals #6b6794: Blue Portal, Red Portal, Green Portal, Gold Portal
     Hardware #5cc4aa: Game Pad, Arcade Cabinet`,

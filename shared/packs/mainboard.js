@@ -10,11 +10,11 @@ export default {
     lightblue: { name: 'Cooling', hex: '#7fd3ea', streets: ['Case Fan', 'Heat Sink', 'Water Loop'] },
     pink:      { name: 'Arcade', hex: '#e667a8', streets: ['Joystick', 'Coin Slot', 'High Score'] },
     orange:    { name: 'Storage', hex: '#f09440', streets: ['Floppy Disk', 'Tape Reel', 'Hard Drive'] },
-    red:       { name: 'Power', hex: '#dd4b46', streets: ['Battery Pack', 'Fuse Box', 'Wall Socket'] },
+    red:       { name: 'Power', hex: '#d64944', streets: ['Battery Pack', 'Fuse Box', 'Wall Socket'] },
     yellow:    { name: 'Input', hex: '#f2cf4d', streets: ['Keyboard', 'Trackball', 'Webcam'] },
     green:     { name: 'Circuits', hex: '#4aa864', streets: ['Microchip', 'Memory Stick', 'Soldering Iron'] },
     darkblue:  { name: 'Orbit', hex: '#4a6fd6', streets: ['Satellite', 'Ground Dish'] },
-    railroad:  { name: 'Network', hex: '#747a94', streets: ['Router', 'Modem', 'Switchboard', 'Radio Mast'] },
+    railroad:  { name: 'Network', hex: '#6d738b', streets: ['Router', 'Modem', 'Switchboard', 'Radio Mast'] },
     utility:   { name: 'Workshop', hex: '#58c4a8', streets: ['Robot Arm', 'Pixel Printer'] },
   },
   actions: {

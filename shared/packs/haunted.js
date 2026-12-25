@@ -10,8 +10,8 @@ export default words({
     Ghosts #8fc6d6: Shy Ghost, Rattling Chains, Ghost Dog
     Witchcraft #cf6aa6: Bubbling Cauldron, Spell Book, Witch Hat
     Pumpkins #ec8a3a: Carved Pumpkin, Candy Bucket, Scarecrow
-    Vampires #c4403f: Velvet Cape, Bat Swarm, Red Goblet
-    Candlelight #e4bd4c: Melted Candle, Odd Portrait, Tall Clock
+    Vampires #a53635: Velvet Cape, Bat Swarm, Red Goblet
+    Candlelight #e5bf51: Melted Candle, Odd Portrait, Tall Clock
     Graveyard #5c9660: Mossy Tomb, Zombie Hand, Iron Gate
     Moonlight #46589f: Full Moon, Flying Broom
     Rooms #6d6284: Library, Long Hallway, Creepy Attic, Dining Hall

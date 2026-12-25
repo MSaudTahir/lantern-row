@@ -341,6 +341,7 @@ function handleRent(state, pid, msg) {
   if (card.kind !== 'rent') throw new Error('Not a Rent card');
   if (card.colors !== 'any' && !card.colors.includes(msg.color)) throw new Error('Invalid rent color for this card');
   if (card.colors === 'any' && !msg.targetId) throw new Error('Wild rent needs a target');
+  if (card.colors === 'any' && msg.targetId === pid) throw new Error('Invalid target');
 
   const doubleIds = msg.doubleIds || [];
   const playsNeeded = 1 + doubleIds.length;

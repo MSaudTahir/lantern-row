@@ -9,7 +9,10 @@ import './styles/global.css';
 import './styles/cards.css';
 import './styles/screens.css';
 import './styles/solid.css';
-import './styles/table3d.css';
+import './styles/table.css';
+import './styles/hand.css';
+import './styles/dock.css';
+import './styles/overlays.css';
 
 watchInstall();
 watchUpdates();

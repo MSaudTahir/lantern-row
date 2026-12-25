@@ -73,5 +73,5 @@ export function rowsLayout(me, opponents, w, h) {
   const centre = { x: PW / 2, y: y + CH / 2 + 12 };
   y += CH + 24 + spare;
   const mySeat = { x: PW / 2 - (mine.width > 380 ? FAN / 2 : 0), y: y + CH / 2, rotate: 0 };
-  return { scale: s, PW, PH, seats: [mySeat, ...seats], centre, cols, myCols, tight: perRow > 2 };
+  return { scale: s, PW, PH, seats: [mySeat, ...seats], centre, cols, myCols, tight: perRow > 2, pair: perRow === 2 };
 }

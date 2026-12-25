@@ -75,7 +75,6 @@
 .btn.small { padding: 0.4em 0.9em; font-size: 0.82rem; border-radius: var(--radius-sm); }
 .btn.pill { border-radius: var(--radius-pill); }
 .btn.block { width: 100%; display: block; text-align: center; }
-.btn.icon-only { padding: 0.6em; line-height: 0; border-radius: var(--radius-pill); }
 
 /* Skeuomorphic text input to match */
 .field {

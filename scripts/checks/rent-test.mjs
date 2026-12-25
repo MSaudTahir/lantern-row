@@ -8,6 +8,7 @@ const browser = await chromium.launch({ executablePath: chromePath(), headless: 
 const mk = async (vp) => {
   const p = await (await browser.newContext({ viewport: vp, deviceScaleFactor: 2 })).newPage();
   p.on('pageerror', (e) => console.log('[pageerror]', e.message));
+  p.setDefaultTimeout(4000);
   return p;
 };
 const view = (p) => p.evaluate(() => window.__mdStore?.getState().view || null);
@@ -112,7 +113,7 @@ for (let turn = 0; turn < 60 && !charged; turn++) {
     // otherwise keep building: play any property, else bank money
     const prop = hand.find((c) => c.kind === 'property' && !c.wild && c.colors !== 'any');
     const money = hand.find((c) => c.kind === 'money');
-    const pick = prop || money || hand.find((c) => c.action === 'passGo') || hand[0];
+    const pick = prop || money || hand.find((c) => c.action === 'passGo'); // anything else would ask for a target
     if (!pick) break;
     await twoTap(actor, pick.id);
   }

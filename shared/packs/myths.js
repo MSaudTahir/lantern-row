@@ -6,9 +6,9 @@ export default words({
   tagline: 'Gods, monsters and enchanted things',
   unit: 'o', coin: 'obol',
   sets: `
-    Underworld #856553: River Boat, Three-Headed Dog
+    Underworld #8c6e5d: River Boat, Three-Headed Dog
     Sky #8ecbe0: Thunder Cloud, Winged Horse, Rainbow Bridge
-    Enchanted #d678ae: Siren Harp, Love Arrow, Magic Lamp
+    Enchanted #d074a9: Siren Harp, Love Arrow, Magic Lamp
     Fire #ec8d45: Sun Chariot, Firebird, Wax Wings
     Monsters #cb4a44: Minotaur, Red Dragon, Cyclops
     Gold #e6c04c: Golden Fleece, Golden Apple, Lucky Pot

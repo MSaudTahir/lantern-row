@@ -6,16 +6,16 @@ export default words({
   tagline: 'Climb the ladder, mind the stapler',
   unit: 's', coin: 'share',
   sets: `
-    Mailroom #94694c: Parcel Cart, Stamp Machine
-    Break Room #86c5d8: Water Cooler, Coffee Pot, Snack Machine
-    Design #d5709d: Sketchpad, Swatch Book, Mood Board
+    Mailroom #976e51: Parcel Cart, Stamp Machine
+    Break Room #8dc8da: Water Cooler, Coffee Pot, Snack Machine
+    Design #cf6d98: Sketchpad, Swatch Book, Mood Board
     Sales #e58f45: Cold Call, Big Handshake, Sales Chart
-    Legal #c94c48: Fine Print, Red Tape, Gavel
+    Legal #a9403c: Fine Print, Red Tape, Gavel
     Finance #e6c14f: Piggy Bank, Calculator, Office Safe
     Facilities #5a9d68: Desk Plant, Swivel Chair, Paper Shredder
     Boardroom #41619f: Long Table, Corner Window
     Meetings #6a6880: Monday Meeting, Video Call, Stand-Up, Away Day
-    Tech Support #72b6a2: Help Desk, Server Closet`,
+    Tech Support #76b8a5: Help Desk, Server Closet`,
   actions: `
     Hostile Takeover: Take a complete set from any player, extras and all.
     Out of Office: Ignore any card aimed at you.

@@ -1,0 +1,75 @@
+/* What appears over the game: the card viewer, flying cards, the log. */
+/* ================= card viewer ================= */
+
+.card-viewer {
+  position: fixed; inset: 0; z-index: 700;
+  background: rgba(0,0,0,0.78);
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 14px; padding: 20px;
+}
+.card-viewer-card { width: min(66vw, 300px, 42vh); aspect-ratio: 5 / 7; }
+.card-viewer-tools { display: flex; gap: 10px; }
+.card-viewer-meta { text-align: center; display: flex; flex-direction: column; gap: 3px; max-width: 330px; }
+.card-viewer-meta strong { font-size: 1.1rem; color: var(--gold-2); }
+.card-viewer-meta span { font-size: 0.85rem; color: var(--ink-dim); }
+.card-viewer-meta em { font-size: 0.85rem; color: var(--ink); }
+/* ================= flights ================= */
+
+#flight-layer { position: fixed; inset: 0; pointer-events: none; z-index: 650; }
+#flight-stencils { position: fixed; left: -9999px; top: -9999px; width: var(--card-w); pointer-events: none; }
+#flight-stencils .card { width: var(--card-w); height: var(--card-h); }
+.flying-card { position: fixed; left: 0; top: 0; perspective: 900px; will-change: transform; }
+.flying-turn { position: absolute; inset: 0; transform-style: preserve-3d; -webkit-transform-style: preserve-3d; }
+#flight-layer .flying-face, .flying-back {
+  position: absolute; inset: 0; width: 100%; height: 100%; margin: 0;
+  border-radius: 5%; backface-visibility: hidden; -webkit-backface-visibility: hidden;
+  box-shadow: 0 10px 22px rgba(0,0,0,0.5);
+}
+.flying-back { background: var(--card-back); transform: rotateY(180deg); }
+.on-stage .flying-face { box-shadow: 0 18px 44px rgba(0,0,0,0.6); }
+.stage-dim { position: fixed; border-radius: var(--radius-lg); background: radial-gradient(circle at 50% 46%, rgba(6,9,20,0.35), rgba(6,9,20,0.72)); }
+.stage-caption { position: fixed; text-align: center; padding: 0 12px; }
+.stage-caption div {
+  display: inline-block; padding: 7px 14px; border-radius: var(--radius-sm);
+  background: rgba(8,12,24,0.92); color: var(--ink); font-weight: 700; font-size: 0.95rem;
+}
+/* ================= log ================= */
+
+.log-drawer {
+  position: absolute;
+  /* Stops above the action bar so the end-turn button stays reachable with the log open. */
+  top: calc(8px + var(--safe-top)); right: 8px; bottom: calc(68px + var(--safe-bottom));
+  width: min(360px, 88vw);
+  z-index: 260;
+  background: linear-gradient(180deg, rgba(28,40,74,0.97), rgba(13,20,38,0.97));
+  border: 1px solid var(--panel-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-drop);
+  display: flex; flex-direction: column; padding: 12px;
+}
+.log-head { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+.log-head h3 { flex: 1; font-size: 1rem; color: var(--gold-2); }
+.log-body { overflow-y: auto; min-height: 0; flex: 1; display: flex; flex-direction: column; gap: 10px; padding-right: 4px; }
+.log-turn { border-left: 3px solid var(--turn-color, #888); padding-left: 10px; }
+.log-turn-head { display: flex; align-items: baseline; gap: 8px; margin-bottom: 4px; }
+.log-turn-head .tn { font-size: 0.7rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink-faint); font-weight: 800; }
+.log-turn-head .who { font-weight: 800; color: var(--turn-color, var(--ink)); }
+.log-entry { display: flex; gap: 8px; font-size: 0.82rem; line-height: 1.35; padding: 3px 0; color: var(--ink); }
+.log-entry .ico { width: 20px; text-align: center; flex-shrink: 0; }
+.log-entry .txt b { color: var(--gold-1); }
+.log-entry.kind-win { color: var(--gold-2); font-weight: 800; }
+.log-entry.kind-jsn { color: var(--danger-1); font-weight: 700; }
+.log-entry.kind-rent, .log-entry.kind-pay { color: #ffd9a0; }
+.log-entry.kind-turn { color: var(--ink-dim); font-style: italic; }
+
+/* ---- moments: money, thefts and finished sets, called out where they happen ---- */
+.moment {
+  position: fixed; left: 0; top: 0; padding: 5px 13px; border-radius: var(--radius-pill); white-space: nowrap;
+  font-size: 0.95rem; font-weight: 800; color: #141824; background: var(--gold-1); border: 2.5px solid #141824;
+  box-shadow: 0 6px 16px rgba(0,0,0,0.45);
+}
+.moment.loss, .moment.theft { background: #ffc2bc; }
+.moment.gain { background: #c4f2cf; }
+.moment.gain, .moment.loss { font-size: 1.15rem; }
+.moment-bit { position: fixed; left: -5px; top: -4px; width: 11px; height: 8px; border-radius: 2px; }
+@media (max-width: 640px) { .log-drawer { left: 8px; width: auto; top: auto; bottom: calc(62px + var(--safe-bottom)); height: 58%; } }

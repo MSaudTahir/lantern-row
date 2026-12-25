@@ -865,3 +865,34 @@ by port or by `PORT=3400` in `/proc/<pid>/environ`, never by process name.
   card on one scrolling page, the opened card beside it, and your three always in view. A card on the
   home screen opens the popup at that card and that place.
 - `scripts/checks/cloudflare-test.mjs` stops and restarts the local Cloudflare runtime mid-game.
+
+## 25. Addendum: sixteen decks, boards, boxes and moments
+
+- **Making a deck.** Words go in `shared/packs/<id>.js` through `words()`, one line of text per set.
+  Drawings go in `client/src/packs/decks/<id>.js` through `deck()`: a font, a frame, a rent meter, a
+  badge, and one short string per picture. The drawing language is described at the top of
+  `kit/draw.jsx`. The card back, page colours, emblem and box lettering are one line in `covers.js`.
+  List the deck in `shared/cards.js`. Lantern Row and Mainboard keep their own hand-written faces.
+- **Loading.** Only Lantern Row's drawings and the covers ship with the page. `loadPack` fetches a
+  deck the first time it is used; `connection.js` holds messages, in order, until the table's deck is
+  there. If it can't be fetched, Lantern Row stands in, since the cards underneath are the same. The
+  service worker keeps a deck after its first use instead of downloading all of them at install.
+- **Boards** (`table/Board.jsx`): a floor pattern, a centrepiece and pieces along the rim,
+  for both the oval and the phone table.
+- **Boxes and the 3D viewer** (`cards/solid/`): `Turntable` turns whatever is in it by drag, flick or
+  arrow keys; `SolidCard` and `DeckBox` are what goes in it. Plain CSS 3D. Reduced motion drops the
+  flick and the swing.
+- **The shelf** (`packs/DeckShelf.jsx`) is the only deck picker, opened from the home screen, the
+  waiting room and the deck popup. Guests see the table's box but can't change it.
+- **Winning at a glance** (`table/Goal.jsx`): a block per set needed, on every name plate and in the
+  control strip, filled and ticked when a set is finished. The last empty one glows.
+- **Moments** (`table/moments.js`) read the same events as the flights and wait for them to land:
+  money lost and gained, cards taken, sets finished. `JsnStamp` marks a refusal and says whose.
+- **A picked card is never covered.** "Tap again" is in the control strip, not on or above the card.
+- **Colour.** Set colours were adjusted by measurement so that each deck's closest pair can be told
+  apart with red, green or blue colour blindness; set names and patterns carry it in greyscale.
+- **Table code** is split by job: `geometry`, `Felt`, `Board`, `SeatCards`, `FloatCards`, `Goal`;
+  styles are `table`, `hand`, `dock` and `overlays`, with rules nothing used removed.
+- **Safety net.** `test/bot.test.js` plays 60 whole games between scripted opponents
+  (`scripts/lib/brain.mjs`) and checks after every move that all 106 cards are still there. GitHub
+  runs the tests and a build on each push. Pick-one Rent can no longer be aimed at yourself.

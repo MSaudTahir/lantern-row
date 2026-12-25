@@ -15,7 +15,7 @@ export default words({
     Greens #63aa5c: Salad Bowl, Pea Pod, Avocado
     Seafood #4570b8: Lobster, Sushi Roll
     Restaurants #75698a: Pizza Place, Ramen Bar, Burger Stand, Ice Cream Van
-    Kitchen #74bfa8: Stove Top, Mixing Bowl`,
+    Kitchen #7cc3ad: Stove Top, Mixing Bowl`,
   actions: `
     Grand Buffet: Take a complete set from any player, extras and all.
     I'm Full: Say no to any card aimed at you.

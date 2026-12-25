@@ -107,3 +107,10 @@ test('you cannot answer for someone else', () => {
   state.pending = { type: 'debtCollector', actor: 'p1', amount: 5, payload: {}, targets: { p0: { status: 'awaiting', jsnCount: 0 } } };
   assert.throws(() => reduce(state, 'p1', { type: 'respond', action: 'pay', cardIds: [] }), /./);
 });
+
+test('a pick-one Rent card cannot be aimed at yourself', () => {
+  const anyRent = ids.find((id) => cardById(id).kind === 'rent' && cardById(id).colors === 'any');
+  const state = setup([anyRent]);
+  state.players[0].sets = [{ color: 'brown', cards: [brown1], house: null, hotel: null }];
+  assert.throws(() => reduce(state, 'p0', { type: 'rent', cardId: anyRent, color: 'brown', targetId: 'p0' }), /target/i);
+});

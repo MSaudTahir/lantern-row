@@ -38,7 +38,7 @@ function handleGameEvents(view) {
       const label = ev.action === 'rent' ? 'charged Rent' : `played ${ACTION_NAMES[ev.action] || ev.action}`;
       store.pushToast(`${name} ${label}${ev.targetId ? ' on ' + playerName(view, ev.targetId) : ''}`);
     } else if (ev.type === 'jsn') {
-      store.bumpJsnStamp();
+      store.stampRefusal(ev.pid === view.you ? 'by you' : `by ${playerName(view, ev.pid)}`);
     } else if (ev.type === 'win') {
       const winner = playerName(view, ev.pid);
       const others = view.players.filter((p) => p.id !== view.you).map((p) => p.name);

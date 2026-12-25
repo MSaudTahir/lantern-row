@@ -1,7 +1,8 @@
 # Third Set
 
-A card game for 2–5 players. Finish three sets before anyone else does. Pick a deck for the table:
-**Lantern Row**, a canal town at dusk, or **Mainboard**, the inside of a computer. Host a game from any machine that stays
+A card game for 2–5 players. Finish three sets before anyone else does. Pick one of
+sixteen decks for the table, from **Lantern Row**, a canal town at dusk, to **Lost Valley**, full of
+dinosaurs. Each has its own cards, board and box, and all play by the same rules. Host a game from any machine that stays
 reachable to your players — on your LAN, or on a real host if you deploy it — and everyone else
 just opens a URL, no installs required (though it's installable as a PWA if you want an app icon).
 
@@ -35,7 +36,8 @@ For development (auto-rebuilding client, no separate build step needed), run `bu
   lobby, or join an existing one from the **Hosted Games** list or by typing its 4-character room
   code. Private games never appear in the list — only someone with the code can join.
 - **See the whole deck** on the home screen shows one of every card, what it does and how many copies
-  there are. Pick up to three to keep on your home screen.
+  there are. Pick up to three to keep on your home screen. Drag an opened card to turn it round.
+- **Change** next to a deck opens the shelf: pick up a box, turn it, open it, and use that deck.
 - One server can run several games at once, each its own room with its own code.
 - The host can start the game once 2+ players have joined, kick players before start, end a game
   that is already running (everyone goes back to the waiting room), or close the room entirely. A
@@ -165,10 +167,12 @@ bun scripts/checks/turn-test.mjs            # end-turn presses, stale prompts, c
 bun scripts/checks/layout-test.mjs          # table and hand fit, phone and desktop
 bun scripts/checks/cardart-test.mjs         # every card's text: overflow, overlap, hidden by art
 bun scripts/checks/zorder-test.mjs          # colour slots, log and settings really are on top
+bun scripts/checks/moments-test.mjs         # payments, thefts, refusals and finished sets are called out
 bun scripts/checks/rent-test.mjs            # charging rent by dropping the card on a set
 bun scripts/checks/server-abuse-test.mjs    # hostile requests can't read files or crash it
 bun scripts/checks/cardcase-test.mjs .      # the deck popup: screenshots and swapping a favourite
 
+bun scripts/bot.mjs CODE 2                  # two scripted opponents join your game on port 3400
 bun test                                    # includes test/illegal.test.js: every illegal move
 bun scripts/checks/screenshot.mjs http://localhost:3400 4     # 4-player game, screenshots saved to .
 bun scripts/checks/screenshot-3d.mjs http://localhost:3400 . # a tour of the table: targeting, themes, phone
@@ -180,9 +184,9 @@ bun scripts/checks/screenshot-3d.mjs http://localhost:3400 . # a tour of the tab
 | --- | --- |
 | `server/` | The rules engine (`game.js`, pure), rooms, and the WebSocket server |
 | `shared/cards.js` | Card values, counts and rent tables: the only copy |
-| `shared/packs/` | The words and colours of each card pack |
-| `client/src/packs/` | The drawings of each card pack |
-| `client/src/cards/` | Card components |
+| `shared/packs/` | The words and colours of each deck |
+| `client/src/packs/` | The drawings of each deck: `decks/` one file each, `kit/` what draws them |
+| `client/src/cards/` | Card components, and `solid/`: cards and boxes you can turn |
 | `client/src/table/` | The 3D table, card flights and themes |
 | `client/src/game/` | Hand, action bar, log, targeting and prompts |
 | `client/src/net/`, `store/`, `ui/`, `screens/` | Connection, state, shared UI, pages |

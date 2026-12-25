@@ -8,14 +8,14 @@ export default words({
   sets: `
     Freight #8f6548: Log Wagon, Coal Truck
     Mountain #86c8dc: Snow Plough, Cable Car, Rack Railway
-    First Class #d8709c: Tea Trolley, Window Seat, Sleeper Bunk
+    First Class #d26d97: Tea Trolley, Window Seat, Sleeper Bunk
     Track Crew #ea9143: Hand Car, Rail Crane, Spike Hammer
-    Steam #cf4a42: Little Engine, Big Boiler, Fire Box
+    Steam #ae3e37: Little Engine, Big Boiler, Fire Box
     Platform #e7c24b: Station Clock, Old Suitcase, Ticket Punch
     Countryside #589c62: Stone Viaduct, Hill Tunnel, Level Crossing
     High Speed #3f63ae: Bullet Train, Floating Train
     Stations #6b6983: City Terminus, Village Halt, Harbour Stop, Desert Junction
-    Signals #6cb8a4: Signal Box, Signal Lamp`,
+    Signals #70baa7: Signal Box, Signal Lamp`,
   actions: `
     Runaway Train: Race off with a complete set, extras and all.
     Red Signal: Stop any card aimed at you.

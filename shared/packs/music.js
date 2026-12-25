@@ -6,15 +6,15 @@ export default words({
   tagline: 'Instruments, bands and the big tour',
   unit: 'b', coin: 'beat',
   sets: `
-    Buskers #9b6846: Street Guitar, Harmonica
-    Choir #82cbe0: Song Sheet, Tuning Fork, Pipe Organ
-    Pop #e56ba4: Microphone, Disco Ball, Fan Sign
+    Buskers #926242: Street Guitar, Harmonica
+    Choir #91d1e4: Song Sheet, Tuning Fork, Pipe Organ
+    Pop #d7659a: Microphone, Disco Ball, Fan Sign
     Folk #ee9142: Banjo, Accordion, Fiddle
-    Rock #d84a46: Drum Kit, Electric Guitar, Amp Stack
+    Rock #dd625e: Drum Kit, Electric Guitar, Amp Stack
     Brass #f0c648: Trumpet, Tuba, Saxophone
-    Rhythm #53a466: Maracas, Bongos, Tambourine
+    Rhythm #519f63: Maracas, Bongos, Tambourine
     Classical #4566b6: Grand Piano, Harp
-    On Tour #6f6790: Tour Bus, Main Stage, Festival Field, Ticket Booth
+    On Tour #6c648c: Tour Bus, Main Stage, Festival Field, Ticket Booth
     Studio #6cc0ab: Mixing Desk, Turntable`,
   actions: `
     Show Stealer: Walk off with a complete set, extras and all.

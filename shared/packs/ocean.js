@@ -6,11 +6,11 @@ export default words({
   tagline: 'From the tide pools to the trench',
   unit: 's', coin: 'shell',
   sets: `
-    Driftwood #9c7655: Lost Bottle, Old Barrel
+    Driftwood #9f7a5a: Lost Bottle, Old Barrel
     Shallows #7fd2df: Seahorse, Starfish, Sea Turtle
-    Coral Reef #ea7a9c: Fan Coral, Jellyfish, Striped Fish
+    Coral Reef #dc7393: Fan Coral, Jellyfish, Striped Fish
     Crawlers #f0924c: Big Crab, Hermit Crab, Shrimp
-    Hunters #cf4f4c: Hungry Shark, Swordfish, Moray Eel
+    Hunters #c94d4a: Hungry Shark, Swordfish, Moray Eel
     Treasure #edc84f: Sunken Chest, Pearl Oyster, Gold Anchor
     Kelp Forest #4f9f72: Tall Kelp, Sea Otter, Pufferfish
     The Trench #35549c: Giant Squid, Anglerfish

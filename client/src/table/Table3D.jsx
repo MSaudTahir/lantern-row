@@ -1,13 +1,16 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { arc as d3Arc } from 'd3-shape';
 import { cardById, COLORS, money } from '../packs/active.js';
 import { ringLayout } from './tableLayout.js';
 import Board from './Board.jsx';
 import { themeVars } from './tableThemes.js';
-import { useLongPress } from '../ui/useLongPress.js';
-import { tint } from './tint.js';
 import { isGliding } from './flight.js';
-import { CW, CH, rowsLayout, stackLayers, stackStep, zoneSize } from './rowsLayout.js';
+import { bankTotal } from './bank.js';
+import Felt from './Felt.jsx';
+import FloatCards from './FloatCards.jsx';
+import { clamp, geometry, placePlates } from './geometry.js';
+import Goal from './Goal.jsx';
+import { CW, CH, rowsLayout, zoneSize } from './rowsLayout.js';
+import SeatCards, { FeltCard } from './SeatCards.jsx';
 import CardFace from '../cards/CardFace.jsx';
 import Icon from '../ui/Icon.jsx';
 
@@ -15,22 +18,6 @@ import Icon from '../ui/Icon.jsx';
 // there is no perspective at all, so a card across the table is exactly as big as one in front of
 // you. Name plates are plain 2D overlay elements, clamped to stay on screen, with an arrow
 // pointing at their seat when the seat itself is out of view.
-// The felt is only as big as the game needs. Seats sit on a ring just wide enough that no two
-// zones collide, and the plane is that ring plus a zone of margin, so a two-player table is small
-// (and its cards therefore render large) while a five-player table grows.
-function geometry(shapeKey, n, seatW) {
-  // Beyond the seat ring the plane only needs room for one seat's own cards, its hand backs and
-  // its tag, at the top and at the bottom. Any more than that is empty felt that shrinks the view.
-  const margin = CH + 150;
-  const arc = n * seatW * 0.92;
-  if (shapeKey === 'round') {
-    const r = Math.max(320, arc / (2 * Math.PI));
-    return { PW: r * 2 + seatW * 0.95, PH: r * 2 + margin, rx: r, ry: r };
-  }
-  const rx = Math.max(470, arc / 4.6);
-  const ry = Math.max(235, rx * 0.46);
-  return { PW: rx * 2 + seatW * 0.95, PH: ry * 2 + margin, rx, ry };
-}
 const TILT = { iso: 34, persp: 46 };
 const PHONE_WIDTH = 560;         // a short phone's table is nearly square, but still wants rows
 const PORTRAIT_TILT = 24;        // nearer to top-down on a phone, so the table is not a sliver
@@ -43,52 +30,7 @@ export function seatColor(view, pid) {
   return SEAT_COLORS[(i >= 0 ? i : 0) % SEAT_COLORS.length];
 }
 
-function bankTotal(bank) {
-  return bank.reduce((sum, id) => sum + cardById(id).value, 0);
-}
-function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
 
-// Where each flat-style name plate goes: just above that player's cards, or just below when there
-// is no room above, never on top of anybody's cards or another plate if a free spot exists.
-// Everything is in scene pixels; boxes are {l, t, r, b}.
-function placePlates(pids, cards, sizes, w, h) {
-  const overlap = (a, b) => Math.max(0, Math.min(a.r, b.r) - Math.max(a.l, b.l))
-    * Math.max(0, Math.min(a.b, b.b) - Math.max(a.t, b.t));
-  const taken = Object.values(cards);
-  const out = {};
-  for (const pid of pids) {
-    const box = cards[pid];
-    if (!box) continue;
-    const { pw, ph } = sizes[pid] || { pw: 150, ph: 30 };
-    const x = clamp((box.l + box.r) / 2, pw / 2 + 6, Math.max(pw / 2 + 6, w - pw / 2 - 6));
-    const above = box.t - ph / 2 - 6, below = box.b + ph / 2 + 6, step = ph + 4;
-    let best = null;
-    for (const want of [above, below, above - step, below + step]) {
-      const y = clamp(want, ph / 2 + 6, Math.max(ph / 2 + 6, h - ph / 2 - 6));
-      const rect = { l: x - pw / 2, r: x + pw / 2, t: y - ph / 2, b: y + ph / 2 };
-      const cost = taken.reduce((sum, other) => sum + overlap(rect, other), 0);
-      if (!best || cost < best.cost) best = { x, y, rect, cost };
-    }
-    out[pid] = best;
-    taken.push(best.rect);
-  }
-  return out;
-}
-
-// The phone felt: a rounded rectangle filling the screen. Drawn in a -1..1
-// box that is stretched to w by h, so every length is divided by half of the matching side.
-function UprightFelt({ w, h }) {
-  const X = (px) => px / (w / 2);
-  const Y = (px) => px / (h / 2);
-  const rect = (inset, radius) => ({ x: -1 + X(inset), y: -1 + Y(inset), width: 2 - X(inset * 2), height: 2 - Y(inset * 2), rx: X(radius), ry: Y(radius) });
-  return (
-    <>
-      <rect {...rect(0, 22)} fill="url(#rimGrad)" />
-      <rect {...rect(12, 16)} fill="url(#feltGrad)" />
-      <rect {...rect(12, 16)} fill="none" stroke="rgba(255,225,150,0.22)" strokeWidth={Y(1.5)} />
-    </>
-  );
-}
 
 function useBox(ref) {
   const [box, setBox] = useState({ w: 0, h: 0 });
@@ -101,257 +43,9 @@ function useBox(ref) {
   return box;
 }
 
-function FeltCard({ id, style, className = '', onClick, onView, targetable, color, turn }) {
-  const lp = useLongPress(onView);
-  return (
-    <div
-      className={`c3 card${targetable ? ' targetable' : ''} ${className}`}
-      data-card-id={id}
-      data-turn={turn}
-      style={style}
-      onClick={(e) => { if (lp.didLongPress()) return; onClick?.(e); }}
-      onDoubleClick={onView}
-      onPointerDown={lp.onPointerDown}
-      onPointerMove={lp.onPointerMove}
-      onPointerUp={lp.onPointerUp}
-      onPointerLeave={lp.onPointerLeave}
-      onContextMenu={lp.onContextMenu}
-    >
-      <CardFace card={cardById(id)} color={color} />
-    </div>
-  );
-}
-
 // The width one player's felt zone wants, in plane units. Every seat uses full-size cards, so the
 // zones are measured together and share one scale — nobody's cards are smaller than anybody else's.
 const neededWidth = (player, mine) => zoneSize(player, mine).width;
-
-// One player's cards on the felt: mine carries the drop zones, everyone else's is rotated to face
-// the middle (used by the "flat" seat style). Cards are the same size at every seat.
-function SeatCards({ player, view, mine, seat, cols, upright, fit = 1, slotColors = [], movable, onTarget, valid, onView }) {
-  const size = 1;
-  const w = CW;
-  const h = CH;
-  const gap = 12;
-  const stacks = player.sets;
-  const { propsWidth, width: needed, height, tops } = zoneSize(player, mine, cols);
-  const originX = -needed / 2;
-
-  return (
-    <div
-      className={`seat-zone${mine ? ' mine' : ''}`}
-      style={{
-        left: seat.x,
-        top: seat.y,
-        transform: `translate(-50%, -50%) rotate(${mine ? 0 : seat.rotate}deg) scale(${fit})`,
-        // Cards face their owner like on a real table, but the labels are turned back so they can
-        // still be read from where you are sitting.
-        '--srot': `${mine ? 0 : seat.rotate}deg`,
-      }}
-      data-anchor={`seat-${player.id}`}
-      data-glide={player.id}
-    >
-      {mine && slotColors.length > 0 && (
-        <div className={`color-slots${upright ? ' wrap' : ''}`} style={{ bottom: h / 2 - 10 }}>
-          {slotColors.map((c) => (
-            <div
-              key={c}
-              className="color-slot"
-              data-drop="color"
-              data-color={c}
-              style={{ background: COLORS[c].hex }}
-              onClick={() => onTarget([{ type: 'colorChip', color: c }])}
-            >
-              <span>{COLORS[c].name}</span>
-            </div>
-          ))}
-        </div>
-      )}
-
-      <div
-        className="props-zone"
-        data-drop={mine ? 'props' : undefined}
-        data-anchor={`props-${player.id}`}
-        style={{ left: originX, top: -h / 2, width: propsWidth, height: upright && stacks.length ? height - 40 : h }}
-      >
-        {mine && stacks.length === 0 && <div className="empty-slot">Drop a property here</div>}
-        {!mine && stacks.length === 0 && player.bank.length === 0 && <div className="felt-tag sm" style={{ left: w / 2, top: h / 2 }}>nothing yet</div>}
-        {stacks.map((s, i) => {
-          const full = s.cards.length >= COLORS[s.color].size;
-          const setDesc = { type: 'set', pid: player.id, index: i, color: s.color, full, house: !!s.house, hotel: !!s.hotel };
-          const layers = stackLayers(s);
-          const step = stackStep(s) * size;
-          const col = upright ? i % cols : i;
-          const row = upright ? Math.floor(i / cols) : 0;
-          return (
-            <div
-              key={i}
-              className={`felt-stack${valid(setDesc) ? ' targetable' : ''}`}
-              style={{
-                left: col * (w + gap),
-                top: tops[row],
-                width: w,
-                '--sc': tint(COLORS[s.color].hex, 0.5),
-                '--sh': `${h + (layers - 1) * step}px`,
-              }}
-              data-part={s.cards[0]}
-              data-drop={mine ? 'set' : undefined}
-              data-color={s.color}
-              data-index={i}
-              onClick={() => onTarget([setDesc])}
-            >
-              {s.cards.map((id, ci) => {
-                const cardDesc = { type: 'card', pid: player.id, cardId: id, zone: 'props', inFullSet: full, value: cardById(id).value };
-                const canMove = mine && movable && cardById(id).wild;
-                return (
-                  <FeltCard
-                    key={id}
-                    id={id}
-                    color={s.color}
-                    targetable={valid(cardDesc) || canMove}
-                    style={{ top: ci * step }}
-                    onClick={(e) => { e.stopPropagation(); onTarget([cardDesc, setDesc]); }}
-                    onView={() => onView(id)}
-                  />
-                );
-              })}
-              {s.house && (
-                <FeltCard
-                  key={s.house}
-                  id={s.house}
-                  className="building"
-                  style={{ top: s.cards.length * step }}
-                  onClick={(e) => e.stopPropagation()}
-                  onView={() => onView(s.house)}
-                />
-              )}
-              {s.hotel && (
-                <FeltCard
-                  key={s.hotel}
-                  id={s.hotel}
-                  className="building"
-                  style={{ top: (s.cards.length + (s.house ? 1 : 0)) * step }}
-                  onClick={(e) => e.stopPropagation()}
-                  onView={() => onView(s.hotel)}
-                />
-              )}
-              <div className="felt-tag" style={{ top: (layers - 1) * step + h + 6 }}>
-                {s.cards.length}/{COLORS[s.color].size}
-                {full && <Icon name="check" size={13} className="tag-ic" strokeWidth={3} />}
-                {s.house && <Icon name="house" size={13} className="tag-ic" />}
-                {s.hotel && <Icon name="hotel" size={13} className="tag-ic" />}
-              </div>
-            </div>
-          );
-        })}
-      </div>
-
-      <div
-        className="bank-zone"
-        data-part="bank"
-        data-drop={mine ? 'bank' : undefined}
-        data-anchor={`bank-${player.id}`}
-        style={{ left: originX + propsWidth + 34 * size, top: -h / 2, width: w, height: h }}
-      >
-        {mine && player.bank.length === 0 && <div className="empty-slot bank">Bank</div>}
-        {player.bank.slice(-6).map((id, i) => {
-          const d = { type: 'card', pid: player.id, cardId: id, zone: 'bank', value: cardById(id).value };
-          return (
-            <FeltCard
-              key={id}
-              id={id}
-              targetable={valid(d)}
-              style={{ left: i * 6 * size, top: i * 5 * size }}
-              onClick={() => onTarget([d])}
-              onView={() => onView(id)}
-            />
-          );
-        })}
-        {(mine || player.bank.length > 0) && (
-          <div className="felt-tag" style={{ top: h + 10 }}>
-            {mine ? `Bank ${money(bankTotal(player.bank))}` : money(bankTotal(player.bank))}
-          </div>
-        )}
-      </div>
-
-      {!mine && !upright && (
-        <div className="seat-hand" data-anchor={`hand-${player.id}`} style={{ top: h / 2 + 26 }}>
-          {Array.from({ length: Math.min(player.handCount, 7) }, (_, i) => (
-            <div key={i} className="c3-back mini" style={{ left: i * 22 - Math.min(player.handCount, 7) * 11 }} />
-          ))}
-        </div>
-      )}
-    </div>
-  );
-}
-
-function FloatCard({ id, className, onClick, onView, color }) {
-  const lp = useLongPress(onView);
-  return (
-    <div
-      className={className}
-      data-card-id={id}
-      onClick={(e) => { if (lp.didLongPress()) return; onClick?.(e); }}
-      onDoubleClick={onView}
-      onPointerDown={lp.onPointerDown}
-      onPointerMove={lp.onPointerMove}
-      onPointerUp={lp.onPointerUp}
-      onPointerLeave={lp.onPointerLeave}
-      onContextMenu={lp.onContextMenu}
-    >
-      <CardFace card={cardById(id)} color={color} />
-    </div>
-  );
-}
-
-function FloatCards({ player, onTarget, valid, onView }) {
-  return (
-    <div className="fs-cards">
-      <div className="fs-sets" data-anchor={`props-${player.id}`}>
-        {player.sets.map((s, i) => {
-          const full = s.cards.length >= COLORS[s.color].size;
-          const setDesc = { type: 'set', pid: player.id, index: i, color: s.color, full, house: !!s.house, hotel: !!s.hotel };
-          return (
-            <div
-              key={i}
-              className={`fs-stack${valid(setDesc) ? ' targetable' : ''}`}
-              style={{ '--sc': tint(COLORS[s.color].hex, 0.5) }}
-              onClick={() => onTarget([setDesc])}
-            >
-              {s.cards.map((id) => {
-                const cardDesc = { type: 'card', pid: player.id, cardId: id, zone: 'props', inFullSet: full, value: cardById(id).value };
-                return (
-                  <FloatCard
-                    key={id}
-                    id={id}
-                    color={s.color}
-                    className={`fs-card card${valid(cardDesc) ? ' targetable' : ''}`}
-                    onClick={(e) => { e.stopPropagation(); onTarget([cardDesc, setDesc]); }}
-                    onView={() => onView(id)}
-                  />
-                );
-              })}
-              <span className="fs-count">
-                {s.cards.length}/{COLORS[s.color].size}
-                {s.house && <Icon name="house" size={11} className="tag-ic" />}
-                {s.hotel && <Icon name="hotel" size={11} className="tag-ic" />}
-              </span>
-            </div>
-          );
-        })}
-        {player.sets.length === 0 && <span className="fs-none">no properties</span>}
-      </div>
-      <div className="fs-bank" data-anchor={`bank-${player.id}`}>
-        <div className="fs-bank-row">
-          {player.bank.slice(-4).map((id) => (
-            <FloatCard key={id} id={id} className="fs-money card" onView={() => onView(id)} />
-          ))}
-        </div>
-        {player.bank.length > 0 && <span className="fs-count">{money(bankTotal(player.bank))}</span>}
-      </div>
-    </div>
-  );
-}
 
 export default function Table3D({
   view, connectedMap, theme, seatStyle: wantedSeats = 'flat', tableShape = 'auto', camera: wantedCamera = 'iso',
@@ -551,9 +245,7 @@ export default function Table3D({
   }
   function resetView() { setZoom(1); setPan({ x: 0, y: 0 }); setFocused(null); }
 
-  const rimPath = d3Arc()({ innerRadius: 0, outerRadius: 1, startAngle: 0, endAngle: Math.PI * 2 });
   const deckLayers = Math.min(9, Math.max(1, Math.ceil(view.deckCount / 12)));
-  const feltInset = 'scale(0.94 0.92)';
 
   const slotColors = (() => {
     if (targeting && (targeting.kind === 'propColor' || targeting.kind === 'moveColor')) return targeting.colors;
@@ -569,7 +261,7 @@ export default function Table3D({
 
   return (
     <div
-      className={`scene3d${camera === 'iso' ? ' iso' : ''}${rows ? ' rows' : ''}${upright?.tight ? ' tight' : ''}`}
+      className={`scene3d${camera === 'iso' ? ' iso' : ''}${rows ? ' rows' : ''}${upright?.tight ? ' tight' : ''}${upright?.pair ? ' pair' : ''}`}
       ref={sceneRef}
       style={{ ...themeVars(theme), '--fc': floatCardScale }}
       onWheel={onWheel}
@@ -590,26 +282,7 @@ export default function Table3D({
           transform: `translate(-50%, -50%) translate3d(${pan.x}px, ${pan.y}px, 0) scale(${scale}) rotateX(${tilt}deg) scaleY(${comp})`,
         }}
       >
-        <svg className="felt-svg" viewBox="-1 -1 2 2" preserveAspectRatio="none" style={{ width: S.PW, height: S.PH }}>
-          <defs>
-            <radialGradient id="feltGrad" cx="50%" cy="38%" r="65%">
-              <stop offset="0%" style={{ stopColor: 'var(--felt-a)' }} />
-              <stop offset="55%" style={{ stopColor: 'var(--felt-b)' }} />
-              <stop offset="100%" style={{ stopColor: 'var(--felt-c)' }} />
-            </radialGradient>
-            <radialGradient id="rimGrad" cx="50%" cy="30%" r="70%">
-              <stop offset="0%" style={{ stopColor: 'var(--rim-a)' }} />
-              <stop offset="100%" style={{ stopColor: 'var(--rim-b)' }} />
-            </radialGradient>
-          </defs>
-          {upright ? <UprightFelt w={w} h={h} /> : (
-            <>
-              <path d={rimPath} fill="url(#rimGrad)" />
-              <path d={rimPath} fill="url(#feltGrad)" transform={feltInset} />
-              <path d={rimPath} fill="none" stroke="rgba(255,225,150,0.22)" strokeWidth="0.008" transform={feltInset} />
-            </>
-          )}
-        </svg>
+        <Felt w={w} h={h} PW={S.PW} PH={S.PH} upright={!!upright} />
         <Board w={S.PW} h={S.PH} upright={!!upright} px={upright ? S.PW / w : 1} centre={centre} />
 
         {ordered.map((p, i) => {
@@ -722,6 +395,7 @@ export default function Table3D({
                 <span className="fs-dot" style={{ background: colour }} />
                 <strong>{p.name}</strong>
                 <span className="fs-meta"><Icon name="cards" size={13} className="tag-ic" /> {p.handCount} · {money(bankTotal(p.bank))}</span>
+                <Goal player={p} rules={view.rules} />
                 {isTurn && <span className="fs-turn">TURN</span>}
                 {off && (
                   <span className="fs-arrow" style={{ transform: `rotate(${ang}deg) translateX(66px)` }}>

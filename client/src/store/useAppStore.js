@@ -56,7 +56,7 @@ export const useAppStore = create((set, get) => ({
 
   toasts: [],
   modal: null,          // only used by the 2D fallback view
-  jsnStampKey: 0,
+  jsnStamp: null,       // the last refusal: { key, who }
   winInfo: null,
 
   setConnected: (v) => set({ connected: v }),
@@ -92,7 +92,7 @@ export const useAppStore = create((set, get) => ({
     setTimeout(() => set((s) => ({ toasts: s.toasts.filter((t) => t.id !== id) })), 3000);
   },
 
-  bumpJsnStamp: () => set((s) => ({ jsnStampKey: s.jsnStampKey + 1 })),
+  stampRefusal: (who) => set((s) => ({ jsnStamp: { key: (s.jsnStamp?.key || 0) + 1, who } })),
   setWinInfo: (info) => set({ winInfo: info }),
 
   openModal: (modal) => set({ modal }),

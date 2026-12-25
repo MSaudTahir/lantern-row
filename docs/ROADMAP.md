@@ -1,7 +1,6 @@
 # Overhaul plan
 
-Status: the game is named Third Set. The Lantern Row deck, a first full card set, the folder layout and the malformed-URL
-fix are in. Everything else below is still to do.
+Status: the game is named Third Set. The folder layout and the malformed-URL fix are in. So are sixteen decks and the table overhaul.
 
 ## Direction
 
@@ -43,17 +42,14 @@ The names have not been checked for availability. Do that before buying a domain
 
 ## Stage 0: safety net
 
-- Turn the scripted opponent into `scripts/bot.mjs`, able to use every action card.
-- Run the tests on every push once there is a remote.
-
-Done when: tests and browser scripts run on this Mac with one command each.
+Done: see DESIGN.md §25.
 
 ## Stages 1 and 2: art (second pass done)
 
 Every street has its own scene, and the card back, icons, buttons and table match the cards.
 The scene moves on the card being looked at, unless the device asks for reduced motion.
 
-- Review the card set in greyscale and with colour-blindness simulation.
+- Greyscale and colour-blindness review (done).
 - Bundle one open-licence typeface, so every device looks the same.
 
 ## Theme packs
@@ -61,10 +57,9 @@ The scene moves on the card being looked at, unless the device asks for reduced 
 A pack changes names, wording, colours, money and drawings, never a rule. The host picks one for the
 whole table in the waiting room. Words are in `shared/packs/`, drawings in `client/src/packs/`.
 
-- **Lantern Row** (done): a canal town at dusk, paid for in glims.
-- **Mainboard** (done): computer parts, paid for in volts.
-- **Cars** (next): invented models and garages. No real brands, logos or car designs.
-- **Later**: Corporate, Music, Movie, Gaming, Sports, Family.
+Sixteen decks are in, each with its own cards, board and box: Lantern Row, Mainboard, Open Road,
+Corner Office, Backstage, Big Screen, Bonus Round, Home Ground, Sunday Lunch, Far Orbit, Second
+Helping, Creaky Manor, Blue Deep, Tall Tales, Night Express and Lost Valley.
 
 Every deck uses invented names and art: no real brands, films, games, teams, bands or people.
 
@@ -72,10 +67,8 @@ Every deck uses invented names and art: no real brands, films, games, teams, ban
 
 - Phone first (done): every opponent on screen in rows; tap a name to zoom in.
 - Played cards shown large on their way to the table (done).
-- Show set progress and distance to winning for every player without zooming.
-- Stop the "tap again" hint covering the selected card's name.
-- Clearer moments for rent, theft, refusal and a completed set. Respect reduced motion.
-- Break up `Table3D.jsx` and `table3d.css` by responsibility.
+- Set progress for every player, uncovered card names, and clear moments (done).
+- `Table3D.jsx` and its styles split up by job (done).
 
 Done when: two, four and five players are playable at 375x812 with nothing clipped or overlapping.
 
@@ -121,4 +114,3 @@ Accounts are optional: guests can always play by room code.
 Stages run in order, except that 4 and 5 can go ahead of 2 and 3 if playing online matters sooner.
 A public launch still waits for Stage 2.
 
-Open decision: whether playing online or the phone layout comes first.

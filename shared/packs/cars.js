@@ -6,13 +6,13 @@ export default words({
   tagline: 'Cars, trucks and the roads they live on',
   unit: 'm', coin: 'mile',
   sets: `
-    Vans #96664a: Milk Van, Camper
-    City #7cc4dc: Bubble Car, Taxi Cab, Scooter
+    Vans #9c6f55: Milk Van, Camper
+    City #88c9df: Bubble Car, Taxi Cab, Scooter
     Cruisers #dc6c9f: Drop Top, Tail Fin, Lowrider
     Site #ee9340: Digger, Dump Truck, Cement Mixer
-    Racers #d54a44: Go-Kart, Slipstream, Dragster
+    Racers #c2433e: Go-Kart, Slipstream, Dragster
     Classics #edc548: Wood Wagon, Roadster, Steam Car
-    Off-road #55a062: Mud Truck, Dune Buggy, Tractor
+    Off-road #5fa66b: Mud Truck, Dune Buggy, Tractor
     Concepts #4668b8: Rocket Car, Hover Car
     Highways #6d6a86: Coast Road, Desert Road, Mountain Pass, Ring Road
     Pit Stop #6bbfa6: Fuel Pump, Car Wash`,

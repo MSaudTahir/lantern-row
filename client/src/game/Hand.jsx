@@ -228,7 +228,6 @@ export default function Hand({ ids, playable, armedId, selected = [], onTap, onR
               <div className={`card ${cardById(id).kind}${playable ? ' playable' : ''}`} data-card-id={id}>
                 <CardFace card={cardById(id)} />
               </div>
-              {isArmed && <span className="arm-badge">tap again</span>}
               <button
                 className="eye-btn"
                 title="View card"

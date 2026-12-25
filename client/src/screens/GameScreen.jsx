@@ -6,6 +6,7 @@ import { useAppStore } from '../store/useAppStore.js';
 import { send } from '../net/connection.js';
 import { playCard } from '../game/promptEngine.js';
 import { clearFlights, dealHands, eventCardIds, isOpening, reducedMotion, runFlights } from '../table/flight.js';
+import { runMoments } from '../table/moments.js';
 import { beginPlay, beginMove, beginRentFor, isValidTarget, pickTarget, myResponse, MONEY_PENDING, payableCards, rentAmount } from '../game/targeting.js';
 import { tableThemes } from '../table/tableThemes.js';
 import Card, { CardBack, FlatCard } from '../cards/Card.jsx';
@@ -62,11 +63,11 @@ export default function GameScreen() {
   const armRef = useRef(null);
 
   // Fly the cards the server says moved, once React has committed the new view.
-  const seenView = useRef(false);
+  const seenView = useRef(null);
   const [dealing, setDealing] = useState(() => isOpening(view) && !reducedMotion());
   useLayoutEffect(() => {
-    if (view && seenView.current) runFlights(view);
-    seenView.current = true;
+    if (view && seenView.current) runMoments(seenView.current, view, runFlights(view));
+    seenView.current = view;
     setArmedId(null);
     // A prompt must never outlive its card: once the play has landed (or the turn moved on) the
     // info line above the hand goes back to normal instead of showing stale text.

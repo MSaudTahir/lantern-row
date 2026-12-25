@@ -10,12 +10,12 @@ export default words({
     Bathroom #8bcfe0: Rubber Duck, Bubble Bath, Toothbrushes
     Playroom #e57fa8: Teddy Bear, Doll House, Toy Blocks
     Kitchen #ee9a52: Soup Pot, Cookie Jar, Fridge Art
-    Living Room #d2584f: Comfy Sofa, Fireplace, Knitting Basket
+    Living Room #c5534a: Comfy Sofa, Fireplace, Knitting Basket
     Attic #e8c45a: Photo Album, Old Trunk, Dusty Lamp
     Garden #62a869: Tree House, Swing Set, Veg Patch
     Bedrooms #4a69ac: Bunk Beds, Night Light
     Relatives #77708f: Grandma, Grandpa, Cool Aunt, Funny Uncle
-    Pets #78bfa8: Sleepy Cat, Muddy Dog`,
+    Pets #84c5b0: Sleepy Cat, Muddy Dog`,
   actions: `
     Spring Clean: Clear out a complete set from any player, extras and all.
     I Said No: Refuse any card aimed at you.

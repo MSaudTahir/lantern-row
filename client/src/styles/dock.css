@@ -1,0 +1,181 @@
+/* The strip along the bottom, its menu, and the tray for paying. */
+
+.menu-wrap { position: relative; }
+.ab-tools .menu-pop { top: auto; bottom: calc(100% + 8px); right: 0; z-index: 300; }
+.menu-pop {
+  position: absolute;
+  right: 0; top: calc(100% + 6px);
+  z-index: 60;
+  background: linear-gradient(180deg, #1c1f1a, #13160f);
+  border: 1px solid var(--panel-border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-drop);
+  padding: 12px;
+  width: 232px;
+}
+.theme-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; margin-top: 6px; }
+.theme-swatch {
+  aspect-ratio: 1; border-radius: var(--radius-sm); border: 2px solid transparent; cursor: pointer;
+  box-shadow: 0 2px 5px rgba(0,0,0,0.5) inset;
+}
+.theme-swatch.on { border-color: var(--gold-2); box-shadow: 0 0 10px rgba(247,200,40,0.7); }
+.seg { display: inline-flex; background: rgba(0,0,0,0.4); border: 1px solid var(--panel-border); border-radius: var(--radius-pill); padding: 3px; margin-top: 6px; width: 100%; }
+.seg button {
+  flex: 1; appearance: none; border: none; cursor: pointer;
+  background: transparent; color: var(--ink-dim);
+  font: inherit; font-size: 0.78rem; font-weight: 700;
+  padding: 6px 12px; border-radius: var(--radius-pill);
+}
+.seg button.on { background: linear-gradient(180deg, var(--gold-1), var(--gold-3)); color: var(--ink-btn); }
+/* ================= action bar ================= */
+
+.action-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  justify-content: center;
+}
+.ab-chips { display: flex; gap: 5px; flex-wrap: wrap; }
+.chip-btn {
+  border: 2px solid rgba(0,0,0,0.35);
+  border-radius: var(--radius-sm);
+  padding: 4px 9px;
+  font-size: 0.72rem;
+  font-weight: 800;
+  color: #fff;
+  text-shadow: 0 1px 2px rgba(0,0,0,0.65);
+  cursor: pointer;
+}
+.chip-btn.owned { border-color: #fff; }
+.btn.end-turn { padding: 0.6em 1.5em; font-size: 1rem; }
+.btn.end-turn.urgent:not(:disabled) { animation: endpulse 1.1s ease-in-out infinite; }
+@keyframes endpulse {
+  0%, 100% { box-shadow: 0 1px 0 rgba(255,255,255,0.5) inset, 0 4px 0 var(--btn-lip), 0 8px 16px rgba(0,0,0,0.35); }
+  50% { box-shadow: 0 1px 0 rgba(255,255,255,0.5) inset, 0 4px 0 var(--btn-lip), 0 0 22px 6px rgba(247,200,40,0.85); }
+}
+/* ================= pay tray ================= */
+
+.pay-tray {
+  position: relative;
+  width: 100%;
+  max-height: calc(var(--card-h) + 30px);
+  overflow: hidden;
+  background: linear-gradient(180deg, rgba(34,49,90,0.98), rgba(13,20,38,0.98));
+  border: 1px solid var(--gold-3);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-drop);
+  padding: 10px 12px 12px;
+}
+.pay-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 4px; font-size: 0.92rem; flex-shrink: 0; }
+.pay-total { color: var(--ink-dim); }
+.pay-total.ok { color: var(--success-1); font-weight: 800; }
+.pay-row { display: flex; gap: 18px; align-items: stretch; padding-bottom: 4px; }
+.pay-group { display: flex; flex-direction: column; gap: 3px; min-height: 0; flex: 0 0 auto; }
+.pay-group .section-label { flex-shrink: 0; }
+.pay-cards { flex: 1; min-height: 0; align-items: stretch; }
+.pay-cards { display: flex; gap: 8px; }
+.pay-card { position: relative; cursor: pointer; min-height: 0; display: flex; flex-direction: column; }
+/* The card fills whatever height the tray has, so it is as large as it can be and never clipped. */
+.pay-card .card { height: 100%; width: auto; aspect-ratio: 116 / 163; border-radius: 6px; overflow: hidden; position: relative; }
+.pay-card .eye-btn { width: 20px; height: 20px; font-size: 10px; top: 3px; right: 3px; }
+.pay-card.sel .card { outline: 3px solid var(--gold-2); outline-offset: 2px; }
+.pay-card.disabled { cursor: not-allowed; }
+.pay-sub { display: block; text-align: center; font-size: 0.65rem; color: var(--ink-faint); }
+.pay-check {
+  position: absolute; top: -6px; right: -6px;
+  width: 22px; height: 22px; border-radius: 50%;
+  background: var(--success-2); color: #fff;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 13px; font-weight: 900;
+}
+/* ---- the control strip: one pill holding the status, the buttons and the two tools ---- */
+.action-dock {
+  position: relative;            /* above the hand, so menus opening upward are not covered */
+  z-index: 250;
+  display: flex;
+  align-items: stretch;
+  height: 58px;
+  flex-shrink: 0;
+  padding: 7px;
+  gap: 4px;
+  border-radius: var(--radius-md);
+  background: var(--panel-strong);
+  border: 1px solid var(--panel-border);
+  box-shadow: var(--shadow-drop-soft), inset 0 1px 0 rgba(255,255,255,0.07);
+}
+.action-dock > :first-child { flex: 1; min-width: 0; }
+.action-bar {
+  height: 100%;
+  min-height: 0;
+  padding: 0 2px 0 10px;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  border-radius: var(--radius-sm);
+  flex-wrap: nowrap;
+  overflow: visible;          /* a button must never be sliced by the strip */
+}
+.action-bar.active { background: rgba(247,200,40,0.10); border: 0; }
+.ab-body { display: flex; align-items: center; justify-content: flex-end; gap: 10px; width: 100%; min-width: 0; }
+.ab-chips { flex-shrink: 0; }
+.action-bar .btn { flex-shrink: 0; }
+/* Buttons keep one size whatever their label says, so nothing jumps under your thumb. */
+.action-bar .btn.fixed { min-width: 112px; height: 38px; display: inline-flex; align-items: center; justify-content: center; text-align: center; }
+.action-bar .btn.end-turn { width: 112px; min-width: 112px; height: 38px; padding: 0; line-height: 38px; text-align: center; }
+.ab-tools {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+  padding-left: 8px;
+  margin-left: 4px;
+  position: relative;
+}
+.ab-tools::before {
+  content: '';
+  position: absolute; left: 0; top: 6px; bottom: 6px;
+  width: 1px; background: var(--panel-border);
+}
+.btn.icon {
+  width: 40px; height: 40px;
+  display: flex; align-items: center; justify-content: center;
+  padding: 0;
+  font-size: 1.1rem;
+  line-height: 1;
+  border-radius: var(--radius-sm);
+}
+/* plays left, as pips */
+.plays { display: flex; align-items: center; gap: 10px; min-width: 0; flex: 1; }
+.plays-label { font-size: 0.95rem; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.plays.idle .plays-label { color: var(--ink-dim); font-weight: 600; }
+.plays.armed .plays-label { color: var(--gold-2); }
+.pips { display: flex; gap: 6px; flex-shrink: 0; }
+.pips i {
+  width: 16px; height: 16px; border-radius: 50%;
+  background: rgba(0,0,0,0.45);
+  border: 1px solid rgba(255,255,255,0.16);
+  box-shadow: inset 0 2px 3px rgba(0,0,0,0.7);
+}
+.pips i.on {
+  background: radial-gradient(circle at 34% 28%, #fff6cf, var(--gold-2) 55%, var(--gold-4));
+  border-color: rgba(255,240,180,0.85);
+  box-shadow: 0 0 10px rgba(247,200,40,0.75), inset 0 1px 0 rgba(255,255,255,0.75);
+}
+.pay-tray { height: calc(var(--card-h) + 22px); max-height: none; display: flex; flex-direction: column; gap: 4px; }
+.pay-row { flex: 1; min-height: 0; overflow-x: auto; overflow-y: hidden; }
+@media (max-width: 640px) {
+  .action-dock { height: 52px; padding: 6px; }
+  .action-bar { height: 100%; min-height: 0; padding: 0 2px 0 8px; }
+  .action-bar .btn.fixed { min-width: 90px; height: 34px; }
+  .action-bar .btn.end-turn { width: 94px; min-width: 94px; height: 34px; line-height: 34px; }
+  .btn.icon { width: 36px; height: 36px; font-size: 1rem; }
+  .plays-label { font-size: 0.86rem; }
+  .plays { gap: 8px; }
+  .pips { gap: 5px; }
+  .pips i { width: 13px; height: 13px; }
+  .ab-tools { padding-left: 6px; margin-left: 2px; }
+}
+
+.plays-text { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; min-width: 0; }
+.plays-text small { font-size: 0.74rem; line-height: 1.15; color: var(--ink-dim); }
+.plays-text .plays-label { line-height: 1.1; max-width: 100%; }

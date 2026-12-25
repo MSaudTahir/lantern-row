@@ -8,13 +8,13 @@ export default words({
   sets: `
     Rocks #8d6a5a: Moon Rock, Lost Asteroid
     Ice Worlds #86d3e8: Ice Moon, Comet, Frozen Ring
-    Nebulas #e070b4: Star Nursery, Cosmic Eye, Cloud Pillars
+    Nebulas #d96daf: Star Nursery, Cosmic Eye, Cloud Pillars
     Crew #f09448: Space Suit, Space Pup, Floating Lunch
     Red Planet #d6503f: Red Dunes, Rover, Dome Garden
     Suns #f3c94a: Little Sun, Twin Suns, Solar Flare
     Aliens #57ad6b: Three Eyes, Flying Saucer, Crop Circle
     Deep Space #4a5cc0: Black Hole, Spiral Galaxy
-    Stations #6f6c94: Moon Base, Ring Station, Cargo Dock, Fuel Depot
+    Stations #6c6990: Moon Base, Ring Station, Cargo Dock, Fuel Depot
     Signals #68bfb4: Radio Dish, Satellite`,
   actions: `
     Tractor Beam: Beam up a complete set from any player, extras and all.

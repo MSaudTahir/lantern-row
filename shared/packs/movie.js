@@ -7,15 +7,15 @@ export default words({
   unit: 't', coin: 'ticket',
   sets: `
     Silent #8f6d55: Hand Crank, Title Card
-    Comedy #8accde: Banana Peel, Cream Pie, Rubber Chicken
-    Romance #dd6f9c: Red Rose, Rainy Street, Love Letter
+    Comedy #91cfe0: Banana Peel, Cream Pie, Rubber Chicken
+    Romance #d06893: Red Rose, Rainy Street, Love Letter
     Western #e8924a: Cowboy Hat, Saloon Door, Wanted Poster
-    Action #d14b45: Car Chase, Big Red Button, Rope Bridge
+    Action #b2403b: Car Chase, Big Red Button, Rope Bridge
     Mystery #e5bf4c: Magnifying Glass, Secret Door, Muddy Footprint
-    Monsters #569e63: Swamp Creature, Giant Lizard, Alien Egg
+    Monsters #5ba168: Swamp Creature, Giant Lizard, Alien Egg
     Epics #3f62ad: Lost Temple, Ghost Ship
-    Cinemas #6c647f: Drive-In, Picture House, Rooftop Screen, Midnight Show
-    Film Crew #70b9a6: Film Camera, Clapperboard`,
+    Cinemas #69617b: Drive-In, Picture House, Rooftop Screen, Midnight Show
+    Film Crew #74bba9: Film Camera, Clapperboard`,
   actions: `
     Plot Twist: Take a complete set from any player, extras and all.
     Cut!: Stop any card aimed at you.
