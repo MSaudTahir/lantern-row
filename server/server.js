@@ -2,6 +2,7 @@ import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
+import zlib from 'node:zlib';
 import { fileURLToPath } from 'node:url';
 import { WebSocketServer } from 'ws';
 import { createHub } from './hub.js';
@@ -32,6 +33,18 @@ function safeJoin(base, reqPath) {
   const resolved = path.normalize(path.join(base, reqPath));
   if (!resolved.startsWith(base)) return null;
   return resolved;
+}
+
+// Text shrinks to about a third, which is most of the wait on a slow line. The few built files are
+// compressed once and kept; a rebuild changes the file's time, so it is done again.
+const squeezed = new Map(); // path -> { mtime, body }
+function gzipped(filePath, data) {
+  const mtime = fs.statSync(filePath).mtimeMs;
+  const had = squeezed.get(filePath);
+  if (had?.mtime === mtime) return had.body;
+  const body = zlib.gzipSync(data, { level: 9 });
+  squeezed.set(filePath, { mtime, body });
+  return body;
 }
 
 const server = http.createServer((req, res) => {
@@ -69,8 +82,14 @@ const server = http.createServer((req, res) => {
     // Built assets carry a hash in their name, so they never change. Everything else (the page, the
     // service worker, the manifest) must be checked each time or phones get stuck on an old version.
     const cache = urlPath.startsWith('/assets/') ? 'public, max-age=31536000, immutable' : 'no-cache';
-    res.writeHead(200, { 'Content-Type': MIME[ext] || 'application/octet-stream', 'Cache-Control': cache });
-    res.end(data);
+    const type = MIME[ext] || 'application/octet-stream';
+    const headers = { 'Content-Type': type, 'Cache-Control': cache, Vary: 'Accept-Encoding' };
+    let body = data;
+    if (/text|json|svg/.test(type) && /\bgzip\b/.test(req.headers['accept-encoding'] || '')) {
+      try { body = gzipped(filePath, data); headers['Content-Encoding'] = 'gzip'; } catch { /* rebuilt under us: send it plain */ }
+    }
+    res.writeHead(200, headers);
+    res.end(body);
   });
 });
 
