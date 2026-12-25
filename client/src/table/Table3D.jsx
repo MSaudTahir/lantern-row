@@ -50,7 +50,7 @@ const neededWidth = (player, mine) => zoneSize(player, mine).width;
 
 export default function Table3D({
   view, connectedMap, icons = {}, theme, seatStyle: wantedSeats = 'flat', tableShape = 'auto', camera: wantedCamera = 'iso',
-  targeting, dragCard, onTarget, valid, onView, pendingText,
+  targeting, dragCard, onTarget, valid, refuses, onView, pendingText,
 }) {
   const sceneRef = useRef(null);
   const { w, h } = useBox(sceneRef);
@@ -322,6 +322,7 @@ export default function Table3D({
           movable={view.turn === view.you && !view.pending && !targeting && !dragCard}
           onTarget={onTarget}
           valid={valid}
+          refuses={refuses}
           onView={onView}
         />
 

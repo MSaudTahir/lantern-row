@@ -128,6 +128,14 @@
   border-radius: var(--radius-sm);
   animation: tglow 1.2s ease-in-out infinite;
 }
+/* Your sets that can't take the house or hotel you are placing, each with its reason. */
+.felt-stack.refuses > .c3 { filter: brightness(0.5) saturate(0.6); }
+.felt-no {
+  position: absolute; inset: 0; z-index: 5; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+  padding: 6px; color: #fff; font-size: 21px; font-weight: 800; line-height: 1.1; text-align: center; text-wrap: balance; pointer-events: none;
+}
+.felt-no svg { color: #ff8a80; }
+.felt-stack.refuses.drop-hot { outline-color: #ff8a80; background: none; }
 .fs-plate.targetable { box-shadow: 0 0 0 3px var(--gold-2), 0 0 20px rgba(247,200,40,0.7); }
 @keyframes tglow { 0%, 100% { outline-color: rgba(247,200,40,0.5); } 50% { outline-color: rgba(247,200,40,1); } }
 /* ================= floating opponents (plain 2D overlay) ================= */

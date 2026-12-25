@@ -2,7 +2,7 @@
 // createGame(playerIds, seed?) -> state
 // reduce(state, pid, msg) -> new state (throws Error on illegal move)
 
-import { buildDeck, cardById, shuffle, makeRng, isProperty, canBeColor, rentFor, COLORS, deckFor } from '../shared/cards.js';
+import { buildDeck, cardById, shuffle, makeRng, isProperty, canBeColor, canBuildOn, rentFor, COLORS, deckFor } from '../shared/cards.js';
 
 const HAND_LIMIT = 7;
 const PLAYS_PER_TURN = 3;
@@ -297,7 +297,7 @@ function handleHouse(state, pid, msg) {
   const stack = player.sets[msg.stackIndex];
   if (!stack) throw new Error('Invalid stack');
   if (!stackFull(stack.color, stack)) throw new Error('Set is not full');
-  if (stack.color === 'railroad' || stack.color === 'utility') throw new Error('Cannot build on railroad/utility');
+  if (!canBuildOn(stack.color)) throw new Error('Cannot build on railroad/utility');
   if (stack.house) throw new Error('Already has a house');
   removeFromHand(player, msg.cardId);
   stack.house = msg.cardId;
@@ -315,7 +315,7 @@ function handleHotel(state, pid, msg) {
   const stack = player.sets[msg.stackIndex];
   if (!stack) throw new Error('Invalid stack');
   if (!stackFull(stack.color, stack)) throw new Error('Set is not full');
-  if (stack.color === 'railroad' || stack.color === 'utility') throw new Error('Cannot build on railroad/utility');
+  if (!canBuildOn(stack.color)) throw new Error('Cannot build on railroad/utility');
   if (!stack.house) throw new Error(`Needs a ${actionName(state, 'house')} first`);
   if (stack.hotel) throw new Error('Already has a hotel');
   removeFromHand(player, msg.cardId);

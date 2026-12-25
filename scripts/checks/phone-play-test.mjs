@@ -109,6 +109,32 @@ async function dressed() {
   await drag(me, d.id, await mySet('brown'));
   await expect('a building dropped on a full set goes there', { type: 'house', stackIndex: 1 });
 
+  const full = { mine: [['red', 3], ['railroad', 4], ['green', 1]] };
+  d = await dress({ action: 'house' }, full);
+  await drag(me, d.id, await mySet('railroad'), null);
+  const why = await me.evaluate(() => [document.querySelector('.drag-tag.on')?.textContent, [...document.querySelectorAll('.felt-no')].map((e) => `${e.parentElement.dataset.color}: ${e.textContent}`).join(', ')]);
+  check('sets that take no building say why while it is held', /can’t have buildings/.test(why[0]) && why[1] === 'railroad: No buildings, green: Not finished', JSON.stringify(why));
+  await me.screenshot({ path: `${OUT}/play-refused.png` });
+  await me.touch('touchEnd');
+  await me.waitForTimeout(150);
+  check('and letting go there builds nowhere else', !(await sent()), JSON.stringify(await sent()));
+
+  // The whole of a set catches a card, right down to its bottom edge.
+  for (const [card, color, want] of [[{ action: 'house' }, 'red', { type: 'house', stackIndex: 0 }], [{ kind: 'property', colors: 'any' }, 'railroad', { type: 'property', color: 'railroad' }], [{ kind: 'rent', colors: 'any' }, 'red', null]]) {
+    d = await dress(card, full);
+    const box = await me.evaluate((c) => { const r = [...document.querySelectorAll(`.seat-zone.mine .felt-stack[data-color=${c}] .c3`)].map((e) => e.getBoundingClientRect()); return [r[0].left + r[0].width / 2, Math.max(...r.map((x) => x.bottom)) - 4]; }, color);
+    await drag(me, d.id, box);
+    if (want) await expect(`the bottom of the ${color} set catches a ${want.type}`, want);
+    else check('the bottom of a set catches rent', await kind() === 'rentPlayer', await kind());
+  }
+  d = await dress({ action: 'dealBreaker' });
+  await drag(me, d.id, await me.evaluate(() => { const r = [...document.querySelectorAll('.felt-stack[data-color=orange] .c3')].at(-1).getBoundingClientRect(); return [r.left + r.width / 2, r.bottom - 4]; }));
+  await expect('the bottom of their set can be taken by', { type: 'dealBreaker', stackIndex: 1 });
+  d = await dress({ action: 'slyDeal' }, { ben: [['yellow', 2]] });
+  const [last, at] = await me.evaluate(() => { const e = [...document.querySelectorAll('.felt-stack[data-color=yellow] .c3')].at(-1), r = e.getBoundingClientRect(); return [e.dataset.cardId, [r.left + r.width / 2, r.top + r.height / 2]]; });
+  await drag(me, d.id, at);
+  await expect('a theft takes the card you can see, not the one under it', { type: 'slyDeal', targetCardId: last });
+
   d = await dress({ action: 'slyDeal' });
   await drag(me, d.id, await centre(me.locator(`.c3[data-drop=card][data-pid="${d.ben}"]`)));
   await expect('a theft dropped on a card takes it', { type: 'slyDeal', targetId: d.ben });

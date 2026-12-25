@@ -2,7 +2,7 @@
 // send it. `reduce` throws and the server turns that into an error for that one player.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { buildDeck, cardById } from '../shared/cards.js';
+import { buildDeck, cardById, deckFor, PACKS } from '../shared/cards.js';
 import { createGame, reduce } from '../server/game.js';
 
 const players = (n) => Array.from({ length: n }, (_, i) => ({ id: `p${i}`, name: `Player${i}` }));
@@ -65,6 +65,14 @@ test('nothing can be built on railroads or utilities', () => {
   const rails = ids.filter((id) => { const c = cardById(id); return c.kind === 'property' && !c.wild && c.colors !== 'any' && c.colors[0] === 'railroad'; }).slice(0, 4);
   const state = setup([house], [{ color: 'railroad', cards: rails, house: null, hotel: null }]);
   assert.throws(() => reduce(state, 'p0', { type: 'house', cardId: house, stackIndex: 0 }), /railroad/i);
+  const works = ids.filter((id) => { const c = cardById(id); return !c.wild && c.colors?.[0] === 'utility'; });
+  const other = setup([house], [{ color: 'utility', cards: works, house: null, hotel: null }]);
+  assert.throws(() => reduce(other, 'p0', { type: 'house', cardId: house, stackIndex: 0 }), /utility/i);
+  for (const { id } of PACKS) for (const action of ['house', 'hotel']) {
+    const { COLORS, cardById: card } = deckFor(id);
+    const { desc } = card(ids.find((c) => cardById(c).action === action));
+    assert.ok(desc.includes(COLORS.railroad.name) && desc.includes(COLORS.utility.name), `${id}: the card says where it cannot go`);
+  }
 });
 
 test('rent cannot be charged for a colour you own nothing in', () => {

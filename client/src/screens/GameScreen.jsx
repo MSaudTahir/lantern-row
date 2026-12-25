@@ -12,7 +12,7 @@ import { showTurn } from '../table/turns.js';
 import { clearFlights, dealHands, eventCardIds, isOpening, reducedMotion, runFlights } from '../table/flight.js';
 import { runMoments } from '../table/moments.js';
 import { beginBank, beginPlay, beginMove, beginRentFor, isValidTarget, pickTarget, myResponse, MONEY_PENDING, payableCards, rentAmount } from '../game/targeting.js';
-import { dropAt, dropInfo, dropWords, takesDrop } from '../game/drops.js';
+import { dropAt, dropInfo, dropRefusal, dropWords, takesDrop } from '../game/drops.js';
 import ColorPicker, { PICKS } from '../game/ColorPicker.jsx';
 import SoundSwitch from '../ui/SoundSwitch.jsx';
 import { play as sound } from '../ui/sound.js';
@@ -206,6 +206,7 @@ function Table() {
   const payAmount = targeting?.kind === 'pay' ? targeting.amount : 0;
   const payValid = targeting?.kind === 'pay' && (payTotal >= payAmount || paySelected.length === payable.length);
 
+  const canPlay = myTurn && !view.pending && playsLeft > 0;
   function valid(d) {
     if (draggingId) return canPlay && takesDrop(draggingId, d, view);
     if (!targeting) return false;
@@ -214,6 +215,10 @@ function Table() {
     }
     return isValidTarget(targeting, d, view);
   }
+
+  // With a house or hotel picked up, tapped or being placed, each of your sets that can't take it says why.
+  const building = canPlay && (draggingId || targeting?.cardId || armedId);
+  const refuses = (d) => (building ? dropRefusal(building, d, view)?.[0] : null);
 
   function handleTarget(descriptors) {
     if (!targeting) {
@@ -263,7 +268,6 @@ function Table() {
     sound('tick');
   }
 
-  const canPlay = myTurn && !view.pending && playsLeft > 0;
   // Letting a card go on something that can take it settles that choice; anywhere else on the board
   // plays the card and asks for whatever is still open.
   function handleDrop(id, el) {
@@ -271,6 +275,8 @@ function Table() {
     if (!canPlay) { pushToast(view.pending ? 'An action is waiting to resolve' : myTurn ? 'No plays left this turn' : 'Not your turn'); return; }
     const card = cardById(id);
     const d = el && dropInfo(el, view);
+    const no = d && dropRefusal(id, d, view);
+    if (no) { pushToast(no[1]); return; }
     if (!d || !takesDrop(id, d, view)) { setTargeting(beginPlay(id, view, send)); return; }
 
     if (d.type === 'bank') { bankCard(id); return; }
@@ -500,6 +506,7 @@ function Table() {
           dragCard={draggingId ? cardById(draggingId) : null}
           onTarget={handleTarget}
           valid={valid}
+          refuses={refuses}
           onView={setViewCardId}
           pendingText={pendingText}
         />

@@ -1,6 +1,6 @@
 import { ACTION_NAMES, cardById, COLORS, money } from '../packs/active.js';
 import { canBeColor } from '@shared/cards.js';
-import { isValidTarget, ownedColors, rentAmount } from './targeting.js';
+import { isValidTarget, ownedColors, rentAmount, whyNotBuild } from './targeting.js';
 
 // Where a card from your hand may be let go. Anything that takes a drop carries `data-drop`, and
 // `dropInfo` turns it back into the same description that tapping it would give.
@@ -34,6 +34,12 @@ export function takesDrop(cardId, d, view) {
   return KIND[card.action] ? isValidTarget({ kind: KIND[card.action] }, d, view) : false;
 }
 
+// Your own set, but this house or hotel can't go on it: says why.
+export function dropRefusal(cardId, d, view) {
+  const { action } = cardById(cardId);
+  return (action === 'house' || action === 'hotel') && d?.type === 'set' && d.pid === view.you ? whyNotBuild(action, d) : null;
+}
+
 // What letting go here would do, in a few words to show beside the card, and the colour it would be.
 export function dropWords(cardId, d, view) {
   const card = cardById(cardId);
@@ -43,6 +49,8 @@ export function dropWords(cardId, d, view) {
     if (card.colors === 'any' || (card.colors?.length > 1)) return { text: 'Let go to pick a colour' };
     return { text: 'Let go to play' };
   }
+  const no = dropRefusal(cardId, d, view);
+  if (no) return { text: no[1] };
   if (d.type === 'bank') return { text: `Bank ${money(card.value)}` };
   if (d.color && card.kind === 'property') {
     const { size, name: set } = COLORS[d.color];
@@ -62,15 +70,19 @@ export function dropWords(cardId, d, view) {
 // Measured by rectangle rather than elementFromPoint: inside a 3D-transformed subtree Safari
 // reports the wrong element, but getBoundingClientRect() is always the true projected box.
 export function dropAt(cardId, x, y, view) {
-  let best = null;
+  let best = null, refused = null;
   for (const el of document.querySelectorAll('[data-drop]')) {
     const r = el.getBoundingClientRect();
     const miss = Math.hypot(Math.max(r.left - x, 0, x - r.right), Math.max(r.top - y, 0, y - r.bottom));
     if (miss > REACH) continue;
     const size = r.width * r.height;
-    if (best && (miss > best.miss + 0.5 || (Math.abs(miss - best.miss) <= 0.5 && size >= best.size))) continue;
     const d = dropInfo(el, view);
+    // Right on a set that says no: hear why, rather than build on its neighbour.
+    if (miss === 0 && d && dropRefusal(cardId, d, view)) refused = el;
+    // Cards in a set overlap, and the later one is the one you can see.
+    const covers = best && el.dataset.drop === 'card' && best.el.parentElement === el.parentElement;
+    if (best && (miss > best.miss + 0.5 || (Math.abs(miss - best.miss) <= 0.5 && size >= best.size && !covers))) continue;
     if (d && takesDrop(cardId, d, view)) best = { el, miss, size };
   }
-  return best?.el || null;
+  return best?.miss === 0 ? best.el : refused || best?.el || null;
 }

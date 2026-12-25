@@ -73,7 +73,9 @@ function buildRaw(PACK, COLORS) {
     ['passGo', 1, 10],
   ];
   for (const [action, value, count] of actions) {
-    const { name, text: desc } = PACK.actions[action];
+    const { name, text } = PACK.actions[action];
+    // Said on every deck's own card, since the sets go by different names in each.
+    const desc = action === 'house' || action === 'hotel' ? `${text} Not for ${COLORS.railroad.name} or ${COLORS.utility.name}.` : text;
     for (let i = 0; i < count; i++) cards.push({ kind: 'action', action, name, value, desc });
   }
 
@@ -198,6 +200,9 @@ export function canBeColor(card, color) {
   if (card.colors === 'any') return true;
   return card.colors.includes(color);
 }
+
+// Houses and hotels go on streets only.
+export const canBuildOn = (color) => color !== 'railroad' && color !== 'utility';
 
 export function rentFor(color, count, house, hotel) {
   const table = COLORS[color].rent;

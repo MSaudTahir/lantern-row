@@ -1011,3 +1011,9 @@ by port or by `PORT=3400` in `/proc/<pid>/environ`, never by process name.
 - `scripts/checks/comforts-test.mjs` covers all of this in real browsers.
 - A scrolling box clips the outline and lip that panels draw outside themselves. Give it padding and
   the same negative margin, as `.play-side` does.
+- **Buildings** go on streets only (`canBuildOn` in `shared/cards.js`). Every deck's house and hotel card
+  names the two sets that can't take one, added in `shared/cards.js`. While one is picked up, each of
+  your sets that can't take it says why (`whyNotBuild`); dropping it there explains and plays nothing.
+- **A set is as tall as its cards.** `.felt-stack` has its height set in `SeatCards`: its cards are
+  positioned out of the flow, so without it only the top edge caught a drop. Where cards overlap,
+  `dropAt` takes the one on top.

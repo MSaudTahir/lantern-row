@@ -30,7 +30,7 @@ export function FeltCard({ id, style, className = '', onClick, onView, targetabl
 
 // One player's cards on the felt: mine carries the drop zones, everyone else's is rotated to face
 // the middle (used by the "flat" seat style). Cards are the same size at every seat.
-export default function SeatCards({ player, view, mine, seat, cols, upright, fit = 1, slotColors = [], movable, onTarget, valid, onView }) {
+export default function SeatCards({ player, view, mine, seat, cols, upright, fit = 1, slotColors = [], movable, onTarget, valid, refuses, onView }) {
   const size = 1;
   const w = CW;
   const h = CH;
@@ -84,16 +84,18 @@ export default function SeatCards({ player, view, mine, seat, cols, upright, fit
           const setDesc = { type: 'set', pid: player.id, index: i, color: s.color, full, house: !!s.house, hotel: !!s.hotel };
           const layers = stackLayers(s);
           const step = stackStep(s) * size;
+          const no = mine && refuses?.(setDesc);
           const col = upright ? i % cols : i;
           const row = upright ? Math.floor(i / cols) : 0;
           return (
             <div
               key={i}
-              className={`felt-stack${valid(setDesc) ? ' targetable' : ''}`}
+              className={`felt-stack${valid(setDesc) ? ' targetable' : ''}${no ? ' refuses' : ''}`}
               style={{
                 left: col * (w + gap),
                 top: tops[row],
                 width: w,
+                height: h + (layers - 1) * step, // the whole set catches a tap or a drop
                 '--sc': tint(COLORS[s.color].hex, 0.5),
                 '--sh': `${h + (layers - 1) * step}px`,
               }}
@@ -141,6 +143,7 @@ export default function SeatCards({ player, view, mine, seat, cols, upright, fit
                   onView={() => onView(s.hotel)}
                 />
               )}
+              {no && <div className="felt-no"><Icon name="ban" size={30} strokeWidth={3} />{no}</div>}
               <div className="felt-tag" style={{ top: (layers - 1) * step + h + 6 }}>
                 {s.cards.length}/{COLORS[s.color].size}
                 {full && <Icon name="check" size={13} className="tag-ic" strokeWidth={3} />}

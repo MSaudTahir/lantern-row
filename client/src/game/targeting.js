@@ -1,3 +1,4 @@
+import { canBuildOn } from '@shared/cards.js';
 import { cardById, COLORS, ACTION_NAMES, money } from '../packs/active.js';
 
 // Every action that needs a choice is resolved by tapping things on the table. This module owns
@@ -52,6 +53,16 @@ function choices(t, view) {
   return all.filter((d) => isValidTarget(t, d, view));
 }
 
+// Why a house or hotel can't go on this set: a few words to lay on it, and a sentence. Null if it can.
+export function whyNotBuild(build, d) {
+  const { name } = COLORS[d.color];
+  if (!canBuildOn(d.color)) return ['No buildings', `${name} can’t have buildings`];
+  if (!d.full) return ['Not finished', `Finish ${name} first`];
+  if (d[build]) return ['Already built', `${name} already has a ${ACTION_NAMES[build]}`];
+  if (build === 'hotel' && !d.house) return [`Needs a ${ACTION_NAMES.house}`, `${name} needs a ${ACTION_NAMES.house} first`];
+  return null;
+}
+
 const orBlocked = (t, view, why = NOBODY) => (choices(t, view).length ? t : blocked(t.cardId, why));
 
 export function beginPlay(cardId, view, send) {
@@ -92,7 +103,7 @@ export function beginPlay(cardId, view, send) {
       const house = card.action === 'house';
       const t = { kind: 'buildSet', cardId, build: card.action, prompt: house ? `Tap one of your complete sets to build a ${ACTION_NAMES.house}` : `Tap a complete set that already has a ${ACTION_NAMES.house}` };
       const where = choices(t, view);
-      if (!where.length) return blocked(cardId, house ? 'You need a complete set to build on' : `You need a complete set with a ${ACTION_NAMES.house} first`);
+      if (!where.length) return blocked(cardId, `You need a complete set${house ? '' : ` with a ${ACTION_NAMES.house}`}. ${COLORS.railroad.name} and ${COLORS.utility.name} can’t have buildings`);
       return where.length === 1 ? pickTarget(t, where[0], view, send) : t;
     }
     case 'debtCollector':
@@ -128,9 +139,7 @@ export function isValidTarget(t, d, view) {
     case 'playerTarget':
       return d.type === 'player' && d.pid !== you;
     case 'buildSet': {
-      if (d.type !== 'set' || d.pid !== you || !d.full) return false;
-      if (d.color === 'railroad' || d.color === 'utility') return false;
-      return t.build === 'house' ? !d.house : (!!d.house && !d.hotel);
+      return d.type === 'set' && d.pid === you && !whyNotBuild(t.build, d);
     }
     case 'stealCard':
     case 'forcedTheirs':
