@@ -187,6 +187,8 @@ a { color: inherit; }
 
 /* Win overlay */
 #confetti-canvas { position: fixed; inset: 0; pointer-events: none; z-index: 660; }
+/* Whatever was still being called out on the table bows out for the winner. */
+body:has(.win-overlay) #flight-layer { opacity: 0; transition: opacity 0.2s; }
 .win-overlay {
   position: fixed; inset: 0; z-index: 655; overflow: hidden; padding: 20px; text-align: center;
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 20px;
