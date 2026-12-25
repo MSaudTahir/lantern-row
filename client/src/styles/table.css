@@ -10,10 +10,6 @@
   perspective: 1250px;
   perspective-origin: 50% 30%;
   border-radius: var(--radius-lg);
-  background:
-    radial-gradient(ellipse at 50% 120%, var(--glow, rgba(255,200,90,0.1)), transparent 62%),
-    linear-gradient(180deg, var(--scene-a, #0f172c) 0%, var(--scene-b, #0a101f) 100%);
-  box-shadow: 0 0 0 1px rgba(255,255,255,0.05) inset, 0 12px 40px rgba(0,0,0,0.45) inset;
   touch-action: none;
   -webkit-user-select: none;
   user-select: none;
@@ -84,8 +80,7 @@
   height: calc(var(--sh, 163px) + 14px);
   border-radius: var(--radius-md);
   background: var(--sc, transparent);
-  box-shadow: 0 0 26px 12px var(--sc, transparent);
-  opacity: 0.55;
+  opacity: 0.6;
   pointer-events: none;
 }
 .fs-stack::before { height: calc(100% + 14px); opacity: 0.5; }
@@ -112,13 +107,13 @@
   width: 470px; height: 470px;
   transform: translate(-50%, -50%);
   border-radius: 50%;
-  background: radial-gradient(circle closest-side, var(--hc, #fff), transparent 72%);
-  opacity: 0.1;
+  background: radial-gradient(circle closest-side, var(--hc, #fff), transparent 80%);
+  opacity: 0.08;
   pointer-events: none;
   transition: opacity 0.4s ease;
 }
-.seat-halo.on { opacity: 0.4; animation: haloBreathe 2.6s ease-in-out infinite; }
-@keyframes haloBreathe { 0%, 100% { opacity: 0.3; } 50% { opacity: 0.5; } }
+.seat-halo.on { opacity: 0.3; animation: haloBreathe 2.6s ease-in-out infinite; }
+@keyframes haloBreathe { 0%, 100% { opacity: 0.22; } 50% { opacity: 0.36; } }
 @media (prefers-reduced-motion: reduce) { .seat-halo.on { animation: none; } }
 /* ---- targeting ---- */
 .targetable { cursor: pointer; }
@@ -151,8 +146,8 @@
 .fs-plate {
   display: flex; align-items: center; gap: 8px;
   white-space: nowrap;
-  background: linear-gradient(180deg, rgba(34,49,90,0.96), rgba(13,20,38,0.96));
-  border: 2px solid #777;
+  background: var(--panel);
+  border: 2.5px solid #777;
   border-radius: var(--radius-sm);
   padding: calc(4px * var(--fs, 1)) calc(11px * var(--fs, 1));
   font-size: calc(14px * var(--fs, 1));
@@ -204,27 +199,23 @@
   transform: translate(-50%, -50%);
   max-width: min(74vw, 460px);
   text-align: center;
-  background: rgba(8, 14, 10, 0.88);
-  border: 1px solid rgba(242,211,60,0.6);
-  color: var(--ink);
+  background: var(--paper);
+  border: 2.5px solid var(--line);
+  color: #14192b;
   font-size: 0.9rem;
   font-weight: 700;
   padding: 8px 16px;
   border-radius: var(--radius-md);
-  box-shadow: 0 10px 24px rgba(0,0,0,0.55);
+  box-shadow: 0 4px 0 var(--line);
   pointer-events: none;
 }
-.zoom-controls { position: absolute; right: 10px; bottom: 10px; display: flex; flex-direction: column; gap: 6px; }
+.zoom-controls { position: absolute; right: 10px; bottom: 14px; display: flex; flex-direction: column; gap: 12px; }
 .zbtn {
-  width: 34px; height: 34px;
-  border: 1px solid var(--panel-border);
-  border-radius: var(--radius-sm);
-  background: rgba(0,0,0,0.5);
-  color: var(--ink);
-  font-size: 16px;
-  cursor: pointer;
+  width: 36px; height: 36px; display: flex; align-items: center; justify-content: center;
+  border: 0; border-radius: var(--radius-sm); background: var(--face); color: var(--ink); cursor: pointer;
+  box-shadow: inset 0 2px 0 rgba(255,255,255,0.16), 0 0 0 2.5px var(--line), 0 3px 0 2.5px var(--line);
 }
-.zbtn:active { background: rgba(0,0,0,0.75); }
+.zbtn:active { transform: translateY(2px); box-shadow: 0 0 0 2.5px var(--line), 0 1px 0 2.5px var(--line); }
 /* ---- opponents' cards lying flat on the felt ---- */
 .c3.sm, .c3-back.sm { width: 66px; height: 92px; border-radius: 4px; }
 .c3-back.sm { position: absolute; width: 30px; height: 42px; }

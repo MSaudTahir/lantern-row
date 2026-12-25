@@ -7,10 +7,17 @@
   --felt-3: #16203a;
   --felt-4: #0d1426;
 
-  --panel: rgba(13, 20, 38, 0.6);
-  --panel-strong: rgba(9, 14, 28, 0.82);
-  --panel-light: rgba(255, 255, 255, 0.08);
-  --panel-border: rgba(255, 255, 255, 0.12);
+  /* Cut paper: solid sheets in the deck's own night colour, inked round the edge, standing on a lip. */
+  --line: #0a0f1f;
+  --panel: color-mix(in srgb, var(--felt-3), #fff 4%);
+  --panel-solid: var(--panel);
+  --panel-strong: color-mix(in srgb, var(--felt-4), #fff 4%);
+  --panel-light: rgba(255, 255, 255, 0.09);
+  --panel-border: rgba(255, 255, 255, 0.14);
+  --well: rgba(0, 0, 0, 0.32);
+  --face: color-mix(in srgb, var(--felt-1), #fff 9%);
+  --paper: #fff3d6;
+  --sheet: inset 0 2px 0 rgba(255, 255, 255, 0.1), 0 0 0 2.5px var(--line), 0 5px 0 2.5px var(--line), 0 14px 26px rgba(0, 0, 0, 0.32);
 
   --ink: #f6f2e6;
   --ink-dim: #c9c2ac;

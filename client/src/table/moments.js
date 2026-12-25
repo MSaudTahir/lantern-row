@@ -3,6 +3,7 @@
 // With reduced motion they simply appear and fade.
 import { cardById, COLORS, money } from '../packs/active.js';
 import { layer, later, reducedMotion } from './flight.js';
+import { play as sound } from '../ui/sound.js';
 
 const centre = (el) => { const r = el?.getBoundingClientRect(); return r && r.width ? { x: r.left + r.width / 2, y: r.top + r.height / 2, w: r.width, h: r.height } : null; };
 const anchor = (key) => document.querySelector(`[data-anchor="${key}"]`);
@@ -66,7 +67,7 @@ export function runMoments(before, view, delay) {
     for (const s of p.sets.filter(isFull)) {
       const already = was?.sets.some((x) => isFull(x) && x.color === s.color && x.cards.some((id) => s.cards.includes(id)));
       if (already || s.cards.every((id) => taken.has(id))) continue;
-      jobs.push(() => { const spot = centre(stackOf(p.id, s.color)); burst(spot, COLORS[s.color].hex); note(spot, `${COLORS[s.color].name} finished`, 'done'); });
+      jobs.push(() => { const spot = centre(stackOf(p.id, s.color)); burst(spot, COLORS[s.color].hex); note(spot, `${COLORS[s.color].name} finished`, 'done'); sound('full'); });
     }
   }
   if (jobs.length) later(() => jobs.forEach((run) => run()), delay);

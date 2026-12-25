@@ -929,8 +929,31 @@ by port or by `PORT=3400` in `/proc/<pid>/environ`, never by process name.
 - **The bar** (`game/ActionBar.jsx`): your picture in a ring of three, one part for each play left; plays, sets
   and bank beside it; whose turn it is, in the same ring, while you wait. End turn drains as the countdown
   runs. On a phone, a question with many answers takes the log and settings buttons' room until it is
-  settled, and a long row of colours scrolls, your own sets first. `scripts/checks/bar-test.mjs` holds it to
+  settled. Colours are not picked here any more (§27). `scripts/checks/bar-test.mjs` holds it to
   that from 320 px up.
 - `scripts/checks/home-test.mjs` and `phone-play-test.mjs` (real touch events, every kind of drop, the pay
   tray, then a whole game against a bot) cover all of this. `scripts/lib/enter.mjs` gets a check past
   the opening.
+
+## 27. Addendum: turning cards, moves you can see and hear, and the cut-paper look
+
+- **A held card turns.** Over a set, a two-colour property turns so the colour it would take is upright, and
+  a tag under it says what letting go will do (`dropWords` in `game/drops.js`). The words come from the same
+  answer the drop uses, so they cannot disagree.
+- **Picking a colour** (`game/ColorPicker.jsx`) replaces the chips in the bar: a panel at the top of the
+  table with two large tiles either side of the card, or a grid when there are more. It opens only when the
+  drop did not already say. Your own sets stay in view under it.
+- **Banking anything but money asks first** (`beginBank` in `game/targeting.js`), dragged or tapped, since a
+  banked action card can never be played. Plain money goes straight in.
+- **Every move has its own path** (`PATHS` in `table/flight.js`): payments, thefts, swaps, refusals and
+  buildings travel differently, and `table/effects.js` draws what lands with them. Effects start invisible
+  and wait for their card. With reduced motion only the sounds remain.
+- **Sounds** (`ui/sound.js`) are made in the browser with Web Audio; there are no files. `play(name, afterMs)`
+  is timed to the flight. They start after the first press, as browsers require. The switch is in the game
+  menu and on the profile tab, kept in `md-sound`.
+- **The look.** Panels, buttons and plates are solid paper with an inked outline (`--line`) and a lip
+  (`--sheet`); no glass, blur or gradients on interface parts. Panel and button colours are mixed from the
+  deck's `--felt-*`, so each deck tints its own interface. Light paper (`--paper`) is for things that speak:
+  hints, toasts, captions, the room code. The rays from the box covers sit behind every screen. Icons are a
+  thick line with a tint inside (`T` in `ui/Icon.jsx`).
+- **The waiting room** keeps its buttons in a foot that never scrolls, and is two columns when wide.

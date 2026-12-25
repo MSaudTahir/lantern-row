@@ -6,8 +6,11 @@ import { send } from '../net/connection.js';
 import { playCard } from '../game/promptEngine.js';
 import { clearFlights, dealHands, eventCardIds, isOpening, reducedMotion, runFlights } from '../table/flight.js';
 import { runMoments } from '../table/moments.js';
-import { beginPlay, beginMove, beginRentFor, isValidTarget, pickTarget, myResponse, MONEY_PENDING, payableCards, rentAmount } from '../game/targeting.js';
-import { dropAt, dropInfo, takesDrop } from '../game/drops.js';
+import { beginBank, beginPlay, beginMove, beginRentFor, isValidTarget, pickTarget, myResponse, MONEY_PENDING, payableCards, rentAmount } from '../game/targeting.js';
+import { dropAt, dropInfo, dropWords, takesDrop } from '../game/drops.js';
+import ColorPicker, { PICKS } from '../game/ColorPicker.jsx';
+import SoundSwitch from '../ui/SoundSwitch.jsx';
+import { play as sound } from '../ui/sound.js';
 import { tableThemes } from '../table/tableThemes.js';
 import Card, { CardBack, FlatCard } from '../cards/Card.jsx';
 import Table3D from '../table/Table3D.jsx';
@@ -86,6 +89,8 @@ export default function GameScreen() {
     const t = dealing && setTimeout(() => { dealHands(useAppStore.getState().view); setDealing(false); }, 380);
     return () => { clearTimeout(t); clearFlights(); };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => { if (view && view.turn === view.you) sound('myturn', dealing ? 1400 : 0); }, [view?.turnNo]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // A fresh turn always starts with the end-turn button unarmed.
   useEffect(() => { setEndArmed(false); clearTimeout(armRef.current); }, [view?.turnNo]);
@@ -212,10 +217,8 @@ export default function GameScreen() {
     setTargeting(pickTarget(targeting, d, view, send));
   }
 
-  function handleChip(color) {
-    if (targeting?.kind !== 'propColor' && targeting?.kind !== 'moveColor') return;
-    setTargeting(pickTarget(targeting, { type: 'colorChip', color }, view, send));
-  }
+  function handleColor(color) { setTargeting(pickTarget(targeting, { type: 'colorChip', color }, view, send)); }
+  const picking = PICKS.includes(targeting?.kind);
 
   function startPlay(id) {
     if (!myTurn || view.pending || playsLeft <= 0) {
@@ -239,6 +242,7 @@ export default function GameScreen() {
     if (targeting) { setTargeting(null); setArmedId(null); return; }
     if (armedId === id) { setArmedId(null); startPlay(id); return; }
     setArmedId(id);
+    sound('tick');
   }
 
   const canPlay = myTurn && !view.pending && playsLeft > 0;
@@ -251,7 +255,7 @@ export default function GameScreen() {
     const d = el && dropInfo(el, view);
     if (!d || !takesDrop(id, d, view)) { setTargeting(beginPlay(id, view, send)); return; }
 
-    if (d.type === 'bank') { send({ type: 'bank', cardId: id }); setTargeting(null); return; }
+    if (d.type === 'bank') { bankCard(id); return; }
     if (card.kind === 'property') { send({ type: 'property', cardId: id, color: d.color }); setTargeting(null); return; }
     if (card.kind === 'rent') {
       if (d.type === 'set') { setTargeting(beginRentFor(id, d.color, view, send)); return; }
@@ -262,7 +266,10 @@ export default function GameScreen() {
     const t = beginPlay(id, view, send);
     setTargeting(t && t.kind !== 'blocked' ? pickTarget(t, d, view, send) : t);
   }
-  function bankCard(id) { send({ type: 'bank', cardId: id }); setTargeting(null); setArmedId(null); }
+  function bankCard(id) {
+    setArmedId(null);
+    if (cardById(id).kind === 'money') { send({ type: 'bank', cardId: id }); setTargeting(null); } else setTargeting(beginBank(id));
+  }
 
   // End turn asks twice, so a stray tap never throws away the rest of your turn.
   // Any interaction cancels the auto-end countdown. Touching the table (but not the hand itself)
@@ -299,7 +306,10 @@ export default function GameScreen() {
   }
 
   function confirmBar() {
-    if (targeting?.kind === 'rentConfirm') {
+    if (targeting?.kind === 'bankConfirm') {
+      send({ type: 'bank', cardId: targeting.cardId });
+      setTargeting(null);
+    } else if (targeting?.kind === 'rentConfirm') {
       send({ type: 'rent', cardId: targeting.cardId, color: targeting.color, targetId: targeting.targetId, doubleIds: targeting.doubleIds });
       setTargeting(null);
     } else if (targeting?.kind === 'discard') {
@@ -341,7 +351,9 @@ export default function GameScreen() {
         <AnimatePresence>
           {menuOpen && (
             <motion.div className="menu-pop" initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }}>
-              <div className="section-label">Table</div>
+              <div className="section-label">Sound</div>
+              <SoundSwitch />
+              <div className="section-label" style={{ marginTop: 10 }}>Table</div>
               <div className="theme-grid">
                 {Object.entries(tableThemes()).map(([key, t]) => (
                   <button
@@ -416,6 +428,8 @@ export default function GameScreen() {
           selected={targeting?.kind === 'discard' ? targeting.selected : []}
           onTap={handleHandTap}
           onReorder={setHandOrder}
+          awayId={picking ? targeting.cardId : null}
+          describe={(id, el) => (canPlay ? dropWords(id, el && dropInfo(el, view), view) : null)}
           findDrop={(id, x, y) => (canPlay ? dropAt(id, x, y, view) : null)}
           onDropOnTable={handleDrop}
           onDragStart={setDraggingId}
@@ -427,7 +441,6 @@ export default function GameScreen() {
         view={view}
         targeting={targeting}
         onCancel={() => setTargeting(null)}
-        onChip={handleChip}
         onConfirm={confirmBar}
         onToggleDouble={toggleDouble}
         resp={targeting?.kind === 'pay' ? resp : (targeting ? null : resp)}
@@ -462,6 +475,7 @@ export default function GameScreen() {
   return (
     <div className={`screen game-screen mode-3d${dealing ? ' dealing' : ''}`} onPointerDownCapture={onScreenPointerDown}>
       <div className="table-wrap">
+        <AnimatePresence>{picking && <ColorPicker key={targeting.cardId} targeting={targeting} view={view} onPick={handleColor} />}</AnimatePresence>
         <Table3D
           view={view}
           connectedMap={connectedMap}

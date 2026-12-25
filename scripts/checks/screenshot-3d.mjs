@@ -9,7 +9,7 @@ import WebSocket from 'ws';
 const URL = process.argv[2] || process.env.MD_URL || 'http://localhost:3400';
 const out = process.argv[3] || '.';
 const WS = URL.replace(/^http/, 'ws') + '/ws';
-const { cardById } = await import('../shared/cards.js');
+const { cardById } = await import('../../shared/cards.js');
 
 function bot(name) {
   const ws = new WebSocket(WS);
@@ -133,9 +133,9 @@ if (propSlot) {
   await page.waitForTimeout(700);
   console.log('04-dragging (drag & drop onto the table)');
   // A dual-colour wild asks which colour, right there on the table.
-  if (await page.locator('.ab-chips .chip-btn').first().isVisible().catch(() => false)) {
+  if (await page.locator('.chip-btn').first().isVisible().catch(() => false)) {
     await page.screenshot({ path: `${out}/04b-colour-choice.png` });
-    await page.locator('.ab-chips .chip-btn').first().click();
+    await page.locator('.chip-btn').first().click();
     await page.waitForTimeout(800);
   }
 }
@@ -150,7 +150,7 @@ if (wild) {
   await page.waitForTimeout(600);
   await page.screenshot({ path: `${out}/06-wild-targeting.png` });
   console.log('06-wild-targeting');
-  await page.locator('.ab-chips .chip-btn').first().click().catch(() => {});
+  await page.locator('.chip-btn').first().click().catch(() => {});
   await page.waitForTimeout(800);
 }
 // Tap-play one more card so the table has something of mine on it.
@@ -158,8 +158,8 @@ hand = await handInfo();
 if (hand[0]) {
   await page.mouse.click(hand[0].box.x + hand[0].box.width / 2, hand[0].box.y + hand[0].box.height * 0.55);
   await page.waitForTimeout(700);
-  if (await page.locator('.ab-chips .chip-btn').first().isVisible().catch(() => false)) {
-    await page.locator('.ab-chips .chip-btn').first().click();
+  if (await page.locator('.chip-btn').first().isVisible().catch(() => false)) {
+    await page.locator('.chip-btn').first().click();
     await page.waitForTimeout(700);
   }
 }

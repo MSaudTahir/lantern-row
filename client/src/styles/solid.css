@@ -84,7 +84,7 @@
 .shelf-box:hover .box-thumb { transform: translateY(-5px); }
 .shelf-box.on { background: var(--panel-light); box-shadow: inset 0 0 0 2px var(--gold-2); }
 .shelf-box strong { font-size: 0.88rem; }
-.shelf-held { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 44px; padding: 70px 22px 22px; min-height: 0; overflow: hidden; background: #101830; border-left: 1px solid var(--panel-border); }
+.shelf-held { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 44px; padding: 70px 22px 22px; min-height: 0; overflow: hidden; background: var(--well); border-left: 1px solid var(--panel-border); }
 .held-box { --bw: 176px; }
 .held-text { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; font-size: 0.9rem; color: var(--ink-dim); }
 .held-text strong { font-size: 1.3rem; color: var(--ink); }

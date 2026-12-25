@@ -3,6 +3,11 @@ import { motion } from 'framer-motion';
 import { useAppStore } from '../store/useAppStore.js';
 import { send } from '../net/connection.js';
 import { reducedMotion } from '../table/flight.js';
+import { play as sound } from '../ui/sound.js';
+import { COLORS } from '../packs/active.js';
+import { inkOn } from '../cards/cardArt.js';
+import { doneSets } from '../table/Goal.jsx';
+import Avatar from '../ui/Avatar.jsx';
 import Icon from '../ui/Icon.jsx';
 
 function useConfetti(active) {
@@ -53,11 +58,18 @@ export default function WinOverlay() {
   // Let the winning card reach the table first.
   useEffect(() => {
     if (!win) { setWinInfo(null); return undefined; }
-    const t = setTimeout(() => setWinInfo(win), reducedMotion() ? 0 : 1700);
+    const t = setTimeout(() => {
+      setWinInfo(win);
+      const { view } = useAppStore.getState();
+      sound(view?.winner === view?.you ? 'win' : 'lose');
+    }, reducedMotion() ? 0 : 1700);
     return () => clearTimeout(t);
   }, [win]);
   const hostId = useAppStore((s) => s.hostId);
   const myPid = useAppStore((s) => s.myPid);
+  const icons = useAppStore((s) => s.icons);
+  const view = useAppStore((s) => s.view);
+  const winner = view?.players.find((p) => p.id === view.winner);
   const canvasRef = useConfetti(!!winInfo);
 
   return (
@@ -69,15 +81,20 @@ export default function WinOverlay() {
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
         >
+          <div className="win-rays" />
+          <motion.div className="win-face" initial={{ scale: 0, rotate: -40 }} animate={{ scale: 1, rotate: 0 }} transition={{ type: 'spring', stiffness: 240, damping: 15 }}>
+            <Avatar icon={icons?.[winner?.id]} size="100%" /><Icon name="trophy" size={34} />
+          </motion.div>
           <motion.h1
             initial={{ scale: 0.6, y: 30, opacity: 0 }}
             animate={{ scale: 1, y: 0, opacity: 1 }}
             transition={{ type: 'spring', stiffness: 260, damping: 18 }}
           >
-            <Icon name="trophy" size={34} /> {winInfo.name} wins!
+            {winInfo.name} wins!
           </motion.h1>
+          {winner && <div className="win-sets">{doneSets(winner).map((s, i) => <span key={i} style={{ background: COLORS[s.color].hex, color: inkOn(COLORS[s.color].hex) }}>{COLORS[s.color].name}</span>)}</div>}
           {myPid === hostId
-            ? <button className="btn pill" onClick={() => send({ type: 'restart' })}>Back to the waiting room</button>
+            ? <button className="btn big" onClick={() => send({ type: 'restart' })}>Back to the waiting room</button>
             : <span className="hint">Waiting for the host to start another game…</span>}
         </motion.div>
       )}

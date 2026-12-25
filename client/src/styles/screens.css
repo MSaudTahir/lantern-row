@@ -15,7 +15,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  background: var(--panel-light);
+  background: var(--well);
   border-radius: var(--radius-md);
   padding: 10px 14px;
   gap: 10px;
@@ -33,12 +33,27 @@
 }
 .presence-dot.offline { background: #888; box-shadow: none; }
 .host-tag { color: var(--gold-2); font-size: 0.72rem; margin-left: 8px; font-weight: 700; letter-spacing: 0.05em; }
-/* ---------- Lobby screen ---------- */
-
-.lobby-screen { align-items: center; }
-.lobby-actions { margin-top: 18px; display: flex; flex-direction: column; gap: 10px; }
-.lobby-actions-row { display: flex; gap: 10px; }
-.lobby-actions-row .btn { flex: 1; }
+/* ---------- the waiting room: who is here, what you are playing with, and the way in ---------- */
+.lobby-screen { position: relative; overflow: hidden; align-items: center; }
+.lobby-body { flex: 0 1 auto; width: 100%; max-width: 980px; margin: auto 0 0; padding: 14px 16px 16px; display: flex; flex-direction: column; gap: 18px; }
+.lobby-body > * { flex: none; padding: 18px; }
+.lobby-body h1 { text-align: center; font-size: clamp(1.25rem, 6vw, 1.7rem); }
+.lobby-body .section-label { margin: 16px 0 8px; }
+.lobby-body .section-label:first-child { margin-top: 0; }
+.lobby-open { margin: 8px 0 0; text-align: center; font-size: 0.86rem; color: var(--ink-dim); }
+.lobby-foot { flex: none; width: 100%; max-width: 980px; margin-bottom: auto; padding: 4px 16px 18px; display: flex; flex-direction: column; gap: 12px; }
+.lobby-foot .hint { margin: 0; text-align: center; font-size: 0.92rem; }
+.lobby-foot > div { display: flex; flex-wrap: wrap; gap: 12px; }
+.lobby-foot .btn { flex: 1 1 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-inline: 0.8em; }
+.lobby-foot .btn.big { flex: 1 0 100%; }
+@media (min-width: 761px) {
+  .lobby-body { display: grid; grid-template-columns: 1fr 1fr; align-items: start; gap: 26px; padding: 14px 24px 22px; }
+  .lobby-body > * { padding: 22px; }
+  .lobby-foot { padding: 4px 24px 24px; }
+  .lobby-foot .btn.big { flex: 2 0 0; order: 1; }
+  .lobby-foot .hint { align-self: center; padding: 5px 16px; border-radius: var(--radius-pill); background: var(--panel-strong); }
+}
+@media (max-width: 760px) { .lobby-foot { margin-bottom: 0; margin-top: auto; padding: 12px 16px 16px; background: var(--panel-strong); border-top: 2.5px solid var(--line); } }
 /* ---------- Game screen ---------- */
 
 .game-screen { padding: 10px 10px calc(10px + var(--safe-bottom)); gap: 10px; }
@@ -49,7 +64,7 @@
   display: inline-flex; align-items: center; gap: 6px;
   margin-top: 10px; padding: 3px 12px;
   border-radius: var(--radius-pill); font-size: 0.72rem;
-  background: var(--panel-light); color: var(--ink-dim);
+  background: var(--panel-strong); color: var(--ink-dim);
 }
 .conn-pill .conn-dot { width: 7px; height: 7px; border-radius: 50%; background: #888; }
 .conn-pill.on .conn-dot { background: var(--success-1); box-shadow: 0 0 6px var(--success-1); }
@@ -63,19 +78,19 @@
 /* ---------- lobby ---------- */
 
 .room-code-btn {
-  display: flex; align-items: center; justify-content: center; gap: 6px; flex-wrap: wrap;
-  background: none; border: none; cursor: pointer; width: 100%; margin: 6px 0 4px;
+  display: flex; align-items: center; justify-content: center; gap: 9px; flex-wrap: wrap; color: inherit; font: inherit;
+  background: none; border: none; cursor: pointer; width: 100%; margin: 14px 0 0;
 }
 .code-tile {
-  width: 36px; height: 44px;
+  width: 46px; height: 56px;
   display: flex; align-items: center; justify-content: center;
-  background: linear-gradient(180deg, #fbfaf4, #e7e0cb);
-  color: #241f10; font-weight: 900; font-size: 1.4rem;
-  border-radius: 6px;
-  box-shadow: 0 3px 0 rgba(0,0,0,0.35), 0 6px 12px rgba(0,0,0,0.35);
+  background: var(--paper);
+  color: #241f10; font-weight: 900; font-size: 1.8rem;
+  border-radius: 9px;
+  box-shadow: 0 0 0 2.5px var(--line), 0 4px 0 2.5px var(--line);
 }
-.code-copy { width: 100%; font-size: 0.68rem; color: var(--ink-faint); }
-.rules-box { display: flex; flex-direction: column; gap: 8px; background: var(--panel-light); border-radius: var(--radius-md); padding: 10px 12px; }
+.code-copy { width: 100%; margin-top: 5px; font-size: 0.78rem; color: var(--ink-dim); }
+.rules-box { display: flex; flex-direction: column; gap: 10px; background: var(--well); border-radius: var(--radius-md); padding: 12px 14px; }
 .rule-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 0.86rem; }
 .seg.tiny { width: auto; margin-top: 0; }
 .seg.tiny button { padding: 4px 10px; font-size: 0.74rem; }
@@ -89,7 +104,7 @@
 .col-frame {
   width: min(1120px, 100%); height: min(780px, 100%); min-height: 0; overflow: hidden;
   display: grid; grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) 292px;
-  border-radius: var(--radius-lg); border: 1px solid var(--panel-border); background: #16203a; box-shadow: var(--shadow-drop);
+  border-radius: var(--radius-lg); background: var(--panel); box-shadow: var(--sheet);
 }
 .col-head { grid-column: 1 / -1; display: flex; align-items: center; gap: 14px; padding: 12px 14px 12px 20px; border-bottom: 1px solid var(--panel-border); }
 .col-head h2 { flex: 1; font-size: 1.2rem; white-space: nowrap; }
@@ -110,7 +125,7 @@
 .col-card svg, .col-slot svg { display: block; width: 100%; height: 100%; }
 .col-card:hover { transform: translateY(-4px); }
 .col-card:focus-visible, .col-slot:focus-visible { outline: 3px solid var(--gold-1); outline-offset: 2px; }
-.col-side { display: flex; flex-direction: column; min-height: 0; padding: 18px; background: #101830; border-left: 1px solid var(--panel-border); }
+.col-side { display: flex; flex-direction: column; min-height: 0; padding: 18px; background: var(--well); border-left: 1px solid var(--panel-border); }
 .col-open { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; gap: 14px; }
 .col-big { width: min(210px, 100%); aspect-ratio: 5 / 7; flex-shrink: 0; }
 .col-about { width: 100%; display: flex; flex-direction: column; gap: 3px; font-size: 0.86rem; color: var(--ink-dim); }
@@ -143,4 +158,3 @@
   .col-back { display: inline-block; }
 }
 
-.lobby-screen { position: relative; overflow: hidden; }

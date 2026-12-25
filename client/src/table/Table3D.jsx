@@ -249,9 +249,10 @@ export default function Table3D({
   const deckLayers = Math.min(9, Math.max(1, Math.ceil(view.deckCount / 12)));
 
   const slotColors = (() => {
-    if (targeting && (targeting.kind === 'propColor' || targeting.kind === 'moveColor')) return targeting.colors;
     if (dragCard && dragCard.kind === 'property' && (dragCard.wild || dragCard.colors === 'any')) {
-      return dragCard.colors === 'any' ? Object.keys(COLORS) : dragCard.colors;
+      // only the colours you have nowhere to put yet: the others go on their set
+      const open = new Set(view.players.find((p) => p.id === view.you).sets.filter((s) => s.cards.length < COLORS[s.color].size).map((s) => s.color));
+      return (dragCard.colors === 'any' ? Object.keys(COLORS) : dragCard.colors).filter((c) => !open.has(c));
     }
     return [];
   })();

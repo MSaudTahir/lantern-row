@@ -38,6 +38,8 @@ export function payableCards(player) {
 
 const NOBODY = 'Nothing on the table to use this on yet';
 const blocked = (cardId, prompt) => ({ kind: 'blocked', cardId, prompt });
+// Banked for good: anything that could have done more than be money asks once first.
+export const beginBank = (cardId) => ({ kind: 'bankConfirm', cardId, prompt: `Bank ${cardById(cardId).name}? From then on it is only money` });
 const opponents = (view) => view.players.filter((p) => p.id !== view.you);
 
 // Everything on the table a targeting state could be pointed at.
@@ -101,7 +103,7 @@ export function beginPlay(cardId, view, send) {
       if (!choices({ kind: 'forcedMine' }, view).length) return blocked(cardId, 'You have no loose property to trade');
       return orBlocked({ kind: 'forcedTheirs', cardId, prompt: "Tap the opponent's property you want" }, view);
     case 'dealBreaker': return orBlocked({ kind: 'stealSet', cardId, prompt: 'Tap a complete set to steal' }, view, 'Nobody else has a complete set yet');
-    default: send({ type: 'bank', cardId }); return null; // Not Tonight / Rush Hour: bank only
+    default: return beginBank(cardId); // Not Tonight / Rush Hour: all they can do on your turn is be banked
   }
 }
 

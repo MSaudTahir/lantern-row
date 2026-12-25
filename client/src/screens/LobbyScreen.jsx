@@ -28,19 +28,19 @@ export default function LobbyScreen() {
 
   return (
     <div className="screen lobby-screen">
-      <div className="home-body scroll-y">
-        <motion.div className="glass home-card" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }}>
-          <h1 className="gold-text" style={{ textAlign: 'center', marginBottom: 8, fontSize: 'clamp(1.2rem, 6vw, 1.8rem)' }}>Third Set: {PACKS.find((p) => p.id === lobby.pack)?.name}</h1>
+      <div className="lobby-body scroll-y">
+        <motion.section className="glass" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }}>
+          <h1 className="gold-text">Third Set: {PACKS.find((p) => p.id === lobby.pack)?.name}</h1>
           <button className="room-code-btn" onClick={copyCode} title="Copy code">
             {lobby.roomId.split('').map((ch, i) => <span key={i} className="code-tile">{ch}</span>)}
             <span className="code-copy">tap to copy</span>
           </button>
-          <p className="hint" style={{ textAlign: 'center' }}>
+          <p className="lobby-open">
             <Icon name={lobby.isPublic ? 'globe' : 'lock'} size={14} />{' '}
             {lobby.isPublic ? 'Public — listed for anyone on this server' : 'Private — only this code gets people in'}
           </p>
 
-          <div className="section-label" style={{ margin: '14px 0 8px' }}>Players ({lobby.players.length}/{MAX_PLAYERS})</div>
+          <div className="section-label">Players ({lobby.players.length}/{MAX_PLAYERS})</div>
           <div className="room-rows">
             <AnimatePresence>
               {lobby.players.map((p) => (
@@ -59,10 +59,12 @@ export default function LobbyScreen() {
             </AnimatePresence>
           </div>
 
-          <div className="section-label" style={{ margin: '16px 0 6px' }}>Cards for this table</div>
+        </motion.section>
+        <motion.section className="glass" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0, transition: { delay: 0.06 } }}>
+          <div className="section-label">Cards for this table</div>
           <PackPicker value={lobby.pack} onPick={isHost ? (pack) => { choosePack(pack); send({ type: 'setPack', pack }); } : undefined} />
 
-          <div className="section-label" style={{ margin: '16px 0 6px' }}>House rules</div>
+          <div className="section-label">House rules</div>
           <div className="rules-box">
             <div className="rule-row">
               <span>Full sets to win</span>
@@ -91,19 +93,21 @@ export default function LobbyScreen() {
             </p>
           </div>
 
-          <p className="hint" style={{ textAlign: 'center', marginTop: 14 }}>
+        </motion.section>
+      </div>
+      <div className="lobby-foot">
+          <p className="hint">
             {isHost
               ? (lobby.players.length < 2 ? 'Need at least 2 players to start.' : 'Everyone in? Deal them in.')
               : 'Waiting for the host to start the game…'}
           </p>
 
-          <div className="lobby-actions">
+          <div>
             {isHost && (
               <button className="btn block big" disabled={lobby.players.length < 2} onClick={() => send({ type: 'start' })}>
                 Start Game
               </button>
             )}
-            <div className="lobby-actions-row">
               {/* Leaving hands the room to the next player, so it only makes sense with company:
                   on your own it would be the same as closing, which is the clearer word for it. */}
               {(!isHost || others.length > 0) && (
@@ -122,10 +126,7 @@ export default function LobbyScreen() {
                   Close Game
                 </button>
               )}
-            </div>
           </div>
-
-        </motion.div>
       </div>
     </div>
   );

@@ -35,6 +35,7 @@ async function drag(page, id, to, end = 'touchEnd') {
   for (let i = 1; i <= 8; i++) path.push([path[1][0] + ((to[0] - path[1][0]) * i) / 8, path[1][1] + ((to[1] - path[1][1]) * i) / 8]);
   for (const p of path) await page.touch('touchMove', ...p);
   await page.waitForTimeout(60);
+  if (!end) return true; // still holding it
   await page.touch(end);
   await page.waitForTimeout(180);
   return true;
@@ -49,7 +50,7 @@ async function dressed() {
   await me.click('button:not([disabled]):has-text("Start Game")');
   await me.waitForSelector('.scene3d');
   await me.waitForTimeout(3000);
-  await me.evaluate(() => { window.__sent = []; WebSocket.prototype.send = function send(t) { if (t !== 'ping') window.__sent.push(JSON.parse(t)); }; });
+  await me.evaluate(() => { window.__sent = []; WebSocket.prototype.send = function send(t) { if (t !== 'ping' && !t.includes('"reconnect"')) window.__sent.push(JSON.parse(t)); }; });
 
   // hand: a test on the card. sets: [colour, how many, house?] for me and for Ben.
   const dress = (want, { mine = [['brown', 1], ['red', 1]], ben = [['green', 1], ['orange', 3]], bank = 2, pending = null } = {}) => me.evaluate(([w, m, b, nBank, pend]) => {
@@ -127,10 +128,40 @@ async function dressed() {
 
   d = await dress({ action: 'passGo' });
   await drag(me, d.id, await centre(me.locator('.seat-zone.mine .bank-zone')));
-  await expect('an action card dropped on the bank is banked', { type: 'bank', cardId: d.id });
+  check('banking an action card asks first', await kind() === 'bankConfirm' && !(await sent()), JSON.stringify([await kind(), await sent()]));
+  await me.click('.action-bar >> text=/^Bank/');
+  await expect('and then banks it', { type: 'bank', cardId: d.id });
+
+  d = await dress({ kind: 'money' });
+  await drag(me, d.id, await centre(me.locator('.seat-zone.mine .bank-zone')));
+  await expect('money goes straight in', { type: 'bank', cardId: d.id });
+
+  // A two-colour card turns to the colour it is held over, and asks properly when let go elsewhere.
+  const two = { mine: [['pink', 1], ['orange', 1]], ben: [['green', 1]] };
+  d = await dress({ kind: 'property', colors: ['pink', 'orange'] }, two);
+  await drag(me, d.id, await mySet('orange'), null);
+  const held = await me.evaluate(() => [document.querySelector('.drag-clone svg')?.style.transform, document.querySelector('.drag-tag.on')?.textContent]);
+  check('a two-colour card turns over its second colour and says so', held[0] === 'rotate(180deg)' && /2\/3/.test(held[1] || ''), JSON.stringify(held));
+  await me.touch('touchEnd');
+  await me.waitForTimeout(150);
+  await expect('and joins that set', { type: 'property', color: 'orange' });
+  d = await dress({ kind: 'property', colors: ['pink', 'orange'] }, two);
+  await drag(me, d.id, await centre(me.locator('.center-piles')));
+  check('let go elsewhere, it offers its two colours', await me.locator('.pick-tile').count() === 2);
+  await me.touchscreen.tap(...await centre(me.locator('.pick-tile[data-color=orange]')));
+  await me.waitForTimeout(500);
+  await expect('one tap settles it', { type: 'property', color: 'orange' });
+  d = await dress({ kind: 'property', colors: 'any' });
+  await drag(me, d.id, await centre(me.locator('.center-piles')));
+  const tiles = await me.locator('.pick-tile').evaluateAll((els) => els.map((e) => e.getBoundingClientRect()).filter((r) => r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.width > 44 && r.height > 44).length);
+  check('all ten colours are on screen and big enough to tap', tiles === 10, tiles);
+  const mine = await mySet('red'), panel = await me.locator('.pick-panel').boundingBox();
+  check('your own sets stay in view under it', mine[1] > panel.y + panel.height, JSON.stringify([mine, panel]));
 
   d = await dress({ action: 'dealBreaker' }, { ben: [['green', 1]] });
   await me.touchscreen.tap(...await centre(me.locator(`.hand-slot [data-card-id="${d.id}"]`)));
+  await me.waitForTimeout(250);
+  await me.click('.action-bar >> text=/^Bank/');
   await me.waitForTimeout(250);
   await me.click('.action-bar >> text=/^Bank/');
   await expect('and can be banked with a tap', { type: 'bank', cardId: d.id });
@@ -227,7 +258,7 @@ async function real() {
       if (s.t === 'discard') { if (!(await tap('.action-bar button.fixed:not([disabled])'))) await tap('.hand-slot:not(.selected) .card'); continue; }
       if (s.t === 'propColor') { await tap('.chip-btn'); continue; }
       if (s.t === 'rentConfirm') { await tap('.action-bar >> text=Charge rent'); continue; }
-      if (s.t === 'blocked') { await tap('.action-bar >> text=/^Bank/'); continue; }
+      if (s.t === 'blocked' || s.t === 'bankConfirm') { await tap('.action-bar >> text=/^Bank/'); continue; }
       if (s.t) { if (!(await tap('.felt-stack.targetable .c3, .c3.targetable, .fs-plate.targetable'))) await tap('.action-bar >> text=Cancel'); continue; }
       if (s.pending && await tap('.action-bar >> text=/^(Allow it|Back down)/')) continue;
       if (!s.my || s.pending) { await me.waitForTimeout(150); continue; }

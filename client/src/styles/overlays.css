@@ -3,7 +3,7 @@
 
 .card-viewer {
   position: fixed; inset: 0; z-index: 700;
-  background: rgba(0,0,0,0.78);
+  background: color-mix(in srgb, var(--felt-4) 93%, transparent);
   display: flex; flex-direction: column; align-items: center; justify-content: center;
   gap: 14px; padding: 20px;
 }
@@ -30,27 +30,26 @@
 .stage-dim { position: fixed; border-radius: var(--radius-lg); background: radial-gradient(circle at 50% 46%, rgba(6,9,20,0.35), rgba(6,9,20,0.72)); }
 .stage-caption { position: fixed; text-align: center; padding: 0 12px; }
 .stage-caption div {
-  display: inline-block; padding: 7px 14px; border-radius: var(--radius-sm);
-  background: rgba(8,12,24,0.92); color: var(--ink); font-weight: 700; font-size: 0.95rem;
+  display: inline-block; padding: 8px 18px; border-radius: var(--radius-pill); border: 2.5px solid var(--line);
+  background: var(--paper); color: #14192b; font-weight: 800; font-size: 0.98rem; box-shadow: 0 4px 0 var(--line);
 }
 /* ================= log ================= */
 
 .log-drawer {
   position: absolute;
   /* Stops above the action bar so the end-turn button stays reachable with the log open. */
-  top: calc(8px + var(--safe-top)); right: 8px; bottom: calc(68px + var(--safe-bottom));
+  top: calc(8px + var(--safe-top)); right: 8px; bottom: calc(88px + var(--safe-bottom));
   width: min(360px, 88vw);
   z-index: 260;
-  background: linear-gradient(180deg, rgba(28,40,74,0.97), rgba(13,20,38,0.97));
-  border: 1px solid var(--panel-border);
+  background: var(--panel);
   border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-drop);
-  display: flex; flex-direction: column; padding: 12px;
+  box-shadow: var(--sheet);
+  display: flex; flex-direction: column; padding: 14px;
 }
 .log-head { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
 .log-head h3 { flex: 1; font-size: 1rem; color: var(--gold-2); }
 .log-body { overflow-y: auto; min-height: 0; flex: 1; display: flex; flex-direction: column; gap: 10px; padding-right: 4px; }
-.log-turn { border-left: 3px solid var(--turn-color, #888); padding-left: 10px; }
+.log-turn { padding: 9px 12px; border-radius: var(--radius-sm); background: var(--well); border-left: 5px solid var(--turn-color, #888); }
 .log-turn-head { display: flex; align-items: baseline; gap: 8px; margin-bottom: 4px; }
 .log-turn-head .tn { font-size: 0.7rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink-faint); font-weight: 800; }
 .log-turn-head .who { font-weight: 800; color: var(--turn-color, var(--ink)); }
@@ -72,4 +71,11 @@
 .moment.gain { background: #c4f2cf; }
 .moment.gain, .moment.loss { font-size: 1.15rem; }
 .moment-bit { position: fixed; left: -5px; top: -4px; width: 11px; height: 8px; border-radius: 2px; }
-@media (max-width: 640px) { .log-drawer { left: 8px; width: auto; top: auto; bottom: calc(62px + var(--safe-bottom)); height: 58%; } }
+@media (max-width: 640px) { .log-drawer { left: 8px; width: auto; top: auto; bottom: calc(76px + var(--safe-bottom)); height: 58%; } }
+
+/* ---- small effects thrown off by cards: see table/effects.js ---- */
+.fx { opacity: 0; position: fixed; left: 0; top: 0; pointer-events: none; }
+.fx-ring { border: 4px solid; }
+.fx-dot { width: 13px; height: 13px; margin: -6px 0 0 -6px; border-radius: 50%; border: 2.5px solid #fff3d6; }
+.fx-coin { width: 17px; height: 17px; margin: -8px 0 0 -8px; border-radius: 50%; background: radial-gradient(circle, #ffe9b8 0 32%, #ffc35c 34%); border: 2.5px solid #8a4a1c; }
+.fx-paper { width: 10px; height: 14px; border-radius: 2px; }

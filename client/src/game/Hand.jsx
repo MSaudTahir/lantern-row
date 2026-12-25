@@ -1,7 +1,8 @@
 import { memo, useEffect, useRef, useState } from 'react';
-import { cardById } from '../packs/active.js';
+import { cardById, COLORS } from '../packs/active.js';
 import CardFace from '../cards/CardFace.jsx';
-import { rememberDrop } from '../table/flight.js';
+import { rememberDrop, turnFor } from '../table/flight.js';
+import { play as sound } from '../ui/sound.js';
 import Icon from '../ui/Icon.jsx';
 
 // Your hand. On a wide screen every card is laid out flat, side by side, so you can always see the
@@ -15,7 +16,7 @@ const HandFace = memo(function HandFace({ id }) { return <CardFace card={cardByI
 
 function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
 
-export default function Hand({ ids, playable, armedId, selected = [], onTap, onReorder, findDrop, onDropOnTable, onView, onDragStart, onDragEnd }) {
+export default function Hand({ ids, playable, armedId, selected = [], awayId, onTap, onReorder, findDrop, describe, onDropOnTable, onView, onDragStart, onDragEnd }) {
   const [rot, setRot] = useState(null);   // null = never spun, so the wheel sits centred
   const [cw, setCw] = useState(120);
   const [width, setWidth] = useState(0);
@@ -89,16 +90,39 @@ export default function Hand({ ids, playable, armedId, selected = [], onTap, onR
   function startCardDrag(d, e) {
     const stencil = document.querySelector(`#flight-stencils [data-card-id="${d.id}"]`);
     if (!stencil) return;
-    const node = stencil.cloneNode(true);
-    node.classList.add('drag-clone');
+    const node = document.createElement('div');
+    node.className = 'drag-clone';
+    node.appendChild(stencil.cloneNode(true)); // the card clips what it holds, so its tag sits beside it
     node.style.cssText = `position:fixed;left:0;top:0;width:${cw}px;height:${cw * 1.42}px;pointer-events:none;z-index:900;`;
+    const tag = document.createElement('div');
+    tag.className = 'drag-tag';
+    tag.appendChild(document.createElement('b'));
+    node.appendChild(tag);
     document.body.appendChild(node);
     d.node = node;
+    d.turn = 0;
+    sound('lift');
     d.slot = wrapRef.current?.querySelector(`.hand-slot[data-idx="${d.index}"]`);
     if (d.slot) d.slot.style.opacity = '0.2';
     document.body.classList.add('dragging-card');
     onDragStart?.(d.id);
     moveCardDrag(d, e);
+  }
+
+  // The card says what letting go here would do, and a two-colour card turns to the colour it would be.
+  function aim(d, el, inHand) {
+    const key = inHand ? 'hand' : el || 'table';
+    if (d.aimed === key) return;
+    const first = d.aimed === undefined;
+    d.aimed = key;
+    const said = inHand ? null : describe?.(d.id, el);
+    const tag = d.node.querySelector('.drag-tag');
+    tag.classList.toggle('on', !!said);
+    if (said) tag.firstChild.textContent = said.text;
+    tag.style.setProperty('--c', said?.color ? COLORS[said.color].hex : '');
+    const turn = said?.color ? turnFor(d.id, said.color) : inHand ? 0 : d.turn;
+    if (turn !== d.turn) { d.turn = turn; d.node.querySelector('svg').style.transform = `rotate(${turn}deg)`; sound('turn'); }
+    else if (el && !first) sound('tick');
   }
 
   function moveCardDrag(d, e) {
@@ -109,6 +133,7 @@ export default function Hand({ ids, playable, armedId, selected = [], onTap, onR
     if (inHand) {
       setHot(null);
       d.over = null;
+      aim(d, null, true);
       const centre = handRect.left + handRect.width / 2;
       const base = rowMode ? (n - 1) / 2 : rotC;
       d.insert = clamp(Math.round(base + (e.clientX - centre) / (spacing || cw)), 0, n - 1);
@@ -116,6 +141,7 @@ export default function Hand({ ids, playable, armedId, selected = [], onTap, onR
       d.insert = null;
       d.over = findDrop?.(d.id, e.clientX, e.clientY) || null;
       setHot(d.over);
+      aim(d, d.over, false);
     }
   }
 
@@ -133,9 +159,10 @@ export default function Hand({ ids, playable, armedId, selected = [], onTap, onR
         next.splice(d.insert, 0, d.id);
         onReorder?.(next);
         if (!rowMode) setRot(d.insert);
+        sound('land');
       }
     } else {
-      rememberDrop(d.id, e.clientX, e.clientY + cw * 0.09, cw);
+      rememberDrop(d.id, e.clientX, e.clientY + cw * 0.09, cw, d.turn);
       onDropOnTable?.(d.id, d.over, e.clientX, e.clientY);
     }
   }
@@ -233,7 +260,7 @@ export default function Hand({ ids, playable, armedId, selected = [], onTap, onR
             style={{
               transform: `translate(-50%, 0) translate3d(${rowMode ? x : xr}px, ${lift}px, 0) rotate(${angle}deg) scale(${scale})`,
               zIndex: isArmed ? 200 : Math.round(100 - ad * 10) + (rowMode ? i : 0),
-              opacity: !rowMode && ad > maxAd ? 0 : 1,
+              opacity: awayId === id ? 0.12 : !rowMode && ad > maxAd ? 0 : 1,
             }}
             onPointerDown={(e) => onPointerDown(e, id, i)}
             onPointerMove={onPointerMove}

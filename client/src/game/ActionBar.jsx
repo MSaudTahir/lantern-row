@@ -42,7 +42,7 @@ function Status({ label, wide, note, tone = '', me, rules }) {
 }
 
 export default function ActionBar({
-  view, targeting, onCancel, onChip, onConfirm, onToggleDouble,
+  view, targeting, onCancel, onConfirm, onToggleDouble,
   resp, haveJSN, onJSN, onAccept, payTotal, payValid,
   myTurn, canEndTurn, autoEnd, onEndTurn, playsLeft, endArmed, armed, onBank, onCancelArm, tools, icons,
 }) {
@@ -50,22 +50,7 @@ export default function ActionBar({
   let body = null;
   let hint = null;   // the "what do I do now" line, shown as a tooltip above the hand
 
-  if (targeting && targeting.kind === 'propColor') {
-    const mine = new Set(view.players.find((p) => p.id === view.you).sets.map((s) => s.color));
-    hint = targeting.prompt;
-    body = (
-      <>
-        <div className="ab-chips">
-          {[...targeting.colors].sort((a, b) => mine.has(b) - mine.has(a)).map((c) => (
-            <button key={c} data-color={c} className={`chip-btn${mine.has(c) ? ' owned' : ''}`} style={{ background: COLORS[c].hex }} onClick={() => onChip(c)}>
-              <span>{COLORS[c].name}</span>
-            </button>
-          ))}
-        </div>
-        <button className="btn ghost small fixed" onClick={onCancel}>Cancel</button>
-      </>
-    );
-  } else if (targeting && targeting.kind === 'rentConfirm') {
+  if (targeting && targeting.kind === 'rentConfirm') {
     const amount = rentAmount(view, targeting.color, targeting.doubleIds.length);
     hint = <>Charge <b>{money(amount)}</b> for {COLORS[targeting.color].name}</>;
     body = (
@@ -104,6 +89,14 @@ export default function ActionBar({
     body = (
       <>
         <button className="btn small fixed" onClick={() => onBank(targeting.cardId)}>Bank {money(cardById(targeting.cardId).value)}</button>
+        <button className="btn ghost small fixed" onClick={onCancel}>Keep it</button>
+      </>
+    );
+  } else if (targeting && targeting.kind === 'bankConfirm') {
+    hint = targeting.prompt;
+    body = (
+      <>
+        <button className="btn small fixed" onClick={onConfirm}>Bank {money(cardById(targeting.cardId).value)}</button>
         <button className="btn ghost small fixed" onClick={onCancel}>Keep it</button>
       </>
     );
@@ -179,7 +172,7 @@ export default function ActionBar({
   }
 
   // Answers that need the whole strip on a phone: the log and settings step aside until it is settled.
-  const crowded = targeting?.colors?.length > 2 || targeting?.doubles?.length > 0 || (haveJSN && !!(resp || targeting?.kind === 'pay'));
+  const crowded = targeting?.doubles?.length > 0 || (haveJSN && !!(resp || targeting?.kind === 'pay'));
 
   return (
     <>

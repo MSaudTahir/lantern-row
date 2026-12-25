@@ -1,42 +1,38 @@
 // One small stroke-icon set, drawn inline so the app keeps working offline and adds no dependency.
-// Drawn for this game on a 24x24 grid with 2px round strokes. A small solid shape in each picture
-// echoes the lit windows on the cards.
+// Drawn for this game on a 24x24 grid: a thick inked line with a tint inside it, like the cut-paper
+// drawings on the cards, and one small solid shape.
+const T = { fill: 'currentColor', fillOpacity: 0.3 };
 const PATHS = {
   menu: <><path d="M4 7h16" /><path d="M4 12h16" /><path d="M4 17h16" /></>,
-  settings: <><path d="M4 7h7M17 7h3M4 17h3M13 17h7" /><circle cx="14" cy="7" r="2.8" /><circle cx="10" cy="17" r="2.8" /></>,
-  eye: <><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z" /><circle cx="12" cy="12" r="2.6" /></>,
-  dice: (
-    <>
-      <rect x="3.5" y="3.5" width="17" height="17" rx="3.5" />
-      <circle cx="8.5" cy="8.5" r="1.3" fill="currentColor" stroke="none" />
-      <circle cx="15.5" cy="15.5" r="1.3" fill="currentColor" stroke="none" />
-      <circle cx="12" cy="12" r="1.3" fill="currentColor" stroke="none" />
-    </>
-  ),
-  globe: <><circle cx="12" cy="12" r="9" /><path d="M3 12h18" /><path d="M12 3a15 15 0 0 1 0 18 15 15 0 0 1 0-18z" /></>,
-  share: <><path d="M12 14.5V3.5M8 7l4-3.8L16 7" /><path d="M8 10.5H5.5v10h13v-10H16" /></>,
-  lock: <><rect x="4.5" y="10.5" width="15" height="10" rx="2.4" /><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3" /></>,
-  cards: <><path d="M8 6.5 15.5 4.4a1.6 1.6 0 0 1 2 1.1l3 10.8" /><rect x="3.5" y="7.5" width="11.5" height="13" rx="2" /><path d="M9.2 10.8 12 14l-2.8 3.2L6.5 14z" fill="currentColor" stroke="none" /></>,
-  house: <><path d="M4 20v-8h16v8zM2.5 12h19" /><path d="M8 12V9.5M16 12V9.5" /><circle cx="8" cy="6.8" r="2.8" /><circle cx="16" cy="6.8" r="2.8" /><path d="M10.2 15h3.6v5h-3.6z" fill="currentColor" stroke="none" /></>,
-  hotel: <><path d="M7 21V9l5-6 5 6v12z" /><circle cx="12" cy="11.5" r="2.4" /><path d="M10.5 17h3v4h-3z" fill="currentColor" stroke="none" /><path d="M3.5 21h17" /></>,
+  settings: <><path d="M3.5 7h7M17.5 7h3M3.5 17h3M13.5 17h7" /><circle cx="14" cy="7" r="3.2" {...T} /><circle cx="10" cy="17" r="3.2" {...T} /></>,
+  eye: <><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z" {...T} /><circle cx="12" cy="12" r="2.6" fill="currentColor" /></>,
+  dice: <><rect x="3.5" y="3.5" width="17" height="17" rx="4" {...T} /><circle cx="8.3" cy="8.3" r="1.6" fill="currentColor" stroke="none" /><circle cx="15.7" cy="15.7" r="1.6" fill="currentColor" stroke="none" /><circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none" /></>,
+  globe: <><circle cx="12" cy="12" r="9" {...T} /><path d="M3 12h18" /><path d="M12 3a15 15 0 0 1 0 18 15 15 0 0 1 0-18z" /></>,
+  share: <><path d="M12 14.5V3.5M8 7l4-3.8L16 7" /><path d="M8 10.5H5.5v10h13v-10H16" {...T} /></>,
+  lock: <><rect x="4.5" y="10.5" width="15" height="10.5" rx="3" {...T} /><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3" /><path d="M12 14.6v2.4" /></>,
+  cards: <><path d="M8 6.5 15.5 4.4a1.6 1.6 0 0 1 2 1.1l3 10.8" /><rect x="3.5" y="7.5" width="11.5" height="13" rx="2.4" {...T} /><path d="M9.2 10.8 12 14l-2.8 3.2L6.5 14z" fill="currentColor" stroke="none" /></>,
+  house: <><path d="M4.5 11v9.5h15V11" {...T} /><path d="M2.5 12.5 12 4l9.5 8.5" /><path d="M10.2 15h3.6v5.5h-3.6z" fill="currentColor" stroke="none" /></>,
+  hotel: <><path d="M5 21V6l7-3 7 3v15z" {...T} /><path d="M9 9.5h.01M15 9.5h.01M9 13.5h.01M15 13.5h.01" strokeWidth="3" /><path d="M10.3 17h3.4v4h-3.4z" fill="currentColor" stroke="none" /><path d="M2.5 21h19" /></>,
   check: <><path d="M4.5 12.5 9.5 17.5 19.5 7" /></>,
-  trophy: <><path d="M4 20.5h16M6 20.5V13l6-4.5 6 4.5v7.5" /><path d="M10.3 15.5h3.4v5h-3.4z" fill="currentColor" stroke="none" /><path d="M12 1.8v3.4M5.5 4.2l2 2.4M18.5 4.2l-2 2.4" /></>,
+  trophy: <><path d="M7 3.5h10v6.5a5 5 0 0 1-10 0z" {...T} /><path d="M7 5.5H3.5q0 5 4 5.5M17 5.5h3.5q0 5-4 5.5M12 15v3" /><path d="M8 18h8v3H8z" fill="currentColor" /></>,
   plus: <><path d="M12 5v14" /><path d="M5 12h14" /></>,
   minus: <><path d="M5 12h14" /></>,
   reset: <><path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1" /><path d="M3.5 4.5V10h5.5" /></>,
   left: <><path d="M14.5 5.5 8 12l6.5 6.5" /></>,
   right: <><path d="M9.5 5.5 16 12l-6.5 6.5" /></>,
   close: <><path d="M6 6l12 12" /><path d="M18 6 6 18" /></>,
-  coins: <><path d="M12 2v2.5M8.5 4.5h7M8.5 19.5h7M12 19.5V22" /><path d="M8 7.5h8q3.6 4.5 0 9H8q-3.6-4.5 0-9z" /><path d="M12 14.8q-2.2-2 0-5 2.2 3 0 5z" fill="currentColor" stroke="none" /></>,
-  bolt: <><path d="M12 12V3.5q5 .5 5 5zM12 12h8.5q-.5 5-5 5zM12 12v8.5q-5-.5-5-5zM12 12H3.5q.5-5 5-5z" /></>,
-  ban: <><circle cx="12" cy="12" r="8.5" /><path d="M6 6l12 12" /></>,
+  coins: <><ellipse cx="9.5" cy="8" rx="6" ry="3.4" {...T} /><path d="M3.5 8v5q0 3.4 6 3.4M15.5 8v2" /><ellipse cx="15" cy="14" rx="5.5" ry="3.2" {...T} /><path d="M9.5 14v4q0 3.2 5.5 3.2t5.5-3.2v-4" /></>,
+  bolt: <><path d="M13.5 2.5 4.5 13.5h6l-1 8 9-11.5h-6z" {...T} /></>,
+  ban: <><circle cx="12" cy="12" r="8.8" {...T} /><path d="M6 6l12 12" /></>,
   handshake: <><path d="M4 8.5h14M14.5 5 18 8.5 14.5 12M20 15.5H6M9.5 12 6 15.5 9.5 19" /></>,
-  trash: <><path d="M4.5 7h15" /><path d="M9.5 7V5.5a1 1 0 0 1 1-1h3a1 1 0 0 1 1 1V7" /><path d="M6.5 7l1 12a1 1 0 0 0 1 1h7a1 1 0 0 0 1-1l1-12" /></>,
+  trash: <><path d="M4 7h16" /><path d="M9.5 7V5a1 1 0 0 1 1-1h3a1 1 0 0 1 1 1v2" /><path d="M6 7l1 12.5a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1L18 7" {...T} /></>,
   arrowRight: <><path d="M4 12h15" /><path d="M13.5 6.5 20 12l-6.5 5.5" /></>,
+  sound: <><path d="M4 9.5v5h3.5l5 4.5V5l-5 4.5z" fill="currentColor" /><path d="M16 9q2.4 3 0 6M18.8 6.5q4.4 5.5 0 11" /></>,
+  mute: <><path d="M4 9.5v5h3.5l5 4.5V5l-5 4.5z" fill="currentColor" /><path d="m16.5 9.5 5 5M21.5 9.5l-5 5" /></>,
   dot: <><circle cx="12" cy="12" r="3" fill="currentColor" stroke="none" /></>,
 };
 
-export default function Icon({ name, size = 18, className = '', strokeWidth = 2, style }) {
+export default function Icon({ name, size = 18, className = '', strokeWidth = 2.3, style }) {
   const d = PATHS[name];
   if (!d) return null;
   return (

@@ -6,7 +6,7 @@ name for the game. The Cloudflare worker still carries the old name, `lantern-ro
 Read `docs/DESIGN.md` before doing anything non-trivial. §1-§9 are the original design (deck table,
 state shape, message protocol, Not Tonight parity loop, rule edge cases) and are still accurate.
 §10-§16 are addenda: §10 covers the multi-room home/lobby protocol, §11 covers the React
-client rewrite and card/board design system, §12 the 3D table view, card flights and turn log, §13 on-table targeting, drag & drop, card art and house rules, §14 two-tap play, the adaptive hand and seat styles, §15 the pay flow, card inspection, wild colour drops and the rendering/Safari fixes, §16 the reworked house rules and host end-game, §23 phone rows and installing, §24 Cloudflare and the deck popup, §25 the sixteen decks, boards, boxes, 3D viewer and moments, §26 home, players' pictures, dropping and Safari touch. Later addenda supersede earlier sections where they
+client rewrite and card/board design system, §12 the 3D table view, card flights and turn log, §13 on-table targeting, drag & drop, card art and house rules, §14 two-tap play, the adaptive hand and seat styles, §15 the pay flow, card inspection, wild colour drops and the rendering/Safari fixes, §16 the reworked house rules and host end-game, §23 phone rows and installing, §24 Cloudflare and the deck popup, §25 the sixteen decks, boards, boxes, 3D viewer and moments, §26 home, players' pictures, dropping and Safari touch, §27 turning cards, the colour picker, move effects, sounds and the cut-paper look. Later addenda supersede earlier sections where they
 disagree.
 
 ## Stack
@@ -35,6 +35,8 @@ disagree.
   `screens/`, `store/`, `styles/`. Browser and protocol checks are in `scripts/checks/`.
 - The district and action ids in `shared/cards.js` (`railroad`, `slyDeal`, ...) are internal. Players
   only ever see the deck's own names. Card art and wording must stay original.
+- Sounds are in `client/src/ui/sound.js`, move effects in `client/src/table/effects.js`. New interface parts use
+  `--panel`, `--sheet`, `--line` and `--paper` from `tokens.css`: solid, outlined, no glass or gradients.
 - `client/src/store/profile.js` is the home screen's memory (games, people, favourite cards). It
   stays in the browser and must never be sent to the server. Only a player's name and picture id are.
 - `examples/` is local reference material: never commit it.

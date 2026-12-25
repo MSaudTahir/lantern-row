@@ -1,4 +1,4 @@
-/* Cut-paper buttons: one flat face on a darker edge, pressed down on click. */
+/* Cut-paper buttons: one flat face with an inked outline, standing on a darker edge; pressed down on click. */
 
 .btn {
   --btn-face-1: var(--gold-1);
@@ -19,7 +19,7 @@
   padding: 0.72em 1.4em;
   border-radius: var(--radius-md);
   background: var(--btn-face-2);
-  box-shadow: 0 4px 0 var(--btn-lip), 0 8px 14px rgba(0, 0, 0, 0.3);
+  box-shadow: inset 0 2px 0 rgba(255,255,255,0.4), 0 4px 0 var(--btn-lip), 0 0 0 2.5px var(--line), 0 4px 0 2.5px var(--line);
   transform: translateY(0);
   transition: transform 0.12s var(--ease-out), box-shadow 0.12s var(--ease-out), filter 0.12s;
   touch-action: manipulation;
@@ -31,27 +31,21 @@
 
 .btn:active:not(:disabled) {
   transform: translateY(3px);
-  box-shadow:
-    0 1px 4px rgba(0, 0, 0, 0.35) inset,
-    0 1px 0 var(--btn-lip),
-    0 2px 6px rgba(0, 0, 0, 0.3);
+  box-shadow: inset 0 2px 0 rgba(255,255,255,0.2), 0 1px 0 var(--btn-lip), 0 0 0 2.5px var(--line), 0 1px 0 2.5px var(--line);
   filter: brightness(0.97);
 }
 
 .btn:disabled {
   cursor: not-allowed;
-  opacity: 0.45;
-  filter: grayscale(0.3);
-  box-shadow:
-    0 3px 0 var(--btn-lip),
-    0 4px 10px rgba(0, 0, 0, 0.25);
+  --btn-face-2: color-mix(in srgb, var(--face) 70%, #000);
+  --btn-lip: var(--line);
+  --btn-text: rgba(255,255,255,0.5);
+  box-shadow: 0 0 0 2.5px var(--line);
 }
 
 .btn.secondary {
-  --btn-face-1: #46557c;
-  --btn-face-2: #333f5e;
-  --btn-face-3: #232d4a;
-  --btn-lip: #0d1426;
+  --btn-face-2: var(--face);
+  --btn-lip: color-mix(in srgb, var(--face) 55%, #000);
   --btn-text: var(--ink);
 }
 
@@ -64,37 +58,32 @@
 }
 
 .btn.ghost {
-  background: var(--panel-light);
-  box-shadow: 0 1px 0 rgba(255,255,255,0.08) inset, 0 2px 0 rgba(0,0,0,0.3);
-  color: var(--ink);
+  --btn-face-2: var(--face);
+  --btn-lip: color-mix(in srgb, var(--face) 55%, #000);
+  --btn-text: var(--ink);
 }
-.btn.ghost:active:not(:disabled) {
-  box-shadow: 0 2px 6px rgba(0,0,0,0.4) inset;
-}
+.btn:is(.ghost, .secondary):not(:disabled) { box-shadow: inset 0 2px 0 rgba(255,255,255,0.16), 0 3px 0 var(--btn-lip), 0 0 0 2.5px var(--line), 0 3px 0 2.5px var(--line); }
+.btn:is(.ghost, .secondary):active:not(:disabled) { transform: translateY(2px); box-shadow: 0 1px 0 var(--btn-lip), 0 0 0 2.5px var(--line), 0 1px 0 2.5px var(--line); }
 
 .btn.small { padding: 0.4em 0.9em; font-size: 0.82rem; border-radius: var(--radius-sm); }
 .btn.pill { border-radius: var(--radius-pill); }
 .btn.block { width: 100%; display: block; text-align: center; }
 
-/* Skeuomorphic text input to match */
+/* A strip of paper to write on. */
 .field {
   font-family: inherit;
   font-size: 1rem;
   padding: 0.75em 0.9em;
   border-radius: var(--radius-md);
   border: none;
-  background: #f6ecd9;
-  box-shadow:
-    0 2px 5px rgba(0, 0, 0, 0.35) inset,
-    0 1px 0 rgba(255, 255, 255, 0.6);
+  background: var(--paper);
+  box-shadow: inset 0 3px 0 rgba(0,0,0,0.16), 0 0 0 2.5px var(--line);
   color: #222;
   width: 100%;
 }
 .field:focus {
   outline: none;
-  box-shadow:
-    0 2px 5px rgba(0, 0, 0, 0.35) inset,
-    0 0 0 3px rgba(242, 211, 60, 0.55);
+  box-shadow: inset 0 3px 0 rgba(0,0,0,0.16), 0 0 0 2.5px var(--line), 0 0 0 6px var(--gold-2);
 }
 .field.code {
   text-transform: uppercase;

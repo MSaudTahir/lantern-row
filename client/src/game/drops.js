@@ -1,6 +1,6 @@
-import { cardById, COLORS } from '../packs/active.js';
+import { ACTION_NAMES, cardById, COLORS, money } from '../packs/active.js';
 import { canBeColor } from '@shared/cards.js';
-import { isValidTarget, ownedColors } from './targeting.js';
+import { isValidTarget, ownedColors, rentAmount } from './targeting.js';
 
 // Where a card from your hand may be let go. Anything that takes a drop carries `data-drop`, and
 // `dropInfo` turns it back into the same description that tapping it would give.
@@ -32,6 +32,31 @@ export function takesDrop(cardId, d, view) {
   }
   if (card.action === 'house' || card.action === 'hotel') return isValidTarget({ kind: 'buildSet', build: card.action }, d, view);
   return KIND[card.action] ? isValidTarget({ kind: KIND[card.action] }, d, view) : false;
+}
+
+// What letting go here would do, in a few words to show beside the card, and the colour it would be.
+export function dropWords(cardId, d, view) {
+  const card = cardById(cardId);
+  const name = (pid) => view.players.find((p) => p.id === pid)?.name;
+  if (!d) {
+    if (card.kind === 'money') return { text: `Bank ${money(card.value)}` };
+    if (card.colors === 'any' || (card.colors?.length > 1)) return { text: 'Let go to pick a colour' };
+    return { text: 'Let go to play' };
+  }
+  if (d.type === 'bank') return { text: `Bank ${money(card.value)}` };
+  if (d.color && card.kind === 'property') {
+    const { size, name: set } = COLORS[d.color];
+    const have = d.type === 'set' ? view.players.find((p) => p.id === d.pid).sets[d.index].cards.length % size : 0;
+    return { text: `${set} ${have + 1}/${size}`, color: d.color };
+  }
+  if (card.kind === 'rent') return d.type === 'player' ? { text: `${name(d.pid)} pays` } : { text: `${COLORS[d.color].name}: charge ${money(rentAmount(view, d.color))}`, color: d.color };
+  switch (card.action) {
+    case 'house': case 'hotel': return { text: `Build ${ACTION_NAMES[card.action]}`, color: d.color };
+    case 'debtCollector': return { text: `${name(d.pid)} pays ${money(5)}` };
+    case 'dealBreaker': return { text: `Take the ${COLORS[d.color].name} set`, color: d.color };
+    case 'forcedDeal': return { text: `Swap for ${cardById(d.cardId).name}` };
+    default: return { text: `Take ${cardById(d.cardId).name}` };
+  }
 }
 
 // Measured by rectangle rather than elementFromPoint: inside a 3D-transformed subtree Safari

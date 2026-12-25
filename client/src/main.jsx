@@ -14,9 +14,11 @@ import './styles/table.css';
 import './styles/hand.css';
 import './styles/dock.css';
 import './styles/overlays.css';
+import { listenForPresses } from './ui/sound.js';
 
 // A phone keeps :hover on whatever was touched last, so hover effects ask for this first.
 document.documentElement.classList.toggle('touch', matchMedia('(hover: none)').matches);
+listenForPresses();
 watchInstall();
 watchUpdates();
 
