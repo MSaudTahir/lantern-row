@@ -2,6 +2,7 @@
 // or sits on top of something else. Uses the deck popup, so it covers every card, in every pack.
 import { chromePath } from '../lib/chrome.mjs';
 import { chromium } from 'playwright-core';
+import { PACKS } from '../../shared/cards.js';
 const URL = process.env.MD_URL || 'http://localhost:3400';
 const browser = await chromium.launch({ executablePath: chromePath(), headless: true });
 const page = await (await browser.newContext({ viewport: { width: 1280, height: 1000 } })).newPage();
@@ -11,8 +12,12 @@ await page.click('.home-deck');
 await page.waitForTimeout(600);
 
 const report = [];
-for (const tab of await page.locator('.col-packs button').allInnerTexts()) {
-  await page.locator('.col-packs button', { hasText: tab }).click();
+// Name decks on the command line to check only those.
+const wanted = process.argv.slice(2);
+let missing = 0;
+for (const { id: tab } of PACKS.filter((p) => !wanted.length || wanted.includes(p.id))) {
+  const got = await page.evaluate(async (id) => { await window.__mdStore.getState().choosePack(id); return window.__mdStore.getState().packId; }, tab);
+  if (got !== tab) { missing++; console.log(`[${tab}] DID NOT LOAD`); continue; }
   await page.waitForTimeout(350);
   const found = await page.evaluate(() => {
     const W = 200, H = 280, PAD = 3;
@@ -94,7 +99,7 @@ for (const tab of await page.locator('.col-packs button').allInnerTexts()) {
   });
   report.push([tab, found.out, found.stats]);
 }
-let total = 0;
+let total = missing;
 for (const [tab, found, stats] of report) {
   console.log(`\n[${tab}] ${found.length ? `${found.length} issue(s)` : 'clean'} — ${stats.cards} cards, ${stats.texts} text boxes, ${stats.shapes} shapes checked`);
   const seen = new Set();
@@ -108,3 +113,4 @@ for (const [tab, found, stats] of report) {
 }
 console.log(`\n${total === 0 ? 'NO CARD ART ISSUES' : `${total} distinct card art issue(s)`}`);
 await browser.close();
+process.exitCode = total ? 1 : 0;

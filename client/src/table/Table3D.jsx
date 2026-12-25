@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { arc as d3Arc } from 'd3-shape';
 import { cardById, COLORS, money } from '../packs/active.js';
 import { ringLayout } from './tableLayout.js';
-import { packArt } from '../packs/index.js';
+import Board from './Board.jsx';
 import { themeVars } from './tableThemes.js';
 import { useLongPress } from '../ui/useLongPress.js';
 import { tint } from './tint.js';
@@ -75,28 +75,17 @@ function placePlates(pids, cards, sizes, w, h) {
   return out;
 }
 
-// The phone felt: a rounded rectangle filling the screen, lamps along its edge. Drawn in a -1..1
+// The phone felt: a rounded rectangle filling the screen. Drawn in a -1..1
 // box that is stretched to w by h, so every length is divided by half of the matching side.
 function UprightFelt({ w, h }) {
   const X = (px) => px / (w / 2);
   const Y = (px) => px / (h / 2);
   const rect = (inset, radius) => ({ x: -1 + X(inset), y: -1 + Y(inset), width: 2 - X(inset * 2), height: 2 - Y(inset * 2), rx: X(radius), ry: Y(radius) });
-  const lamps = [];
-  const nx = Math.round(w / 52), ny = Math.round(h / 52);
-  for (let i = 0; i < nx; i++) for (const side of [-1, 1]) lamps.push([-1 + (2 * (i + 0.5)) / nx, side * (1 - Y(6))]);
-  for (let i = 0; i < ny; i++) for (const side of [-1, 1]) lamps.push([side * (1 - X(6)), -1 + (2 * (i + 0.5)) / ny]);
   return (
     <>
       <rect {...rect(0, 22)} fill="url(#rimGrad)" />
       <rect {...rect(12, 16)} fill="url(#feltGrad)" />
       <rect {...rect(12, 16)} fill="none" stroke="rgba(255,225,150,0.22)" strokeWidth={Y(1.5)} />
-      <rect {...rect(24, 12)} fill="none" stroke="#fff" strokeWidth={Y(1)} opacity="0.1" />
-      {lamps.map(([x, y], i) => (
-        <g key={i} transform={`translate(${x} ${y})`} fill={packArt().lamp}>
-          <ellipse rx={X(5)} ry={Y(5)} opacity="0.16" />
-          <ellipse rx={X(2)} ry={Y(2)} />
-        </g>
-      ))}
     </>
   );
 }
@@ -618,26 +607,10 @@ export default function Table3D({
               <path d={rimPath} fill="url(#rimGrad)" />
               <path d={rimPath} fill="url(#feltGrad)" transform={feltInset} />
               <path d={rimPath} fill="none" stroke="rgba(255,225,150,0.22)" strokeWidth="0.008" transform={feltInset} />
-              <g fill="none" stroke="#ffffff" transform={feltInset}>
-                {[0.93, 0.62, 0.34].map((r) => <circle key={r} r={r} strokeWidth="0.005" opacity="0.1" />)}
-                {Array.from({ length: 16 }, (_, i) => {
-                  const a = (i * Math.PI) / 8;
-                  return <line key={i} x1={Math.cos(a) * 0.62} y1={Math.sin(a) * 0.62} x2={Math.cos(a) * 0.93} y2={Math.sin(a) * 0.93} strokeWidth="0.005" opacity="0.07" />;
-                })}
-              </g>
-              {Array.from({ length: 28 }, (_, i) => {
-                const a = ((i + 0.5) * Math.PI) / 14;
-                const [rx, ry] = [15 / S.PW, 15 / S.PH];
-                return (
-                  <g key={i} transform={`translate(${Math.cos(a) * 0.97} ${Math.sin(a) * 0.96})`}>
-                    <ellipse rx={rx * 1.9} ry={ry * 1.9} fill={packArt().lamp} opacity="0.16" />
-                    <ellipse rx={rx * 0.75} ry={ry * 0.75} fill={packArt().lamp} />
-                  </g>
-                );
-              })}
             </>
           )}
         </svg>
+        <Board w={S.PW} h={S.PH} upright={!!upright} px={upright ? S.PW / w : 1} centre={centre} />
 
         {ordered.map((p, i) => {
           const seat = i === 0 ? mySeat : seats[i];

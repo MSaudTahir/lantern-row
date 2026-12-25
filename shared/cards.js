@@ -2,9 +2,26 @@
 
 import lanternRow from './packs/lantern-row.js';
 import mainboard from './packs/mainboard.js';
+import cars from './packs/cars.js';
+import corporate from './packs/corporate.js';
+import music from './packs/music.js';
+import movie from './packs/movie.js';
+import gaming from './packs/gaming.js';
+import sports from './packs/sports.js';
+import family from './packs/family.js';
+import space from './packs/space.js';
+import food from './packs/food.js';
+import haunted from './packs/haunted.js';
+import ocean from './packs/ocean.js';
+import myths from './packs/myths.js';
+import trains from './packs/trains.js';
+import dinos from './packs/dinos.js';
 
 // The first pack is the default.
-export const PACKS = [lanternRow, mainboard];
+export const PACKS = [
+  lanternRow, mainboard, cars, corporate, music, movie, gaming, sports, family,
+  space, food, haunted, ocean, myths, trains, dinos,
+];
 export const DEFAULT_PACK = PACKS[0].id;
 
 // Ten districts. The keys are internal ids the rules and tests use; players only see the names,

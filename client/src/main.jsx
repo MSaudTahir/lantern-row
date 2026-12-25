@@ -1,18 +1,27 @@
 import React from 'react';
 import ReactDOM from 'react-dom/client';
 import App from './App.jsx';
+import { loadPack } from './packs/index.js';
+import { useAppStore } from './store/useAppStore.js';
 import { watchInstall } from './net/install.js';
 import { watchUpdates } from './net/updates.js';
 import './styles/global.css';
 import './styles/cards.css';
 import './styles/screens.css';
+import './styles/solid.css';
 import './styles/table3d.css';
 
 watchInstall();
 watchUpdates();
 
-ReactDOM.createRoot(document.getElementById('root')).render(
-  <React.StrictMode>
-    <App />
-  </React.StrictMode>
-);
+// Your own deck first, so the home screen doesn't open in another one and then change. Not a
+// top-level await: a deck's file imports from this one, so each would wait for the other forever.
+const mine = useAppStore.getState().myPack();
+loadPack(mine).then(() => {
+  useAppStore.getState().setPack(mine);
+  ReactDOM.createRoot(document.getElementById('root')).render(
+    <React.StrictMode>
+      <App />
+    </React.StrictMode>
+  );
+});

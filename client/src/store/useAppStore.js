@@ -1,5 +1,6 @@
 import { DEFAULT_PACK } from '@shared/cards.js';
 import { activatePack, cardById } from '../packs/active.js';
+import { loadPack, packReady } from '../packs/index.js';
 import { create } from 'zustand';
 import { readProfile, writeProfile } from './profile.js';
 
@@ -24,10 +25,17 @@ export const useAppStore = create((set, get) => ({
   connectedMap: {},
   hostId: null,
 
-  packId: activatePack(readPref('md-pack', DEFAULT_PACK)), // the names themselves are in packs/active.js
-  setPack: (id) => set({ packId: activatePack(id) }),
+  packId: activatePack(DEFAULT_PACK), // the names themselves are in packs/active.js
+  // A deck's drawings load the first time it is used. If they can't, the default deck stands in:
+  // every deck has the same cards underneath, so the game is still right.
+  setPack: (id) => set({ packId: activatePack(packReady(id) ? id : DEFAULT_PACK) }),
   // Your own pick is remembered; a pack another host chose is not.
-  choosePack: (id) => { writePref('md-pack', id); get().setPack(id); },
+  choosePack: async (id) => {
+    writePref('md-pack', id);
+    if (!(await loadPack(id))) get().pushToast('That deck could not be loaded. Check your connection.');
+    if (readPref('md-pack', DEFAULT_PACK) === id && get().screen !== 'game') get().setPack(id);
+  },
+  myPack: () => readPref('md-pack', DEFAULT_PACK),
 
   profile: readProfile(),
   updateProfile: (fn) => set((s) => { const profile = fn(s.profile); writeProfile(profile); return { profile }; }),
@@ -65,7 +73,7 @@ export const useAppStore = create((set, get) => ({
   setTargeting: (t) => set({ targeting: t }),
   setViewCardId: (id) => set({ viewCardId: id }),
 
-  showHome: (roomList) => set({ screen: 'home', packId: activatePack(readPref('md-pack', DEFAULT_PACK)), roomList: roomList ?? get().roomList, lobby: null, view: null, myRoomId: null, winInfo: null, targeting: null }),
+  showHome: (roomList) => set({ screen: 'home', packId: activatePack(packReady(get().myPack()) ? get().myPack() : DEFAULT_PACK), roomList: roomList ?? get().roomList, lobby: null, view: null, myRoomId: null, winInfo: null, targeting: null }),
   setRoomList: (roomList) => set({ roomList }),
 
   showLobby: (payload) => set({ screen: 'lobby', lobby: payload, myRoomId: payload.roomId, hostId: payload.hostId, targeting: null }),

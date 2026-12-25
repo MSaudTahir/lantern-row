@@ -1,4 +1,5 @@
 import { ACTION_NAMES } from '../packs/active.js';
+import { loadPack, packReady } from '../packs/index.js';
 import { addGame } from '../store/profile.js';
 import { useAppStore } from '../store/useAppStore.js';
 import { reducedMotion, snapshot } from '../table/flight.js';
@@ -47,10 +48,21 @@ function handleGameEvents(view) {
   }
 }
 
+let loading = null; // a deck being fetched, with the messages waiting behind it
+
 function onMessage(raw) {
   lastHeard = Date.now();
   if (raw.data === 'pong') return;
   const msg = JSON.parse(raw.data);
+  const pack = msg.pack || msg.view?.pack;
+  if (!loading && (!pack || packReady(pack))) { handle(msg); return; }
+  // The table's deck isn't here yet: fetch it, and keep everything that arrives meanwhile in order.
+  const mine = (loading || Promise.resolve()).then(() => pack && loadPack(pack)).then(() => handle(msg));
+  loading = mine;
+  mine.finally(() => { if (loading === mine) loading = null; });
+}
+
+function handle(msg) {
   const store = useAppStore.getState();
 
   switch (msg.type) {

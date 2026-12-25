@@ -1,11 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
-import { buildDeck, PACKS } from '@shared/cards.js';
+import { buildDeck } from '@shared/cards.js';
 import { ACTION_NAMES, cardById, COLORS, money } from '../packs/active.js';
 import { FAVES_SHOWN, placeFave } from '../store/profile.js';
 import { useAppStore } from '../store/useAppStore.js';
 import Icon from '../ui/Icon.jsx';
+import PackPicker from '../packs/PackPicker.jsx';
 import CardFace from './CardFace.jsx';
+import SolidCard from './solid/SolidCard.jsx';
+import Turntable from './solid/Turntable.jsx';
 
 // Every card in the deck, one of each, and the three on your home screen. Tapping a card opens it
 // large, and from there it can take the place of one of your three. Card ids and what they are
@@ -45,6 +48,7 @@ export default function Collection({ faves, startSlot = null, onFaves, onClose }
   const [openId, setOpenId] = useState(startSlot === null ? null : faves[startSlot]);
   const shelf = useRef(null);
   const close = useRef(null);
+  const big = useRef(null);
   const card = openId && cardById(openId);
   const mine = faves.includes(openId);
   const full = faves.length >= FAVES_SHOWN;
@@ -88,9 +92,7 @@ export default function Collection({ faves, startSlot = null, onFaves, onClose }
       <motion.div className="col-frame" initial={{ y: 24 }} animate={{ y: 0 }} exit={{ y: 16 }} transition={{ duration: 0.22, ease: [0.2, 0.8, 0.3, 1] }}>
         <header className="col-head">
           <h2>The deck</h2>
-          <div className="seg col-packs">
-            {PACKS.map((p) => <button key={p.id} className={p.id === packId ? 'on' : ''} aria-pressed={p.id === packId} onClick={() => choosePack(p.id)}>{p.name}</button>)}
-          </div>
+          <PackPicker compact value={packId} onPick={choosePack} />
           <button ref={close} className="btn ghost icon" onClick={onClose} aria-label="Close"><Icon name="close" size={18} /></button>
         </header>
 
@@ -109,7 +111,7 @@ export default function Collection({ faves, startSlot = null, onFaves, onClose }
         <aside className={`col-side${card ? ' open' : ''}`}>
           {card ? (
             <motion.div key={openId} className="col-open" initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.2 }}>
-              <div className="col-big card"><CardFace card={card} /></div>
+              <Turntable ref={big} className="col-big" label={nameOf(card)} from={[-35, 0]}><SolidCard card={card} /></Turntable>
               <div className="col-about">
                 <strong>{nameOf(card)}</strong>
                 <span>{kindOf(card)}</span>
@@ -117,7 +119,10 @@ export default function Collection({ faves, startSlot = null, onFaves, onClose }
                 <button className={`btn block${mine ? ' secondary' : ''}`} onClick={place}>
                   {mine ? 'Take off my home screen' : full ? `Swap with ${nameOf(cardById(faves[slot]))}` : 'Put on my home screen'}
                 </button>
-                <button className="btn ghost small col-back" onClick={() => setOpenId(null)}>Back to the deck</button>
+                <div className="col-tools">
+                  <button className="btn ghost small" onClick={() => big.current.flip()}><Icon name="reset" size={14} /> Turn over</button>
+                  <button className="btn ghost small col-back" onClick={() => setOpenId(null)}>All cards</button>
+                </div>
               </div>
             </motion.div>
           ) : <p className="col-hint">Tap any card to see it up close.</p>}

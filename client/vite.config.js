@@ -35,6 +35,9 @@ export default defineConfig({
       // We just want it installable and to load its own shell instantly.
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png,ico}'],
+        // The drawings of each deck are kept the first time it is used, not all sixteen at install.
+        globIgnores: ['assets/deck-*'],
+        runtimeCaching: [{ urlPattern: /\/assets\/deck-/, handler: 'CacheFirst', options: { cacheName: 'decks', expiration: { maxEntries: 40 } } }],
         cleanupOutdatedCaches: true,
         navigateFallbackDenylist: [/^\/ws/],
       },
@@ -52,7 +55,10 @@ export default defineConfig({
     },
   },
   build: {
-    outDir: 'dist',
+    outDir: process.env.CLIENT_DIST || 'dist',
     emptyOutDir: true,
+    rollupOptions: {
+      output: { chunkFileNames: ({ name, moduleIds }) => (moduleIds.some((id) => id.includes('/src/packs/')) ? `assets/deck-${name}-[hash].js` : 'assets/[name]-[hash].js') },
+    },
   },
 });

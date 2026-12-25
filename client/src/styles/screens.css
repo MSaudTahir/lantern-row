@@ -252,8 +252,6 @@
 }
 .col-head { grid-column: 1 / -1; display: flex; align-items: center; gap: 14px; padding: 12px 14px 12px 20px; border-bottom: 1px solid var(--panel-border); }
 .col-head h2 { flex: 1; font-size: 1.2rem; white-space: nowrap; }
-.seg.col-packs { flex: 0 1 auto; width: auto; margin: 0; }
-.col-packs button { padding-inline: 16px; white-space: nowrap; }
 .col-main { display: flex; flex-direction: column; min-height: 0; }
 .col-jump { display: flex; gap: 4px; padding: 8px 14px; }
 .col-jump button {
@@ -268,12 +266,12 @@
 .col-cards { display: flex; flex-wrap: wrap; gap: 9px; }
 .col-card, .col-slot { display: block; padding: 0; border: 0; cursor: pointer; overflow: hidden; border-radius: 6px; background: rgba(255,255,255,0.05); aspect-ratio: 5 / 7; }
 .col-card { width: 116px; box-shadow: 0 3px 8px rgba(0,0,0,0.4); transition: transform 0.15s var(--ease-out); }
-.col-card svg, .col-slot svg, .col-big svg { display: block; width: 100%; height: 100%; }
+.col-card svg, .col-slot svg { display: block; width: 100%; height: 100%; }
 .col-card:hover { transform: translateY(-4px); }
 .col-card:focus-visible, .col-slot:focus-visible { outline: 3px solid var(--gold-1); outline-offset: 2px; }
 .col-side { display: flex; flex-direction: column; min-height: 0; padding: 18px; background: #101830; border-left: 1px solid var(--panel-border); }
 .col-open { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; gap: 14px; }
-.col-big.card { width: min(210px, 100%); height: auto; aspect-ratio: 5 / 7; flex-shrink: 1; min-height: 0; }
+.col-big { width: min(210px, 100%); aspect-ratio: 5 / 7; flex-shrink: 0; }
 .col-about { width: 100%; display: flex; flex-direction: column; gap: 3px; font-size: 0.86rem; color: var(--ink-dim); }
 .col-about strong { font-size: 1.1rem; color: var(--ink); }
 .col-about .btn.block { margin-top: 10px; }
@@ -288,7 +286,6 @@
   .col-frame { width: 100%; height: 100%; border: 0; border-radius: 0; display: flex; flex-direction: column; padding-top: var(--safe-top); }
   .col-head { padding: 8px 10px 8px 16px; gap: 8px; }
   .col-head h2 { font-size: 1.05rem; }
-  .col-packs button { padding: 6px 10px; font-size: 0.8rem; }
   .col-main { flex: 1; }
   .col-shelves { padding: 4px 16px 20px; }
   .col-shelf { gap: 18px 20px; }
@@ -301,25 +298,10 @@
   .col-mine > div { grid-template-columns: repeat(3, 42px); }
   .col-side.open { box-shadow: 0 -18px 40px rgba(0,0,0,0.5); gap: 14px; }
   .col-open { flex: none; flex-direction: row; align-items: center; }
-  .col-big.card { width: 38vw; max-width: 170px; flex: none; }
-  .col-back { display: inline-block; margin-top: 6px; }
+  .col-big { width: 38vw; max-width: 170px; flex: none; }
+  .col-back { display: inline-block; }
 }
 
-/* ---------- card pack picker ---------- */
-.pack-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 8px; }
-.pack-option {
-  display: flex; align-items: center; gap: 10px; min-width: 0;
-  padding: 8px 10px; text-align: left; font: inherit; color: var(--ink);
-  background: var(--panel-light); border: 2px solid transparent; border-radius: var(--radius-md);
-  cursor: pointer;
-}
-.pack-option:disabled { cursor: default; }
-.pack-option.on { border-color: var(--gold-2); }
-.pack-option:focus-visible { outline: 3px solid var(--gold-1); outline-offset: 2px; }
-.pack-back { flex: none; width: 34px; height: 48px; border-radius: 4px; background: var(--card-back); box-shadow: 0 2px 5px rgba(0,0,0,0.4); }
-.pack-text { display: flex; flex-direction: column; min-width: 0; }
-.pack-text strong { font-size: 0.9rem; }
-.pack-text small { font-size: 0.72rem; color: var(--ink-dim); }
 .lobby-screen { position: relative; overflow: hidden; }
 
 /* ---------- home: you on one side, playing on the other ---------- */

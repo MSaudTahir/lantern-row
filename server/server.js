@@ -27,7 +27,7 @@ const MIME = {
 // The client uses a hash-based router (HashRouter), so every real URL the browser ever requests
 // is either "/" or an actual built asset — no server-side SPA-fallback routing is needed.
 
-const CLIENT_DIST = path.join(ROOT, 'client', 'dist');
+const CLIENT_DIST = process.env.CLIENT_DIST || path.join(ROOT, 'client', 'dist');
 
 function safeJoin(base, reqPath) {
   const resolved = path.normalize(path.join(base, reqPath));

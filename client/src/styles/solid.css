@@ -1,0 +1,99 @@
+/* Things you can hold and turn: cards, and the boxes decks come in. */
+
+.turntable { position: relative; perspective: 1100px; touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; outline: none; }
+.turntable:active { cursor: grabbing; }
+.turntable:focus-visible { outline: 3px solid var(--gold-1); outline-offset: 10px; border-radius: 8px; }
+.turntable-body, .solid-card, .deck-box, .box-cards {
+  position: absolute; inset: 0; transform-style: preserve-3d; -webkit-transform-style: preserve-3d;
+}
+.turntable-body { transform: rotateX(var(--pitch)) rotateY(var(--yaw)); }
+
+/* ---------- a card ---------- */
+.solid-card > * { position: absolute; inset: 0; border-radius: 3.6% / 2.6%; }
+.solid-card > i { background: #d9cfb8; }
+.solid-front, .solid-back { overflow: hidden; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+.solid-front { transform: translateZ(2px); }
+.solid-back { transform: rotateY(180deg) translateZ(2px); background: var(--card-back); }
+.solid-front svg { display: block; width: 100%; height: 100%; pointer-events: none; }
+.solid-sheen {
+  position: absolute; inset: 0; pointer-events: none; opacity: 0.5;
+  background: linear-gradient(105deg, transparent 38%, rgba(255,255,255,0.55) 50%, transparent 62%) calc(var(--sheen) * 2 - 50%) 0 / 300% 100% no-repeat;
+}
+
+/* ---------- a deck box: --bw wide, 1.4 times as tall, 0.32 as deep ---------- */
+.box-thumb, .held-box { --bw: 60px; --bh: calc(var(--bw) * 1.4); --bd: calc(var(--bw) * 0.32); width: var(--bw); height: var(--bh); }
+.box-thumb { position: relative; display: block; flex: none; perspective: 700px; pointer-events: none; }
+.deck-box.still { transform: rotateX(-14deg) rotateY(-26deg); }
+.box-side { position: absolute; left: 0; top: 0; overflow: hidden; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+.box-side svg { display: block; width: 100%; height: 100%; pointer-events: none; }
+.box-front, .box-back { width: var(--bw); height: var(--bh); }
+.box-front { transform: translateZ(calc(var(--bd) / 2)); }
+.box-back { transform: rotateY(180deg) translateZ(calc(var(--bd) / 2)); }
+.box-left, .box-right { width: var(--bd); height: var(--bh); left: calc((var(--bw) - var(--bd)) / 2); }
+.box-right { transform: rotateY(90deg) translateZ(calc(var(--bw) / 2)); }
+.box-left { transform: rotateY(-90deg) translateZ(calc(var(--bw) / 2)); }
+.box-base { width: var(--bw); height: var(--bd); }
+.box-base { top: calc(var(--bh) - var(--bd) / 2); transform: rotateX(-90deg); }
+/* The lid hinges along the back edge: flat over the cards when closed, standing up when open. */
+.box-lid { position: absolute; left: 0; top: 0; width: var(--bw); height: var(--bd); transform-style: preserve-3d; -webkit-transform-style: preserve-3d; transform-origin: 50% 0; transform: translateZ(calc(var(--bd) / -2)) rotateX(90deg); transition: transform 0.55s var(--ease-out); }
+.box-lid > * { position: absolute; inset: 0; width: 100%; height: 100%; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+.box-lid i { background: #d9cfb8; transform: rotateY(180deg); }
+.deck-box.open .box-lid { transform: translateZ(calc(var(--bd) / -2)) rotateX(205deg); }
+.box-cards { inset: 3% 5% 5%; transition: transform 0.6s 0.12s var(--ease-out); }
+.deck-box.open .box-cards { transform: translateY(-34%); }
+.box-cards i { position: absolute; inset: 0; border-radius: 4px; background: var(--card-back); box-shadow: inset 0 0 0 1px rgba(0,0,0,0.35); }
+.deck-box:not(.open) .box-cards { visibility: hidden; transition: transform 0.4s, visibility 0s 0.4s; }
+
+/* ---------- the deck in use, and the shelf ---------- */
+.pack-now {
+  display: flex; align-items: center; gap: 20px; width: 100%; min-width: 0; padding: 12px 14px 12px 20px;
+  font: inherit; color: var(--ink); text-align: left; cursor: pointer;
+  background: var(--panel-light); border: 0; border-radius: var(--radius-md);
+}
+.pack-now:hover { background: rgba(255,255,255,0.12); }
+.pack-now:focus-visible, .shelf-box:focus-visible { outline: 3px solid var(--gold-1); outline-offset: 2px; }
+.pack-now .box-thumb { --bw: 46px; }
+.pack-text { flex: 1; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.pack-text strong { font-size: 1rem; }
+.pack-text small { font-size: 0.8rem; color: var(--ink-dim); }
+.pack-change { font-size: 0.84rem; font-weight: 700; color: var(--gold-2); }
+.pack-now.compact { width: auto; padding: 5px 12px 5px 14px; gap: 14px; }
+.pack-now.compact .box-thumb { --bw: 24px; }
+.pack-now.compact strong { font-size: 0.9rem; white-space: nowrap; }
+
+.shelf { z-index: 70; }
+.shelf-frame { grid-template-columns: minmax(0, 1fr) 320px; }
+.shelf-frame.single { width: min(420px, 100%); height: auto; grid-template: auto auto / minmax(0, 1fr); }
+.shelf-boxes { display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 12px; padding: 18px 20px; align-content: start; }
+.shelf-box {
+  display: flex; flex-direction: column; align-items: center; gap: 16px; padding: 18px 6px 12px;
+  font: inherit; color: var(--ink); background: none; border: 0; border-radius: var(--radius-md); cursor: pointer;
+}
+.shelf-box .box-thumb { --bw: 84px; transition: transform 0.2s var(--ease-out); }
+.shelf-box:hover .box-thumb { transform: translateY(-5px); }
+.shelf-box.on { background: var(--panel-light); box-shadow: inset 0 0 0 2px var(--gold-2); }
+.shelf-box strong { font-size: 0.88rem; }
+.shelf-held { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 44px; padding: 70px 22px 22px; min-height: 0; overflow: hidden; background: #101830; border-left: 1px solid var(--panel-border); }
+.held-box { --bw: 176px; }
+.held-text { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; font-size: 0.9rem; color: var(--ink-dim); }
+.held-text strong { font-size: 1.3rem; color: var(--ink); }
+.held-tools { display: flex; gap: 8px; margin: 10px 0; }
+.col-tools { display: flex; gap: 8px; margin-top: 10px; }
+.held-tools .btn, .col-tools .btn:not(.col-back), .card-viewer-tools .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; white-space: nowrap; }
+
+@media (max-width: 760px) {
+  .col-side.open { padding-top: 24px; }
+  .col-tools .btn { padding-inline: 10px; }
+  .shelf-boxes { flex: 1; min-height: 0; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px 4px; padding: 12px 10px; }
+  .shelf-box { padding: 10px 2px 8px; gap: 9px; }
+  .shelf-box .box-thumb { --bw: 52px; }
+  .shelf-box strong { font-size: 0.7rem; }
+  /* The box you are holding sits at the bottom, by your thumb. */
+  .shelf-held { flex-direction: row; justify-content: flex-start; gap: 26px; padding: 34px 16px calc(16px + var(--safe-bottom)) 30px; border-left: 0; border-top: 1px solid var(--panel-border); }
+  .held-box { --bw: 104px; flex: none; }
+  .held-text { flex: 1; min-width: 0; align-items: flex-start; text-align: left; }
+  .held-tools { flex-wrap: wrap; gap: 6px; }
+  .held-tools .btn { padding-inline: 10px; }
+  .shelf-frame.single { flex: none; justify-content: flex-start; }
+}
+@media (prefers-reduced-motion: reduce) { .box-lid, .box-cards, .shelf-box .box-thumb { transition: none !important; } }

@@ -385,13 +385,8 @@ body.dragging-card { cursor: grabbing; }
   display: flex; flex-direction: column; align-items: center; justify-content: center;
   gap: 14px; padding: 20px;
 }
-.card-viewer-card {
-  width: min(66vw, 300px);
-  aspect-ratio: 5 / 7;
-  border-radius: var(--radius-sm);
-  overflow: hidden;
-  box-shadow: 0 30px 60px rgba(0,0,0,0.7);
-}
+.card-viewer-card { width: min(66vw, 300px, 42vh); aspect-ratio: 5 / 7; }
+.card-viewer-tools { display: flex; gap: 10px; }
 .card-viewer-meta { text-align: center; display: flex; flex-direction: column; gap: 3px; max-width: 330px; }
 .card-viewer-meta strong { font-size: 1.1rem; color: var(--gold-2); }
 .card-viewer-meta span { font-size: 0.85rem; color: var(--ink-dim); }
