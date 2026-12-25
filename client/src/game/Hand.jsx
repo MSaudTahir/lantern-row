@@ -16,7 +16,7 @@ const HandFace = memo(function HandFace({ id }) { return <CardFace card={cardByI
 
 function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
 
-export default function Hand({ ids, playable, armedId, selected = [], awayId, onTap, onReorder, findDrop, describe, onDropOnTable, onView, onDragStart, onDragEnd }) {
+export default function Hand({ ids, playable, armedId, selected = [], awayId, sendingIds, onTap, onReorder, findDrop, describe, onDropOnTable, onView, onDragStart, onDragEnd }) {
   const [rot, setRot] = useState(null);   // null = never spun, so the wheel sits centred
   const [cw, setCw] = useState(120);
   const [width, setWidth] = useState(0);
@@ -255,7 +255,7 @@ export default function Hand({ ids, playable, armedId, selected = [], awayId, on
         return (
           <div
             key={id}
-            className={`hand-slot${isSel ? ' selected' : ''}${isArmed ? ' armed' : ''}${!rowMode && ad < 0.5 ? ' front' : ''}`}
+            className={`hand-slot${isSel ? ' selected' : ''}${isArmed ? ' armed' : ''}${sendingIds?.includes(id) ? ' sending' : ''}${!rowMode && ad < 0.5 ? ' front' : ''}`}
             data-idx={i}
             style={{
               transform: `translate(-50%, 0) translate3d(${rowMode ? x : xr}px, ${lift}px, 0) rotate(${angle}deg) scale(${scale})`,

@@ -200,3 +200,20 @@ body:has(.win-overlay) #flight-layer { opacity: 0; transition: opacity 0.2s; }
 .btn .icon, .seg button .icon { vertical-align: -0.18em; }
 .tag-ic { vertical-align: -0.12em; margin-left: 3px; }
 .btn.icon { line-height: 0; }
+
+/* ---------- waiting ---------- */
+.spinner { display: inline-block; flex: none; vertical-align: -0.18em; border-radius: 50%; border: 0.17em solid currentColor; border-top-color: transparent; animation: spin 0.8s linear infinite; }
+.btn .spinner { margin-right: 0.35em; }
+.btn .spinner:only-child:last-child { margin-inline: 0.3em; }
+@keyframes spin { to { rotate: 360deg; } }
+/* Held back a little, so a quick wait never flashes it up. */
+.busy-pill {
+  position: fixed; z-index: 510; left: 0; right: 0; top: calc(var(--safe-top) + 14px); margin: 0 auto; width: fit-content; max-width: calc(100vw - 24px);
+  display: flex; align-items: center; gap: 10px; padding: 9px 18px 9px 14px; border-radius: var(--radius-pill);
+  background: var(--paper); color: #14192b; border: 2.5px solid var(--line); box-shadow: 0 4px 0 var(--line); font-size: 0.92rem; font-weight: 700;
+  animation: held-back 0.2s 0.35s backwards;
+}
+@keyframes held-back { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .spinner { animation: soft-pulse 1.4s ease-in-out infinite !important; } }
+@keyframes soft-pulse { 50% { opacity: 0.3; } }
+@media (min-width: 700px) { .busy-pill { top: calc(var(--safe-top) + 74px); } } /* clear of the home tabs */

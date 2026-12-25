@@ -1,7 +1,7 @@
 import { ACTION_NAMES } from '../packs/active.js';
-import { loadPack, packReady } from '../packs/index.js';
+import { loadPack, packReady, wait } from '../packs/index.js';
 import { addGame } from '../store/profile.js';
-import { useAppStore } from '../store/useAppStore.js';
+import { useAppStore, waitingOn } from '../store/useAppStore.js';
 import { reducedMotion, snapshot } from '../table/flight.js';
 import { getDevice, onProfile } from './device.js';
 
@@ -21,8 +21,32 @@ function wsUrl() {
   return `${proto}://${location.host}/ws`;
 }
 
+// Housekeeping: nobody is waiting for an answer to these.
+const QUIET = new Set(['reconnect', 'listRooms', 'saveProfile', 'forgetMe', 'clearGames', 'setPack', 'setRules', 'kick']);
+
+// Returns whether it went out. Anything a player asked for is remembered until it is answered, so
+// the screen can show it is on its way and a second press of the same thing does nothing.
 export function send(msg) {
-  if (ws && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(msg));
+  const open = !!ws && ws.readyState === WebSocket.OPEN;
+  const quiet = QUIET.has(msg.type);
+  const raw = JSON.stringify(msg);
+  const store = useAppStore.getState();
+  if (!open) {
+    if (!quiet && msg.type !== 'leaveRoom') store.pushToast('Not connected. Try again in a moment.');
+    return false;
+  }
+  if (!quiet) {
+    const before = waitingOn(store);
+    if (before?.raw === raw) return false;
+    const cards = [...(before?.cards || []), msg.cardId, ...(msg.cardIds || []), ...(msg.doubleIds || [])].filter(Boolean);
+    const sent = { raw, msg, cards, view: store.view, lobby: store.lobby };
+    store.setSent(sent);
+    // No answer for a while: make sure the line is alive, and in the end let them press again.
+    setTimeout(() => { if (waitingOn(useAppStore.getState()) === sent) checkLine(); }, 4000);
+    setTimeout(() => { if (useAppStore.getState().sent === sent) useAppStore.getState().setSent(null); }, 12000);
+  }
+  ws.send(raw);
+  return true;
 }
 
 // Leaves the room, from the waiting room or in the middle of a game.
@@ -30,7 +54,8 @@ let leaving = false;
 export function leaveRoom() {
   leaving = true;
   localStorage.removeItem('md-token');
-  send({ type: 'leaveRoom' });
+  // With the line down there is nobody to tell: the others can play on without you after a minute.
+  if (!send({ type: 'leaveRoom' }) && !useAppStore.getState().connected) useAppStore.getState().showHome([]);
 }
 
 function playerName(view, pid) {
@@ -61,21 +86,47 @@ function handleGameEvents(view, before) {
 }
 
 let loading = null; // a deck being fetched, with the messages waiting behind it
+const without = new Set(); // decks we stopped waiting for: the default deck stands in until they come
+const DECK_WAIT = 8000;
+
+async function tableDeck(id) {
+  if (packReady(id)) return;
+  const store = useAppStore.getState();
+  const coming = loadPack(id);
+  if (!without.has(id)) {
+    useAppStore.setState({ gettingDeck: id });
+    const here = await Promise.race([coming, wait(DECK_WAIT)]);
+    useAppStore.setState({ gettingDeck: null });
+    if (here) return;
+    without.add(id);
+    store.pushToast('This table’s deck did not download, so you see another one for now');
+  }
+  // It may still arrive, and can then simply take its place.
+  coming.then((here) => {
+    if (!here) return;
+    without.delete(id);
+    const { view, lobby, setPack } = useAppStore.getState();
+    if ((view || lobby)?.pack === id) setPack(id);
+  });
+}
 
 function onMessage(raw) {
   lastHeard = Date.now();
   if (raw.data === 'pong') return;
   const msg = JSON.parse(raw.data);
+  // Back in our seat only once the server has said where that is.
+  if (msg.type !== 'profile' && msg.type !== 'joined' && !useAppStore.getState().connected) useAppStore.getState().setConnected(true);
   const pack = msg.pack || msg.view?.pack;
   if (!loading && (!pack || packReady(pack))) { handle(msg); return; }
   // The table's deck isn't here yet: fetch it, and keep everything that arrives meanwhile in order.
-  const mine = (loading || Promise.resolve()).then(() => pack && loadPack(pack)).then(() => handle(msg));
+  const mine = (loading || Promise.resolve()).then(() => pack && tableDeck(pack)).then(() => handle(msg));
   loading = mine;
   mine.finally(() => { if (loading === mine) loading = null; });
 }
 
 function handle(msg) {
   const store = useAppStore.getState();
+  if (store.rejoining && msg.type !== 'profile' && msg.type !== 'joined') useAppStore.setState({ rejoining: false });
 
   switch (msg.type) {
     case 'joined': {
@@ -89,6 +140,7 @@ function handle(msg) {
     }
     case 'error':
     case 'notice': {
+      store.setSent(null);
       store.pushToast(msg.msg);
       break;
     }
@@ -96,6 +148,7 @@ function handle(msg) {
       // Only someone who is in no room is sent this. If we thought we were, the room is gone.
       if ((store.screen === 'lobby' || store.screen === 'game') && !leaving) store.pushToast('That game has ended, or went on without you');
       if (store.screen !== 'home') localStorage.removeItem('md-token');
+      if (leaving) store.setSent(null);
       leaving = false;
       store.setWinInfo(null);
       store.showHome(msg.rooms);
@@ -171,10 +224,10 @@ export async function connect() {
   ws = new WebSocket(wsUrl());
 
   ws.addEventListener('open', () => {
-    useAppStore.getState().setConnected(true);
     const token = localStorage.getItem('md-token');
-    if (token) send({ type: 'reconnect', token });
-    else send({ type: 'listRooms' });
+    if (token) { send({ type: 'reconnect', token }); return; }
+    useAppStore.getState().setConnected(true);
+    send({ type: 'listRooms' });
   });
 
   ws.addEventListener('message', onMessage);

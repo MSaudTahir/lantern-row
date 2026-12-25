@@ -104,6 +104,8 @@ one-page POSIX shell helpers: `scripts/run.sh` (run a file with the caller's run
   box on every card and fails loudly on overflow, overlap, or text hidden behind a shape.
 - The engine refuses every illegal move (74 throws in `server/game.js`); `test/illegal.test.js`
   pins the important ones. The client only ever offers legal choices as a convenience.
+- Anything that waits on the network shows it: `ui/Spinner.jsx`, `useWaiting` for the button that asked, `useDeckStatus` for
+  decks (§29, Waiting). Check with `scripts/checks/waiting-test.mjs`.
 - Ask before anything final with `ask()` from `client/src/ui/ask.js`, not `confirm()`.
 - Use `client/src/ui/Icon.jsx` for interface icons. No emoji in the UI.
 - Never position an overlay with a percentage transform: the plate bug came from `translate(-50%)`

@@ -1,7 +1,7 @@
 import { useState, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { cardById, ACTION_NAMES, money } from '../packs/active.js';
-import { useAppStore } from '../store/useAppStore.js';
+import { useAppStore, waitingOn } from '../store/useAppStore.js';
 import { leaveRoom, send } from '../net/connection.js';
 import { ask } from '../ui/ask.js';
 import { useAttention, useScreenOn } from '../ui/attention.js';
@@ -68,6 +68,9 @@ function Table() {
   const hostId = useAppStore((s) => s.hostId);
   const myPid = useAppStore((s) => s.myPid);
 
+  const connected = useAppStore((s) => s.connected);
+  const sent = useAppStore(waitingOn);
+
   const [armedId, setArmedId] = useState(null);
   const [draggingId, setDraggingId] = useState(null);
   const [autoEnd, setAutoEnd] = useState(null);
@@ -130,11 +133,12 @@ function Table() {
   const myTurn = view && view.turn === view.you;
   const playsLeft = view?.playsLeft ?? 0;
   const mustDiscard = !!(myTurn && !view.pending && me && me.hand.length > 7);
-  const canEndTurn = !!(myTurn && !view.pending && me && me.hand.length <= 7);
+  const canEndTurn = !!(connected && myTurn && !view.pending && me && me.hand.length <= 7);
 
-  // With no Not Tonight in hand there is nothing to decide — let it happen and say what happened.
+  // With no Not Tonight in hand there is nothing to decide — let it happen and say what happened. An
+  // answer lost with the line is given again once it is back.
   useEffect(() => {
-    if (!view || !resp || haveJSN) return;
+    if (!view || !resp || haveJSN || !connected) return;
     const p = resp.pending;
     const actor = view.players.find((x) => x.id === p.actor);
     const label = ACTION_NAMES[p.type] || p.type;
@@ -153,7 +157,7 @@ function Table() {
     }
     send({ type: 'respond', action: 'accept' });
     pushToast(`${actor?.name} played ${label} on you — no ${ACTION_NAMES.justSayNo} in hand`);
-  }, [resp?.sig, haveJSN]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [resp?.sig, haveJSN, connected]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Owing money opens the pay tray.
   useEffect(() => {
@@ -206,7 +210,9 @@ function Table() {
   const payAmount = targeting?.kind === 'pay' ? targeting.amount : 0;
   const payValid = targeting?.kind === 'pay' && (payTotal >= payAmount || paySelected.length === payable.length);
 
-  const canPlay = myTurn && !view.pending && playsLeft > 0;
+  // Why a card can't be played right now, or nothing if it can.
+  const whyNot = !connected ? 'Not connected. Try again in a moment.' : view.pending ? 'An action is waiting to resolve' : !myTurn ? 'Not your turn' : playsLeft <= 0 ? 'No plays left this turn' : null;
+  const canPlay = !whyNot;
   function valid(d) {
     if (draggingId) return canPlay && takesDrop(draggingId, d, view);
     if (!targeting) return false;
@@ -244,10 +250,10 @@ function Table() {
   const picking = PICKS.includes(targeting?.kind);
 
   function startPlay(id) {
-    if (!myTurn || view.pending || playsLeft <= 0) {
+    if (whyNot) {
       const card = cardById(id);
       if (card.wild && card.kind === 'property') return; // handled on the table
-      pushToast(view.pending ? 'An action is waiting to resolve' : myTurn ? 'No plays left this turn' : 'Not your turn');
+      pushToast(whyNot);
       return;
     }
     setTargeting(beginPlay(id, view, send));
@@ -272,7 +278,7 @@ function Table() {
   // plays the card and asks for whatever is still open.
   function handleDrop(id, el) {
     if (targeting?.kind === 'discard' || targeting?.kind === 'pay') return;
-    if (!canPlay) { pushToast(view.pending ? 'An action is waiting to resolve' : myTurn ? 'No plays left this turn' : 'Not your turn'); return; }
+    if (whyNot) { pushToast(whyNot); return; }
     const card = cardById(id);
     const d = el && dropInfo(el, view);
     const no = d && dropRefusal(id, d, view);
@@ -446,6 +452,7 @@ function Table() {
           selected={targeting?.kind === 'discard' ? targeting.selected : []}
           onTap={handleHandTap}
           onReorder={setHandOrder}
+          sendingIds={sent?.cards}
           awayId={picking ? targeting.cardId : null}
           describe={(id, el) => (canPlay ? dropWords(id, el && dropInfo(el, view), view) : null)}
           findDrop={(id, x, y) => (canPlay ? dropAt(id, x, y, view) : null)}
@@ -477,6 +484,7 @@ function Table() {
         onBank={bankCard}
         onCancelArm={() => setArmedId(null)}
         tools={tools}
+        sending={!!sent}
         icons={icons}
       />
     </div>

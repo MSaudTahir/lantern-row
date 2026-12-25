@@ -113,3 +113,11 @@
   .shelf-frame.single { flex: none; justify-content: flex-start; }
 }
 @media (prefers-reduced-motion: reduce) { .box-lid, .box-cards, .shelf-box .box-thumb { transition: none !important; } }
+
+/* ---------- decks still downloading ---------- */
+.deck-mark { position: absolute; right: -9px; bottom: -7px; z-index: 2; width: 24px; height: 24px; display: grid; place-items: center; border-radius: 50%; background: var(--paper); color: #14192b; border: 2.5px solid var(--line); transform: translateZ(80px); }
+.deck-mark.failed { background: var(--danger-3); color: #fff; }
+.deck-progress { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; min-width: 0; padding: 4px 0; font: inherit; color: var(--ink); background: none; border: 0; border-radius: var(--radius-md); cursor: pointer; }
+.deck-progress:disabled { cursor: default; }
+.deck-progress strong { font-size: 0.72rem; }
+.deck-dial { width: 48px; height: 48px; display: grid; place-items: center; border-radius: 50%; background: radial-gradient(closest-side, var(--panel) 76%, transparent 78%), conic-gradient(var(--gold-2) calc(var(--done) * 360deg), var(--panel-light) 0); font-size: 0.74rem; }

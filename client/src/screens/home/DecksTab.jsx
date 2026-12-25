@@ -3,6 +3,7 @@ import { PACKS } from '@shared/cards.js';
 import { useAppStore } from '../../store/useAppStore.js';
 import DeckBox from '../../cards/solid/DeckBox.jsx';
 import Turntable from '../../cards/solid/Turntable.jsx';
+import { DeckMark, DeckProgress } from '../../packs/DeckMark.jsx';
 import Icon from '../../ui/Icon.jsx';
 
 const REST = [-24, -12];
@@ -37,10 +38,11 @@ export default function DecksTab({ onCards }) {
       <div className="glass shelf-boxes scroll-y">
         {PACKS.map((p) => (
           <button key={p.id} className={`shelf-box${p.id === (wanted || packId) ? ' on' : ''}`} data-deck={p.id} aria-pressed={p.id === packId} onClick={() => pick(p.id)}>
-            <span className="box-thumb"><DeckBox id={p.id} still /></span>
+            <span className="box-thumb"><DeckBox id={p.id} still /><DeckMark id={p.id} /></span>
             <strong>{p.name}</strong>
           </button>
         ))}
+        <DeckProgress />
       </div>
     </div>
   );

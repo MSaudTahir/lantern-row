@@ -1,7 +1,8 @@
 import { useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
+import Spinner from '../../ui/Spinner.jsx';
 import { MAX_PLAYERS } from '@shared/cards.js';
-import { useAppStore } from '../../store/useAppStore.js';
+import { useAppStore, waitingOn } from '../../store/useAppStore.js';
 import { send } from '../../net/connection.js';
 import PackPicker from '../../packs/PackPicker.jsx';
 import Avatar from '../../ui/Avatar.jsx';
@@ -18,6 +19,9 @@ export default function PlayTab({ asMe, online, onCards }) {
   const choosePack = useAppStore((s) => s.choosePack);
   const last = useAppStore((s) => s.profile.last);
   const showHelp = useAppStore((s) => s.showHelp);
+  const asked = useAppStore((s) => waitingOn(s)?.msg);
+  const hosting = asked?.type === 'hostGame';
+  const joining = asked?.type === 'joinRoom' && asked.roomId;
   const [code, setCode] = useState('');
   const [isPublic, setIsPublic] = useState(true);
   const codeBox = useRef(null);
@@ -47,7 +51,7 @@ export default function PlayTab({ asMe, online, onCards }) {
             <button className={isPublic ? 'on' : ''} aria-pressed={isPublic} onClick={() => setIsPublic(true)}><Icon name="globe" size={15} /> Anyone can join</button>
             <button className={!isPublic ? 'on' : ''} aria-pressed={!isPublic} onClick={() => setIsPublic(false)}><Icon name="lock" size={15} /> Code only</button>
           </div>
-          <button className="btn block big" onClick={host} disabled={!connected}>{connected ? 'Host a game' : online ? 'Connecting…' : 'You are offline'}</button>
+          <button className="btn block big" onClick={host} disabled={!connected || !!asked}>{hosting && <Spinner />} {connected ? 'Host a game' : online ? 'Connecting…' : 'You are offline'}</button>
         </section>
 
         <section className="glass home-panel">
@@ -67,7 +71,7 @@ export default function PlayTab({ asMe, online, onCards }) {
               onChange={(e) => setCode(e.target.value.toUpperCase())}
               onKeyDown={(e) => { if (e.key === 'Enter' && connected) joinByCode(); }}
             />
-            <button className="btn secondary" onClick={joinByCode} disabled={!connected}>{code.trim().length < 4 ? 'Enter a code' : 'Join'}</button>
+            <button className="btn secondary" onClick={joinByCode} disabled={!connected || !!asked}>{joining && joining === code.trim() && <Spinner />} {code.trim().length < 4 ? 'Enter a code' : 'Join'}</button>
           </div>
           <AnimatePresence mode="wait">
             {roomList.length === 0 ? (
@@ -89,7 +93,7 @@ export default function PlayTab({ asMe, online, onCards }) {
                           {r.playerCount}/{MAX_PLAYERS} · <code>{r.roomId}</code>
                         </span>
                       </div>
-                      <button className="btn secondary small" onClick={() => joinRoom(r.roomId)} disabled={!connected}>Join</button>
+                      <button className="btn secondary small" onClick={() => joinRoom(r.roomId)} disabled={!connected || !!asked}>{joining === r.roomId ? <Spinner /> : 'Join'}</button>
                     </motion.div>
                   ))}
                 </AnimatePresence>

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
-import { useAppStore } from '../store/useAppStore.js';
+import { useAppStore, useWaiting } from '../store/useAppStore.js';
 import { leaveRoom, send } from '../net/connection.js';
 import { reducedMotion } from '../table/flight.js';
 import { play as sound } from '../ui/sound.js';
@@ -8,6 +8,7 @@ import { COLORS } from '../packs/active.js';
 import { inkOn } from '../cards/cardArt.js';
 import { doneSets } from '../table/Goal.jsx';
 import Avatar from '../ui/Avatar.jsx';
+import Spinner from '../ui/Spinner.jsx';
 import Icon from '../ui/Icon.jsx';
 
 function useConfetti(active) {
@@ -71,6 +72,8 @@ export default function WinOverlay() {
   const icons = useAppStore((s) => s.icons);
   const view = useAppStore((s) => s.view);
   const winner = view?.players.find((p) => p.id === view.winner);
+  const connected = useAppStore((s) => s.connected);
+  const again = useWaiting('rematch', 'restart');
   const canvasRef = useConfetti(!!winInfo);
 
   return (
@@ -95,8 +98,8 @@ export default function WinOverlay() {
           </motion.h1>
           {winner && <div className="win-sets">{doneSets(winner).map((s, i) => <span key={i} style={{ background: COLORS[s.color].hex, color: inkOn(COLORS[s.color].hex) }}>{COLORS[s.color].name}</span>)}</div>}
           <div className="win-next">
-            {myPid === hostId && here > 1 && <button className="btn big" onClick={() => send({ type: 'rematch' })}>Play again</button>}
-            {myPid === hostId && <button className={here > 1 ? 'btn ghost' : 'btn big'} onClick={() => send({ type: 'restart' })}>Back to the waiting room</button>}
+            {myPid === hostId && here > 1 && <button className="btn big" disabled={!connected || again} onClick={() => send({ type: 'rematch' })}>{again && <Spinner />} Play again</button>}
+            {myPid === hostId && <button className={here > 1 ? 'btn ghost' : 'btn big'} disabled={!connected || again} onClick={() => send({ type: 'restart' })}>Back to the waiting room</button>}
             {myPid !== hostId && <span className="hint">Waiting for the host to start another game…</span>}
             <button className="btn ghost" onClick={leaveRoom}>Leave</button>
           </div>

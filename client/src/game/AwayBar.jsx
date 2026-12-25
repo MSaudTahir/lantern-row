@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
-import { useAppStore } from '../store/useAppStore.js';
+import { useAppStore, waitingOn } from '../store/useAppStore.js';
 import { send } from '../net/connection.js';
+import Spinner from '../ui/Spinner.jsx';
 import { ask } from '../ui/ask.js';
 
 const WAIT = 60; // seconds, the same as AWAY_MS in server/hub.js, which has the last word
@@ -16,6 +17,8 @@ function awaited(view) {
 export default function AwayBar({ view }) {
   const connected = useAppStore((s) => s.connected);
   const awaySince = useAppStore((s) => s.awaySince);
+  const sent = useAppStore(waitingOn);
+  const [slow, setSlow] = useState(false);
   const [, tick] = useState(0);
   const gone = view.phase === 'playing' && awaited(view).find((pid) => pid !== view.you && awaySince[pid]);
   useEffect(() => {
@@ -24,7 +27,16 @@ export default function AwayBar({ view }) {
     return () => clearInterval(t);
   }, [gone]);
 
-  if (!connected) return <div className="away-bar" role="status"><span>Connection lost. Getting you back in…</span></div>;
+  // The ring round your picture shows a move on its way; one that takes long gets words as well.
+  useEffect(() => {
+    setSlow(false);
+    if (!sent) return undefined;
+    const t = setTimeout(() => setSlow(true), 1500);
+    return () => clearTimeout(t);
+  }, [sent]);
+
+  if (!connected) return <div className="away-bar" role="status"><Spinner /><span>{navigator.onLine ? 'Connection lost. Reconnecting…' : 'You are offline. Waiting for a connection…'}</span></div>;
+  if (sent && slow) return <div className="away-bar" role="status"><Spinner /><span>Slow connection. Sending your move…</span></div>;
   if (!gone) return null;
   const name = view.players.find((p) => p.id === gone)?.name;
   const left = Math.ceil(WAIT - (Date.now() - awaySince[gone]) / 1000);

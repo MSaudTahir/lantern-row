@@ -1017,3 +1017,14 @@ by port or by `PORT=3400` in `/proc/<pid>/environ`, never by process name.
 - **A set is as tall as its cards.** `.felt-stack` has its height set in `SeatCards`: its cards are
   positioned out of the flow, so without it only the top edge caught a drop. Where cards overlap,
   `dropAt` takes the one on top.
+
+### Waiting
+
+Every wait shows something, and a wait too short to notice shows nothing (the signs are held back by CSS).
+
+- **Page**: `client/index.html` draws a spinner before any script runs, with "Try again" if the game's code fails or takes 25 s. Your own deck may hold the first screen for 3 s; after that Lantern Row opens it.
+- **Decks**: `packs/index.js` keeps each deck's state (`useDeckStatus`: ready, getting, failed) and tries three times. Five seconds after opening, `loadAllPacks` fetches the rest one at a time, unless the browser asks to save data. `DeckMark` is the sign on a box, `DeckProgress` the count at the end of the shelf. A deck that fails is not picked, and the host's table only changes once the host has it.
+- **A table's deck**: `tableDeck` in `net/connection.js` waits 8 s at most, then lets you in with Lantern Row. The right deck takes over if it arrives.
+- **Moves**: `send` remembers what was asked in `sent` until a new view, lobby or error comes back. Read it through `waitingOn` / `useWaiting`. The same message is not sent twice meanwhile. After 1.5 s the bar at the top says so, after 4 s the line is tested, after 12 s you may press again. Housekeeping messages are listed in `QUIET`.
+- **Lost line**: `connected` turns true only once the server has put you back in your seat. Until then cards and End turn do nothing, and an automatic answer that was lost is given again.
+- `scripts/checks/waiting-test.mjs` holds requests and socket messages up to test all of this.

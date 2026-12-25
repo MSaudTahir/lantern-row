@@ -25,6 +25,13 @@ function firstIcon() {
 // writes the game payloads here; everything else just reads/dispatches actions.
 export const useAppStore = create((set, get) => ({
   connected: false,
+  // The last thing we asked the server for that it hasn't answered: { raw, msg, cards, view, lobby }.
+  // Any new view or lobby answers it, so read it through `waitingOn`.
+  sent: null,
+  setSent: (sent) => set({ sent }),
+  gettingDeck: null,    // the table's deck, while everything waits for its drawings
+  rejoining: !!readPref('md-token', ''), // opened with a seat in a game to go back to
+  updating: false,
   myPid: null,
   myRoomId: null,
 
@@ -44,9 +51,15 @@ export const useAppStore = create((set, get) => ({
   setPack: (id) => set({ packId: activatePack(packReady(id) ? id : DEFAULT_PACK) }),
   // Your own pick is remembered; a pack another host chose is not.
   choosePack: async (id) => {
+    const before = readPref('md-pack', DEFAULT_PACK);
     writePref('md-pack', id);
-    if (!(await loadPack(id))) get().pushToast('That deck could not be loaded. Check your connection.');
-    if (readPref('md-pack', DEFAULT_PACK) === id && get().screen !== 'game') get().setPack(id);
+    const here = await loadPack(id);
+    const still = readPref('md-pack', DEFAULT_PACK) === id; // nothing else was picked meanwhile
+    if (!here) {
+      get().pushToast('That deck did not download. Check your connection and try again.');
+      if (still) writePref('md-pack', before);
+    } else if (still && get().screen !== 'game') get().setPack(id);
+    return here;
   },
   myPack: () => readPref('md-pack', DEFAULT_PACK),
 
@@ -84,7 +97,7 @@ export const useAppStore = create((set, get) => ({
   jsnStamp: null,       // the last refusal: { key, who }
   winInfo: null,
 
-  setConnected: (v) => set({ connected: v }),
+  setConnected: (v) => set(v ? { connected: true } : { connected: false, sent: null }),
   setIdentity: (pid, roomId) => set({ myPid: pid, myRoomId: roomId }),
 
   setTableTheme: (t) => { writePref('md-table', t); set({ tableTheme: t }); },
@@ -126,6 +139,11 @@ export const useAppStore = create((set, get) => ({
   openModal: (modal) => set({ modal }),
   closeModal: () => set({ modal: null }),
 }));
+
+// What we are waiting for the server to answer, or null.
+export const waitingOn = (s) => (s.sent && s.sent.view === s.view && s.sent.lobby === s.lobby ? s.sent : null);
+// Whether that is one of these, for the button that asked.
+export const useWaiting = (...types) => useAppStore((s) => types.includes(waitingOn(s)?.msg.type));
 
 // Handy for debugging and for the scripted UI tests: the view here is already the redacted one
 // the server sent to this client, so this exposes nothing a player could not already see.

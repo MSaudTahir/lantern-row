@@ -247,3 +247,7 @@
   .pick-card { --pw: 72px; }
   .pick-grid { grid-auto-rows: 48px; }
 }
+
+/* A move on its way to the server: a light runs round your picture, and the card waits faded. */
+.play-ring.sending::after { content: ''; position: absolute; inset: -4px; border-radius: 50%; border: 3px solid transparent; border-top-color: var(--paper); animation: spin 0.8s linear infinite, held-back 0.15s 0.25s backwards; }
+.hand-slot.sending .hand-lift { opacity: 0.45; transition: opacity 0.2s 0.2s; }

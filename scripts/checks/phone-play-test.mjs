@@ -49,7 +49,7 @@ async function dressed() {
   await me.click('button:not([disabled]):has-text("Start Game")');
   await me.waitForSelector('.scene3d');
   await me.waitForTimeout(3000);
-  await me.evaluate(() => { window.__sent = []; WebSocket.prototype.send = function send(t) { if (t !== 'ping' && !t.includes('"reconnect"')) window.__sent.push(JSON.parse(t)); }; });
+  await me.evaluate(() => { window.__sent = []; const real = WebSocket.prototype.send; WebSocket.prototype.send = function send(t) { if (t === 'ping') real.call(this, t); /* or the line looks dead */ else if (!t.includes('"reconnect"')) window.__sent.push(JSON.parse(t)); }; });
 
   // hand: a test on the card. sets: [colour, how many, house?] for me and for Ben.
   const dress = (want, { mine = [['brown', 1], ['red', 1]], ben = [['green', 1], ['orange', 3]], bank = 2, pending = null } = {}) => me.evaluate(([w, m, b, nBank, pend]) => {

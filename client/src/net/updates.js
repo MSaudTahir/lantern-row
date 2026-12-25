@@ -11,8 +11,12 @@ export function watchUpdates() {
     immediate: true,
     onNeedRefresh() {
       const tryNow = () => {
-        if (useAppStore.getState().screen !== 'home') return false;
+        const { screen, updating } = useAppStore.getState();
+        if (updating) return true; // saying so below calls this again
+        if (screen !== 'home') return false;
+        useAppStore.setState({ updating: true });
         apply(true);
+        setTimeout(() => useAppStore.setState({ updating: false }), 10000); // it didn't take: carry on as we are
         return true;
       };
       if (tryNow()) return;

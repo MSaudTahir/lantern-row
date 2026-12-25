@@ -1,11 +1,12 @@
 import { motion, AnimatePresence } from 'framer-motion';
 import { MAX_PLAYERS, PACKS } from '@shared/cards.js';
-import { useAppStore } from '../store/useAppStore.js';
+import { useAppStore, useWaiting } from '../store/useAppStore.js';
 import { leaveRoom, send } from '../net/connection.js';
 import { ask } from '../ui/ask.js';
 import { money } from '../packs/active.js';
 import PackPicker from '../packs/PackPicker.jsx';
 import Avatar from '../ui/Avatar.jsx';
+import Spinner from '../ui/Spinner.jsx';
 import Icon from '../ui/Icon.jsx';
 
 const SET_OPTIONS = [2, 3, 4];
@@ -16,6 +17,10 @@ export default function LobbyScreen() {
   const myPid = useAppStore((s) => s.myPid);
   const choosePack = useAppStore((s) => s.choosePack);
   const pushToast = useAppStore((s) => s.pushToast);
+
+  const connected = useAppStore((s) => s.connected);
+  const starting = useWaiting('start');
+  const leaving = useWaiting('leaveRoom', 'closeRoom');
 
   if (!lobby) return null;
   const isHost = myPid === lobby.hostId;
@@ -29,6 +34,7 @@ export default function LobbyScreen() {
 
   return (
     <div className="screen lobby-screen">
+      {!connected && <div className="away-bar" role="status"><Spinner /><span>Reconnecting…</span></div>}
       <div className="lobby-body scroll-y">
         <motion.section className="glass" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }}>
           <h1 className="gold-text">Third Set: {PACKS.find((p) => p.id === lobby.pack)?.name}</h1>
@@ -63,7 +69,7 @@ export default function LobbyScreen() {
         </motion.section>
         <motion.section className="glass" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0, transition: { delay: 0.06 } }}>
           <div className="section-label">Cards for this table</div>
-          <PackPicker value={lobby.pack} onPick={isHost ? (pack) => { choosePack(pack); send({ type: 'setPack', pack }); } : undefined} />
+          <PackPicker value={lobby.pack} onPick={isHost ? async (pack) => { const here = await choosePack(pack); if (here) send({ type: 'setPack', pack }); return here; } : undefined} />
 
           <div className="section-label">House rules</div>
           <div className="rules-box">
@@ -96,8 +102,8 @@ export default function LobbyScreen() {
 
           <div>
             {isHost && (
-              <button className="btn block big" disabled={lobby.players.length < 2} onClick={() => send({ type: 'start' })}>
-                Start Game
+              <button className="btn block big" disabled={lobby.players.length < 2 || !connected || starting} onClick={() => send({ type: 'start' })}>
+                {starting && <Spinner />} Start Game
               </button>
             )}
               {/* Leaving hands the room to the next player, so it only makes sense with company:
@@ -105,6 +111,7 @@ export default function LobbyScreen() {
               {(!isHost || others.length > 0) && (
                 <button
                   className="btn secondary"
+                  disabled={leaving}
                   onClick={async () => {
                     if (isHost && !(await ask('Leave this game?', { body: `${others[0].name} becomes the host.`, yes: 'Leave' }))) return;
                     leaveRoom();
@@ -114,7 +121,7 @@ export default function LobbyScreen() {
                 </button>
               )}
               {isHost && (
-                <button className="btn danger" onClick={async () => { if (await ask('Close this game?', { body: 'Everyone goes back home.', yes: 'Close it' })) send({ type: 'closeRoom' }); }}>
+                <button className="btn danger" disabled={leaving || !connected} onClick={async () => { if (await ask('Close this game?', { body: 'Everyone goes back home.', yes: 'Close it' })) send({ type: 'closeRoom' }); }}>
                   Close Game
                 </button>
               )}

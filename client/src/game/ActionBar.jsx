@@ -9,9 +9,9 @@ import { bankTotal } from '../table/bank.js';
 const plural = (n) => `${n} play${n === 1 ? '' : 's'} left`;
 
 // A player's picture inside a ring of three: one part of it goes out with every card played.
-function PlayRing({ icon, left, live }) {
+function PlayRing({ icon, left, live, sending }) {
   return (
-    <span className={`play-ring${live ? ' live' : ''}`} role="img" aria-label={live ? plural(left) : undefined} title={live ? plural(left) : undefined}>
+    <span className={`play-ring${live ? ' live' : ''}${sending ? ' sending' : ''}`} role="img" aria-label={live ? plural(left) : undefined} title={live ? plural(left) : undefined}>
       <svg viewBox="0 0 44 44" aria-hidden="true">
         {[0, 1, 2].map((i) => (
           <circle key={i} className={live && i < left ? 'on' : ''} cx="22" cy="22" r="20" pathLength="120" strokeDasharray="30 90" transform={`rotate(${i * 120 - 75} 22 22)`} />
@@ -44,7 +44,7 @@ function Status({ label, wide, note, tone = '', me, rules }) {
 export default function ActionBar({
   view, targeting, onCancel, onConfirm, onToggleDouble,
   resp, haveJSN, onJSN, onAccept, payTotal, payValid,
-  myTurn, canEndTurn, autoEnd, onEndTurn, playsLeft, endArmed, armed, onBank, onCancelArm, tools, icons,
+  myTurn, canEndTurn, autoEnd, onEndTurn, playsLeft, endArmed, armed, onBank, onCancelArm, tools, icons, sending,
 }) {
   const me = view.players.find((p) => p.id === view.you);
   let body = null;
@@ -191,7 +191,7 @@ export default function ActionBar({
         )}
       </AnimatePresence>
     <div className={`action-dock${myTurn ? ' mine' : ''}${targeting || resp ? ' asking' : ''}${crowded ? ' crowded' : ''}`}>
-      <span className="dock-me"><PlayRing icon={icons?.[view.you]} left={playsLeft} live={myTurn} /></span>
+      <span className="dock-me"><PlayRing icon={icons?.[view.you]} left={playsLeft} live={myTurn} sending={sending} /></span>
       <AnimatePresence mode="wait">
         <motion.div
           className={`action-bar${targeting || resp ? ' active' : ''}`}
