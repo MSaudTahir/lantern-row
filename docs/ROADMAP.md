@@ -114,4 +114,4 @@ Accounts are optional: guests can always play by room code.
 Stages run in order, except that 4 and 5 can go ahead of 2 and 3 if playing online matters sooner.
 A public launch still waits for Stage 2.
 
-Open decisions: the licence, and whether playing online or the phone layout comes first.
+Open decision: whether playing online or the phone layout comes first.

@@ -161,4 +161,6 @@ bun scripts/checks/screenshot-3d.mjs http://localhost:3400 . # a tour of the tab
 
 ## Licence
 
-Not chosen yet. Until a licence file is added, all rights are reserved.
+- **Code:** [AGPL-3.0](LICENSE). If you host a modified version, you must offer its source to the
+  people who use it.
+- **Card art, icons and name:** [all rights reserved](LICENSE-ART.md). Forks need their own.
