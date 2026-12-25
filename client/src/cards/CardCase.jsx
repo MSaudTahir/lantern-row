@@ -25,10 +25,11 @@ function countOf(deckIds, sig) {
   return n;
 }
 
-export default function CardCase({ onClose }) {
+// With `faves` and `onFave` the case is for choosing: a tap picks a card instead of opening it.
+export default function CardCase({ onClose, faves, onFave }) {
   const setViewCardId = useAppStore((s) => s.setViewCardId);
   const packId = useAppStore((s) => s.packId);
-  const setPack = useAppStore((s) => s.setPack);
+  const setPack = useAppStore((s) => s.choosePack);
   const [tab, setTab] = useState('property');
 
   const { groups, total } = useMemo(() => {
@@ -72,10 +73,10 @@ export default function CardCase({ onClose }) {
         >
           <div className="case-head">
             <div>
-              <h2 className="gold-text">The card case</h2>
-              <p className="hint tight">Every card in the {total}-card deck, one of each. Tap one to read it.</p>
+              <h2 className="gold-text">{onFave ? 'Pick your cards' : 'The card case'}</h2>
+              <p className="hint tight">{onFave ? 'Choose up to three for your home screen. A fourth replaces the first.' : `Every card in the ${total}-card deck, one of each. Tap one to read it.`}</p>
             </div>
-            <button className="btn ghost small" onClick={onClose}>Close</button>
+            <button className="btn ghost small" onClick={onClose}>{onFave ? 'Done' : 'Close'}</button>
           </div>
 
           <PackPicker value={packId} onPick={setPack} />
@@ -90,9 +91,9 @@ export default function CardCase({ onClose }) {
 
           <div className="case-shelf scroll-y">
             {shown.map(({ card, copies }) => (
-              <button key={card.id} className="case-slot" onClick={() => setViewCardId(card.id)} title={card.name}>
+              <button key={card.id} className={`case-slot${faves?.includes(card.id) ? ' picked' : ''}`} aria-pressed={onFave ? faves.includes(card.id) : undefined} onClick={() => (onFave ? onFave(card.id) : setViewCardId(card.id))} title={card.name}>
                 <span className="case-card"><CardFace card={card} /></span>
-                <span className="case-tag">{copies} in deck</span>
+                <span className="case-tag">{faves?.includes(card.id) ? 'On your home screen' : `${copies} in deck`}</span>
               </button>
             ))}
           </div>

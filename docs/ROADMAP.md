@@ -112,6 +112,9 @@ Accounts are optional: guests can always play by room code.
 - Cloudflare D1 holds accounts and results; rooms stay in their Durable Objects. A guest can claim
   their recent games when they sign up.
 - A public launch with accounts needs a short privacy notice.
+- The home screen already keeps games, wins, people and favourite cards in the browser
+  (`client/src/store/profile.js`). Favourites can move to an account; the counts can't be trusted, so
+  server results start fresh.
 
 ## Stage 7: AR experiment
 

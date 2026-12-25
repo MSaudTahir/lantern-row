@@ -1,4 +1,5 @@
 import { ACTION_NAMES } from '../packs/active.js';
+import { addGame } from '../store/profile.js';
 import { useAppStore } from '../store/useAppStore.js';
 import { snapshot } from '../table/flight.js';
 
@@ -37,7 +38,10 @@ function handleGameEvents(view) {
     } else if (ev.type === 'jsn') {
       store.bumpJsnStamp();
     } else if (ev.type === 'win') {
-      store.setWinInfo({ name: playerName(view, ev.pid) });
+      const winner = playerName(view, ev.pid);
+      const others = view.players.filter((p) => p.id !== view.you).map((p) => p.name);
+      store.setWinInfo({ name: winner });
+      store.updateProfile((p) => addGame(p, { won: ev.pid === view.you, winner, others, at: Date.now() }));
     }
   }
 }

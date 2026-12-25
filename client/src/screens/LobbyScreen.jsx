@@ -12,6 +12,7 @@ const CASH_OPTIONS = [0, 5, 10, 20];
 export default function LobbyScreen() {
   const lobby = useAppStore((s) => s.lobby);
   const myPid = useAppStore((s) => s.myPid);
+  const choosePack = useAppStore((s) => s.choosePack);
   const pushToast = useAppStore((s) => s.pushToast);
 
   if (!lobby) return null;
@@ -59,7 +60,7 @@ export default function LobbyScreen() {
           </div>
 
           <div className="section-label" style={{ margin: '16px 0 6px' }}>Cards for this table</div>
-          <PackPicker value={lobby.pack} onPick={isHost ? (pack) => send({ type: 'setPack', pack }) : undefined} />
+          <PackPicker value={lobby.pack} onPick={isHost ? (pack) => { choosePack(pack); send({ type: 'setPack', pack }); } : undefined} />
 
           <div className="section-label" style={{ margin: '16px 0 6px' }}>House rules</div>
           <div className="rules-box">

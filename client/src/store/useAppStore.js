@@ -1,5 +1,7 @@
-import { activatePack, cardById, packId } from '../packs/active.js';
+import { DEFAULT_PACK } from '@shared/cards.js';
+import { activatePack, cardById } from '../packs/active.js';
 import { create } from 'zustand';
+import { readProfile, writeProfile } from './profile.js';
 
 function readPref(key, fallback) {
   try { return localStorage.getItem(key) || fallback; } catch { return fallback; }
@@ -22,8 +24,13 @@ export const useAppStore = create((set, get) => ({
   connectedMap: {},
   hostId: null,
 
-  packId, // the pack on show; the names themselves are in packs/active.js
+  packId: activatePack(readPref('md-pack', DEFAULT_PACK)), // the names themselves are in packs/active.js
   setPack: (id) => set({ packId: activatePack(id) }),
+  // Your own pick is remembered; a pack another host chose is not.
+  choosePack: (id) => { writePref('md-pack', id); get().setPack(id); },
+
+  profile: readProfile(),
+  updateProfile: (fn) => set((s) => { const profile = fn(s.profile); writeProfile(profile); return { profile }; }),
 
   tableTheme: readPref('md-table', 'classic'),
   // Cards lie flat on the table for everyone now. The key is deliberately not 'md-seats': that one
@@ -58,7 +65,7 @@ export const useAppStore = create((set, get) => ({
   setTargeting: (t) => set({ targeting: t }),
   setViewCardId: (id) => set({ viewCardId: id }),
 
-  showHome: (roomList) => set({ screen: 'home', roomList: roomList ?? get().roomList, lobby: null, view: null, myRoomId: null, winInfo: null, targeting: null }),
+  showHome: (roomList) => set({ screen: 'home', packId: activatePack(readPref('md-pack', DEFAULT_PACK)), roomList: roomList ?? get().roomList, lobby: null, view: null, myRoomId: null, winInfo: null, targeting: null }),
   setRoomList: (roomList) => set({ roomList }),
 
   showLobby: (payload) => set({ screen: 'lobby', lobby: payload, myRoomId: payload.roomId, hostId: payload.hostId, targeting: null }),

@@ -28,6 +28,8 @@ disagree.
   `screens/`, `store/`, `styles/`. Browser and protocol checks are in `scripts/checks/`.
 - The district and action ids in `shared/cards.js` (`railroad`, `slyDeal`, ...) are internal. Players
   only ever see the Lantern Row names. Card art and wording must stay original.
+- `client/src/store/profile.js` is the home screen's memory (games, people, favourite cards). It
+  stays in the browser and must never be sent to the server.
 - `examples/` is local reference material: never commit it.
 
 ## Hard constraints
