@@ -1,6 +1,6 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "lantern-row",
+  "name": "lantern-row", // the game's first name; changing it would make a new address and leave this one behind
   "main": "server/worker.js",
   "compatibility_date": "2026-12-01",
   "workers_dev": true,

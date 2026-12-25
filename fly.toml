@@ -1,5 +1,5 @@
 # fly launch --no-deploy picks this up; then `fly deploy`.
-app = "lantern-row"
+app = "third-set"
 primary_region = "iad"
 
 [build]

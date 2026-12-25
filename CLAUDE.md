@@ -1,4 +1,7 @@
-# Lantern Row
+# Third Set
+
+The game is Third Set. Lantern Row and Mainboard are decks (theme packs) inside it; never use a deck's
+name for the game. The Cloudflare worker and the GitHub repo still carry the old name, `lantern-row`.
 
 Read `docs/DESIGN.md` before doing anything non-trivial. §1-§9 are the original design (deck table,
 state shape, message protocol, Not Tonight parity loop, rule edge cases) and are still accurate.
@@ -30,7 +33,7 @@ disagree.
 - `client/src/cards/`, `table/`, `game/`, `net/`, `ui/`,
   `screens/`, `store/`, `styles/`. Browser and protocol checks are in `scripts/checks/`.
 - The district and action ids in `shared/cards.js` (`railroad`, `slyDeal`, ...) are internal. Players
-  only ever see the Lantern Row names. Card art and wording must stay original.
+  only ever see the deck's own names. Card art and wording must stay original.
 - `client/src/store/profile.js` is the home screen's memory (games, people, favourite cards). It
   stays in the browser and must never be sent to the server.
 - `examples/` is local reference material: never commit it.

@@ -7,7 +7,7 @@ import path from 'node:path';
 import WebSocket from 'ws';
 
 const PORT = 3473;
-const store = fs.mkdtempSync(path.join(os.tmpdir(), 'lantern-row-'));
+const store = fs.mkdtempSync(path.join(os.tmpdir(), 'third-set-'));
 let proc;
 async function up() {
   proc = spawn('node_modules/.bin/wrangler', ['dev', '--port', String(PORT), '--persist-to', store], { stdio: 'ignore', detached: true });

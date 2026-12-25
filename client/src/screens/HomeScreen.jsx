@@ -97,7 +97,7 @@ export default function HomeScreen() {
     <div className="screen home-screen">
       <div className="home-scroll scroll-y">
         <header className="home-top">
-          <h1 className="home-mark"><span>Lantern</span> Row</h1>
+          <h1 className="home-mark"><span>Third</span> Set</h1>
           <span className={`conn-pill${connected ? ' on' : ''}`}><span className="conn-dot" />{connected ? 'Connected' : online ? 'Connecting…' : 'Offline'}</span>
         </header>
 

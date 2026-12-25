@@ -1,6 +1,7 @@
-# Lantern Row
+# Third Set
 
-A card game for 2–5 players about buying up a canal town at dusk. Finish three districts to win. Host a game from any machine that stays
+A card game for 2–5 players. Finish three sets before anyone else does. Pick a deck for the table:
+**Lantern Row**, a canal town at dusk, or **Mainboard**, the inside of a computer. Host a game from any machine that stays
 reachable to your players — on your LAN, or on a real host if you deploy it — and everyone else
 just opens a URL, no installs required (though it's installable as a PWA if you want an app icon).
 
@@ -111,7 +112,7 @@ repo carries the config for the usual free hosts:
 fly launch --no-deploy && fly deploy      # Fly.io, using fly.toml (sleeps when empty, wakes on a visit)
                                           # Render: New > Blueprint, which reads render.yaml
                                           # Railway / Koyeb: point them at the Dockerfile
-docker build -t lantern-row . && docker run -p 8080:8080 lantern-row   # or anywhere else
+docker build -t third-set . && docker run -p 8080:8080 third-set   # or anywhere else
 ```
 
 Without a container, any machine with Bun installed:

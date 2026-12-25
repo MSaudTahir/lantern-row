@@ -1,6 +1,6 @@
 # Overhaul plan
 
-Status: the Lantern Row identity, a first full card set, the folder layout and the malformed-URL
+Status: the game is named Third Set. The Lantern Row deck, a first full card set, the folder layout and the malformed-URL
 fix are in. Everything else below is still to do.
 
 ## Direction
@@ -14,7 +14,7 @@ in the hand:
 - a two-district wild reads correctly from either end
 - money, actions and property are distinguishable at a glance
 
-### Identity
+### Identity of the Lantern Row deck
 
 A canal town at dusk, drawn as layered cut paper. Players buy up its streets.
 

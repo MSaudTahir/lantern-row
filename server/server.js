@@ -124,6 +124,6 @@ function lanUrl() {
 }
 
 server.listen(PORT, () => {
-  console.log(`Lantern Row server running.`);
+  console.log(`Third Set server running.`);
   console.log(`Open ${lanUrl()} on any device on this network.`);
 });

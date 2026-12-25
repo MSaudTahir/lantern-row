@@ -2,7 +2,7 @@
 # to wake, which is fine for a game night.
 services:
   - type: web
-    name: lantern-row
+    name: third-set
     runtime: docker
     dockerfilePath: ./Dockerfile
     plan: free

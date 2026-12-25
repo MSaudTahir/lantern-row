@@ -1,8 +1,10 @@
-# Lantern Row: design notes
+# Third Set: design notes
+
+The game was called Lantern Row until 25 December 2026; that is now the name of its first deck.
 
 ## Context
 
-Build a browser Lantern Row for 2–5 players, playable from anywhere (not just one LAN). One Node
+Build a browser card game for 2–5 players, playable from anywhere (not just one LAN). One Node
 process holds all game state and talks WebSocket; the client is a separate build. Goals, in order:
 a correct, complete rules engine, and — per a later revision of this brief — an intuitive, polished,
 animated multi-screen UI over "keep it simple." This plan was executed in two passes: §1-§9 below

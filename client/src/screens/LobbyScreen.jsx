@@ -1,5 +1,5 @@
 import { motion, AnimatePresence } from 'framer-motion';
-import { MAX_PLAYERS } from '@shared/cards.js';
+import { MAX_PLAYERS, PACKS } from '@shared/cards.js';
 import { useAppStore } from '../store/useAppStore.js';
 import { send } from '../net/connection.js';
 import { money } from '../packs/active.js';
@@ -29,7 +29,7 @@ export default function LobbyScreen() {
     <div className="screen lobby-screen">
       <div className="home-body scroll-y">
         <motion.div className="glass home-card" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }}>
-          <h1 className="gold-text" style={{ textAlign: 'center', marginBottom: 4 }}>Waiting room</h1>
+          <h1 className="gold-text" style={{ textAlign: 'center', marginBottom: 8, fontSize: 'clamp(1.2rem, 6vw, 1.8rem)' }}>Third Set: {PACKS.find((p) => p.id === lobby.pack)?.name}</h1>
           <button className="room-code-btn" onClick={copyCode} title="Copy code">
             {lobby.roomId.split('').map((ch, i) => <span key={i} className="code-tile">{ch}</span>)}
             <span className="code-copy">tap to copy</span>

@@ -29,7 +29,7 @@ const paths = ['/../package.json', '/..%2fpackage.json', '/%2e%2e/%2e%2e/server/
 for (const p of paths) {
   const res = await get(p);
   const status = res.split(' ')[1] || 'closed';
-  check(p.slice(0, 40), !/"name": "lantern-row"|root:|createHub/.test(res) && (await get('/')).includes(' 200 '), status);
+  check(p.slice(0, 40), !/"name": "third-set"|root:|createHub/.test(res) && (await get('/')).includes(' 200 '), status);
 }
 
 await raw('nonsense\r\n\r\n');
