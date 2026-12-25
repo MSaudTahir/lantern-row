@@ -433,7 +433,7 @@ client/
 
 ### Card faces
 
-Cards are original full-bleed SVG drawings, one file per kind in `client/src/cards/faces/`. The
+Cards are original full-bleed SVG drawings, one file per kind in `client/src/packs/lantern-row/`. The
 value hangs from the top edge on a lantern so it survives fanning, each district has its own
 roofline so sets never depend on colour alone, and rent is a flight of steps whose last, lit step is
 the finished district. Two-district wilds are two banks of one canal, readable from either side.

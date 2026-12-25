@@ -1,4 +1,5 @@
 :root {
+  --card-back: #22315a url('../packs/lantern-row/card-back.svg') center / 100% 100%;
   --felt-1: #33477a;
   --felt-2: #22315a;
   --felt-3: #16203a;

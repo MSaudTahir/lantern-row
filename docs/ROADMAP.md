@@ -48,12 +48,24 @@ The names have not been checked for availability. Do that before buying a domain
 
 Done when: tests and browser scripts run on this Mac with one command each.
 
-## Stages 1 and 2: art (first pass done)
+## Stages 1 and 2: art (second pass done)
 
-- Review the card set at real hand size, in greyscale and with colour-blindness simulation.
-- Give streets within a district some variation; today they share one scene.
+Every street has its own scene, and the card back, icons, buttons and table match the cards.
+The scene moves on the card being looked at, unless the device asks for reduced motion.
+
+- Review the card set in greyscale and with colour-blindness simulation.
 - Bundle one open-licence typeface, so every device looks the same.
-- Redraw the interface icons, card back and table to match the cards.
+
+## Theme packs
+
+A pack changes names, wording, colours and drawings, never a rule. Lantern Row is the first one:
+words in `shared/packs/`, drawings in `client/src/packs/`.
+
+- **Computer tech**: districts become parts of a machine or network, streets become components.
+- **Cars**: districts become kinds of vehicle or garage, streets become original models.
+- Both need invented names and original drawings: no real brands, logos or car designs.
+- To support a choice, the room stores a pack id, the server log uses that pack's words, and the
+  short money mark (`g`) moves into the pack.
 
 ## Stage 3: layout and feel
 
@@ -114,4 +126,5 @@ Accounts are optional: guests can always play by room code.
 Stages run in order, except that 4 and 5 can go ahead of 2 and 3 if playing online matters sooner.
 A public launch still waits for Stage 2.
 
-Open decision: whether playing online or the phone layout comes first.
+Open decisions: whether the host picks the pack for the whole table or each player picks their own,
+and whether playing online or the phone layout comes first.

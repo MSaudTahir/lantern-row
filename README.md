@@ -151,8 +151,10 @@ bun scripts/checks/screenshot-3d.mjs http://localhost:3400 . # a tour of the tab
 | Path | What is there |
 | --- | --- |
 | `server/` | The rules engine (`game.js`, pure), rooms, and the WebSocket server |
-| `shared/cards.js` | Every card, district and rent table: the only copy |
-| `client/src/cards/` | Card components, with the drawings in `faces/` |
+| `shared/cards.js` | Card values, counts and rent tables: the only copy |
+| `shared/packs/` | The words and colours of each card pack |
+| `client/src/packs/` | The drawings of each card pack |
+| `client/src/cards/` | Card components |
 | `client/src/table/` | The 3D table, card flights and themes |
 | `client/src/game/` | Hand, action bar, log, targeting and prompts |
 | `client/src/net/`, `store/`, `ui/`, `screens/` | Connection, state, shared UI, pages |

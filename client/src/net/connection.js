@@ -1,3 +1,4 @@
+import { ACTION_NAMES } from '@shared/cards.js';
 import { useAppStore } from '../store/useAppStore.js';
 import { snapshot } from '../table/flight.js';
 
@@ -26,17 +27,12 @@ function playerName(view, pid) {
   return p ? p.name : '?';
 }
 
-const ACTION_LABELS = {
-  rent: 'charged Rent', birthday: "played Street Party", debtCollector: 'played Last Call',
-  slyDeal: 'played Light Fingers', forcedDeal: 'played Swap Meet', dealBreaker: 'played Clean Sweep',
-};
-
 function handleGameEvents(view) {
   const store = useAppStore.getState();
   for (const ev of view.events || []) {
     if (ev.type === 'action') {
       const name = playerName(view, ev.pid);
-      const label = ACTION_LABELS[ev.action] || ev.action;
+      const label = ev.action === 'rent' ? 'charged Rent' : `played ${ACTION_NAMES[ev.action] || ev.action}`;
       store.pushToast(`${name} ${label}${ev.targetId ? ' on ' + playerName(view, ev.targetId) : ''}`);
     } else if (ev.type === 'jsn') {
       store.bumpJsnStamp();

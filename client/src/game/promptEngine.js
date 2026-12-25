@@ -1,5 +1,5 @@
 import { useAppStore } from '../store/useAppStore.js';
-import { cardById, COLORS } from '@shared/cards.js';
+import { cardById, COLORS, ACTION_NAMES } from '@shared/cards.js';
 
 function open(descriptor) {
   return new Promise((resolve) => {
@@ -105,7 +105,7 @@ async function chooseDoubleRentCards(view) {
   const me = view.players.find((p) => p.id === view.you);
   const owned = me.hand.filter((id) => cardById(id).action === 'doubleRent');
   if (owned.length === 0) return [];
-  const picked = await pickCards('Play Rush Hour? (optional, costs an extra play each)', owned, { min: 0, max: owned.length, allowCancel: false });
+  const picked = await pickCards(`Play ${ACTION_NAMES.doubleRent}? (optional, costs an extra play each)`, owned, { min: 0, max: owned.length, allowCancel: false });
   return picked || [];
 }
 
@@ -149,8 +149,8 @@ export async function playCard(card, view, send) {
   }
 
   const playLabel = {
-    passGo: 'Play Second Wind', house: 'Build Roof Garden', hotel: 'Build Clock Tower', birthday: "Play Street Party",
-    debtCollector: 'Play Last Call', slyDeal: 'Play Light Fingers', forcedDeal: 'Play Swap Meet', dealBreaker: 'Play Clean Sweep',
+    passGo: `Play ${ACTION_NAMES.passGo}`, house: `Build ${ACTION_NAMES.house}`, hotel: `Build ${ACTION_NAMES.hotel}`, birthday: `Play ${ACTION_NAMES.birthday}`,
+    debtCollector: `Play ${ACTION_NAMES.debtCollector}`, slyDeal: `Play ${ACTION_NAMES.slyDeal}`, forcedDeal: `Play ${ACTION_NAMES.forcedDeal}`, dealBreaker: `Play ${ACTION_NAMES.dealBreaker}`,
   }[card.action];
 
   if (card.action === 'justSayNo' || card.action === 'doubleRent') {
@@ -249,7 +249,7 @@ export async function maybeRespond(view, send) {
 
     if (responderIsTarget) {
       const opts = [];
-      if (haveJSN) opts.push({ value: 'jsn', label: 'Not Tonight!' });
+      if (haveJSN) opts.push({ value: 'jsn', label: `${ACTION_NAMES.justSayNo}!` });
       opts.push({ value: 'accept', label: isMoneyAction ? 'Pay' : 'Accept' });
       const label = isMoneyAction ? `${actorName} wants ${pending.amount}g from you` : `${actorName} played an action against you`;
       const v = await chooseOne(label, opts);
@@ -266,9 +266,9 @@ export async function maybeRespond(view, send) {
     } else {
       const targetName = (view.players.find((p) => p.id === targetId) || {}).name || '?';
       const opts = [];
-      if (haveJSN) opts.push({ value: 'jsn', label: 'Not Tonight back!' });
+      if (haveJSN) opts.push({ value: 'jsn', label: `${ACTION_NAMES.justSayNo} back!` });
       opts.push({ value: 'accept', label: 'Back down' });
-      const v = await chooseOne(`${targetName} said Not Tonight!`, opts);
+      const v = await chooseOne(`${targetName} said ${ACTION_NAMES.justSayNo}!`, opts);
       if (v === 'jsn') send({ type: 'respond', action: 'jsn', cardId: haveJSN, targetId });
       else send({ type: 'respond', action: 'accept', targetId });
     }

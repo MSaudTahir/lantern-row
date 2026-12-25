@@ -5,6 +5,7 @@ import { send } from '../net/connection.js';
 import CardCase from '../cards/CardCase.jsx';
 import CardViewer from '../cards/CardViewer.jsx';
 import Icon from '../ui/Icon.jsx';
+import { pack } from '../packs/index.js';
 
 // Short, punchy table names — the dice button picks one, and never the one already in the box.
 const SUGGESTIONS = [
@@ -41,17 +42,7 @@ export default function HomeScreen() {
 
   return (
     <div className="screen home-screen">
-      <div className="home-bg" aria-hidden="true">
-        {Array.from({ length: 7 }, (_, i) => (
-          <motion.span
-            key={i}
-            className="home-bg-card"
-            style={{ left: `${6 + i * 14}%`, top: `${8 + (i % 3) * 26}%` }}
-            animate={{ y: [0, -16, 0], rotate: [-8 + i * 3, 4 + i * 3, -8 + i * 3] }}
-            transition={{ duration: 7 + i, repeat: Infinity, ease: 'easeInOut', delay: i * 0.4 }}
-          />
-        ))}
-      </div>
+      <pack.Backdrop />
 
       <div className="home-body scroll-y">
         <div className="home-hero">

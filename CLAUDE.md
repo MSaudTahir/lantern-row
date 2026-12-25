@@ -19,7 +19,10 @@ disagree.
   (`store/useAppStore.js`) + `d3-scale` (fan/table geometry) + `vite-plugin-pwa` (installable PWA).
 
 ## Where things live
-- `client/src/cards/` (faces in `cards/faces/`, one file per kind), `table/`, `game/`, `net/`, `ui/`,
+- A theme pack is words and colours in `shared/packs/<id>.js` plus drawings in
+  `client/src/packs/<id>/`. Packs never change a rule. Never hard-code a card name: use
+  `ACTION_NAMES` and `COLORS` from `shared/cards.js`.
+- `client/src/cards/`, `table/`, `game/`, `net/`, `ui/`,
   `screens/`, `store/`, `styles/`. Browser and protocol checks are in `scripts/checks/`.
 - The district and action ids in `shared/cards.js` (`railroad`, `slyDeal`, ...) are internal. Players
   only ever see the Lantern Row names. Card art and wording must stay original.
@@ -30,7 +33,7 @@ disagree.
   components under `client/src/`.
 - `server/game.js` stays pure. Any new rule or message type goes through `reduce`, gets a unit
   test in `test/game.test.js`, and never assumes a socket exists.
-- Card data changes (names, rent, new cards) go in `shared/cards.js` only.
+- Values, counts and rent go in `shared/cards.js` only; names and wording go in the pack.
 - Client screens must fill the viewport with no page-level scroll — see `.screen` in
   `client/src/styles/global.css`. If a section needs to scroll, give it its own `.scroll-y`
   region, don't let `<body>` scroll.

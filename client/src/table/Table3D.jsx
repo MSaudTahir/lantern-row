@@ -540,6 +540,23 @@ export default function Table3D({
           <path d={rimPath} fill="url(#rimGrad)" />
           <path d={rimPath} fill="url(#feltGrad)" transform={feltInset} />
           <path d={rimPath} fill="none" stroke="rgba(255,225,150,0.22)" strokeWidth="0.008" transform={feltInset} />
+          <g fill="none" stroke="#ffffff" transform={feltInset}>
+            {[0.93, 0.62, 0.34].map((r) => <circle key={r} r={r} strokeWidth="0.005" opacity="0.1" />)}
+            {Array.from({ length: 16 }, (_, i) => {
+              const a = (i * Math.PI) / 8;
+              return <line key={i} x1={Math.cos(a) * 0.62} y1={Math.sin(a) * 0.62} x2={Math.cos(a) * 0.93} y2={Math.sin(a) * 0.93} strokeWidth="0.005" opacity="0.07" />;
+            })}
+          </g>
+          {Array.from({ length: 28 }, (_, i) => {
+            const a = ((i + 0.5) * Math.PI) / 14;
+            const [rx, ry] = [15 / S.PW, 15 / S.PH];
+            return (
+              <g key={i} transform={`translate(${Math.cos(a) * 0.97} ${Math.sin(a) * 0.96})`}>
+                <ellipse rx={rx * 1.9} ry={ry * 1.9} fill="#ffd27a" opacity="0.16" />
+                <ellipse rx={rx * 0.75} ry={ry * 0.75} fill="#ffd27a" />
+              </g>
+            );
+          })}
         </svg>
 
         {ordered.map((p, i) => {

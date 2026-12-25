@@ -1,31 +1,27 @@
 // Single source of truth for card data. Served to both server and browser.
 
-// Ten districts. The keys are internal ids the rules and tests use; players only see the names.
-export const COLORS = {
-  brown:     { name: 'Tannery', size: 2, rent: [1, 2], hex: '#8a5a44' },
-  lightblue: { name: 'Millpond', size: 3, rent: [1, 2, 3], hex: '#8fc7d4' },
-  pink:      { name: 'Theatre', size: 3, rent: [1, 2, 4], hex: '#c65b8e' },
-  orange:    { name: 'Market', size: 3, rent: [1, 3, 5], hex: '#e58a3c' },
-  red:       { name: 'Foundry', size: 3, rent: [2, 3, 6], hex: '#c9443f' },
-  yellow:    { name: 'Guild', size: 3, rent: [2, 4, 6], hex: '#e9c04b' },
-  green:     { name: 'Orchard', size: 3, rent: [2, 4, 7], hex: '#5b9a62' },
-  darkblue:  { name: 'Harbour', size: 2, rent: [3, 8], hex: '#3d64a8' },
-  railroad:  { name: 'Ferries', size: 4, rent: [1, 2, 3, 4], hex: '#5a5470' },
-  utility:   { name: 'Works', size: 2, rent: [1, 2], hex: '#7fb8a4' },
+import PACK from './packs/lantern-row.js';
+
+// Ten districts. The keys are internal ids the rules and tests use; players only see the names,
+// which come from the pack.
+const DISTRICTS = {
+  brown:     { size: 2, rent: [1, 2] },
+  lightblue: { size: 3, rent: [1, 2, 3] },
+  pink:      { size: 3, rent: [1, 2, 4] },
+  orange:    { size: 3, rent: [1, 3, 5] },
+  red:       { size: 3, rent: [2, 3, 6] },
+  yellow:    { size: 3, rent: [2, 4, 6] },
+  green:     { size: 3, rent: [2, 4, 7] },
+  darkblue:  { size: 2, rent: [3, 8] },
+  railroad:  { size: 4, rent: [1, 2, 3, 4] },
+  utility:   { size: 2, rent: [1, 2] },
 };
 
-export const PROPERTY_NAMES = {
-  brown:     ['Hide Lane', 'Cooper Steps'],
-  lightblue: ['Heron Walk', 'Sluice Street', 'Willow Weir'],
-  pink:      ['Curtain Row', 'Mask Alley', 'Encore Court'],
-  orange:    ['Saffron Stalls', 'Barrow Street', 'Fishers Quay'],
-  red:       ['Anvil Yard', 'Bellows Lane', 'Crucible Street'],
-  yellow:    ['Assay Court', 'Gilders Gate', 'Ledger Street'],
-  green:     ['Quince Terrace', 'Damson Hill', 'Beekeepers Rise'],
-  darkblue:  ['Admiralty Wharf', 'Lighthouse Point'],
-  railroad:  ['North Ferry', 'South Ferry', 'Tide Ferry', 'Night Ferry'],
-  utility:   ['Lamp Works', 'Ice Works'],
-};
+const byKey = (obj, fn) => Object.fromEntries(Object.entries(obj).map(([k, v]) => [k, fn(v, k)]));
+
+export const COLORS = byKey(DISTRICTS, (d, k) => ({ name: PACK.districts[k].name, ...d, hex: PACK.districts[k].hex }));
+export const PROPERTY_NAMES = byKey(DISTRICTS, (_, k) => PACK.districts[k].streets);
+export const ACTION_NAMES = { ...byKey(PACK.actions, (a) => a.name), rent: PACK.rent.name };
 
 export const HOUSE_BONUS = 3;
 export const HOTEL_BONUS = 4;
@@ -38,23 +34,24 @@ function buildRaw() {
   // Money
   const money = [[1, 6], [2, 5], [3, 3], [4, 3], [5, 2], [10, 1]];
   for (const [value, count] of money) {
-    for (let i = 0; i < count; i++) cards.push({ kind: 'money', name: `${value} glims`, value });
+    for (let i = 0; i < count; i++) cards.push({ kind: 'money', name: PACK.money(value), value });
   }
 
   // Actions
   const actions = [
-    ['dealBreaker', 'Clean Sweep', 5, 2, 'Take a finished district from any player, extras and all.'],
-    ['justSayNo', 'Not Tonight', 4, 3, 'Answer any card aimed at you and call it off.'],
-    ['slyDeal', 'Light Fingers', 3, 3, 'Pocket one street from an unfinished district.'],
-    ['forcedDeal', 'Swap Meet', 3, 3, 'Trade one of your streets for one of theirs.'],
-    ['debtCollector', 'Last Call', 3, 3, 'Pick a player. They settle up: 5 glims.'],
-    ['birthday', 'Street Party', 2, 3, 'Everyone else chips in 2 glims.'],
-    ['doubleRent', 'Rush Hour', 1, 2, 'Add to a Rent card. It collects twice as much.'],
-    ['house', 'Roof Garden', 3, 3, 'Top a finished district. Rent goes up by 3.'],
-    ['hotel', 'Clock Tower', 4, 2, 'Needs a Roof Garden. Rent goes up by 4 more.'],
-    ['passGo', 'Second Wind', 1, 10, 'Catch your breath and draw two cards.'],
+    ['dealBreaker', 5, 2],
+    ['justSayNo', 4, 3],
+    ['slyDeal', 3, 3],
+    ['forcedDeal', 3, 3],
+    ['debtCollector', 3, 3],
+    ['birthday', 2, 3],
+    ['doubleRent', 1, 2],
+    ['house', 3, 3],
+    ['hotel', 4, 2],
+    ['passGo', 1, 10],
   ];
-  for (const [action, name, value, count, desc] of actions) {
+  for (const [action, value, count] of actions) {
+    const { name, text: desc } = PACK.actions[action];
     for (let i = 0; i < count; i++) cards.push({ kind: 'action', action, name, value, desc });
   }
 
@@ -68,11 +65,11 @@ function buildRaw() {
   ];
   for (const [colors, value, count] of rentPairs) {
     for (let i = 0; i < count; i++) {
-      cards.push({ kind: 'rent', name: 'Rent', colors, value, desc: 'Every opponent pays rent on one of these districts.' });
+      cards.push({ kind: 'rent', name: PACK.rent.name, colors, value, desc: PACK.rent.pair });
     }
   }
   for (let i = 0; i < 3; i++) {
-    cards.push({ kind: 'rent', name: 'Rent', colors: 'any', value: 3, desc: 'One opponent pays rent on any district you hold.' });
+    cards.push({ kind: 'rent', name: PACK.rent.name, colors: 'any', value: 3, desc: PACK.rent.any });
   }
 
   // Fixed-color properties, cycling through the street names for each color.
@@ -113,7 +110,7 @@ function buildRaw() {
 
   // Any-color wild
   for (let i = 0; i < 2; i++) {
-    cards.push({ kind: 'property', name: 'The Ferryman', colors: 'any', value: 0, wild: true });
+    cards.push({ kind: 'property', name: PACK.wildAny, colors: 'any', value: 0, wild: true });
   }
 
   return cards;

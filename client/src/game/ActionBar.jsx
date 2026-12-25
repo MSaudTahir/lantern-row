@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from 'framer-motion';
-import { COLORS, cardById } from '@shared/cards.js';
+import { COLORS, ACTION_NAMES, cardById } from '@shared/cards.js';
 import { MONEY_PENDING, rentAmount } from './targeting.js';
 import Icon from '../ui/Icon.jsx';
 
@@ -17,8 +17,6 @@ function Plays({ left, label, armed = false, idle = false, counting = false }) {
     </span>
   );
 }
-
-const ACTION_LABELS = { rent: 'Rent', birthday: "Street Party", debtCollector: 'Last Call', slyDeal: 'Light Fingers', forcedDeal: 'Swap Meet', dealBreaker: 'Clean Sweep' };
 
 export default function ActionBar({
   view, targeting, onCancel, onChip, onConfirm, onToggleDouble,
@@ -50,7 +48,7 @@ export default function ActionBar({
       <>
         {targeting.doubles.length > 0 && (
           <button className={`btn small ${targeting.doubleIds.length ? '' : 'ghost'}`} onClick={onToggleDouble}>
-            ×2 Rush Hour {targeting.doubleIds.length ? <Icon name="check" size={13} strokeWidth={3} /> : null}
+            ×2 {ACTION_NAMES.doubleRent} {targeting.doubleIds.length ? <Icon name="check" size={13} strokeWidth={3} /> : null}
           </button>
         )}
         <button className="btn small fixed" onClick={onConfirm}>Charge rent</button>
@@ -67,11 +65,11 @@ export default function ActionBar({
   } else if (targeting && targeting.kind === 'pay') {
     const p = resp?.pending;
     const actor = p && view.players.find((x) => x.id === p.actor);
-    const label = p ? (ACTION_LABELS[p.type] || p.type) : 'debt';
+    const label = p ? (ACTION_NAMES[p.type] || p.type) : 'debt';
     hint = <><b>{actor?.name}</b>'s {label} — you owe <b>{targeting.amount}g</b></>;
     body = (
       <>
-        {haveJSN && <button className="btn small danger" onClick={onJSN}>Not Tonight!</button>}
+        {haveJSN && <button className="btn small danger" onClick={onJSN}>{ACTION_NAMES.justSayNo}!</button>}
         <button className="btn small fixed" disabled={!payValid} onClick={onConfirm}>
           {payValid ? `Pay ${payTotal}g` : `Select ${targeting.amount}g`}
         </button>
@@ -86,13 +84,13 @@ export default function ActionBar({
   } else if (resp) {
     const p = resp.pending;
     const actor = view.players.find((x) => x.id === p.actor);
-    const label = ACTION_LABELS[p.type] || p.type;
+    const label = ACTION_NAMES[p.type] || p.type;
     if (!resp.isTarget) {
       const t = view.players.find((x) => x.id === resp.targetId);
-      hint = <><b>{t?.name}</b> said Not Tonight!</>;
+      hint = <><b>{t?.name}</b> said {ACTION_NAMES.justSayNo}!</>;
       body = (
         <>
-          {haveJSN && <button className="btn small danger" onClick={onJSN}>Not Tonight back!</button>}
+          {haveJSN && <button className="btn small danger" onClick={onJSN}>{ACTION_NAMES.justSayNo} back!</button>}
           <button className="btn ghost small fixed" onClick={() => onAccept()}>Back down</button>
         </>
       );
@@ -100,7 +98,7 @@ export default function ActionBar({
       hint = <><b>{actor?.name}</b>'s {label} — you owe <b>{p.amount}g</b></>;
       body = (
         <>
-          {haveJSN && <button className="btn small danger" onClick={onJSN}>Not Tonight!</button>}
+          {haveJSN && <button className="btn small danger" onClick={onJSN}>{ACTION_NAMES.justSayNo}!</button>}
           <button className="btn small fixed" disabled={!payValid} onClick={onConfirm}>Pay {payTotal}g</button>
         </>
       );
@@ -108,7 +106,7 @@ export default function ActionBar({
       hint = <><b>{actor?.name}</b> played {label} on you</>;
       body = (
         <>
-          {haveJSN && <button className="btn small danger" onClick={onJSN}>Not Tonight!</button>}
+          {haveJSN && <button className="btn small danger" onClick={onJSN}>{ACTION_NAMES.justSayNo}!</button>}
           <button className="btn small fixed" onClick={() => onAccept()}>Allow it</button>
         </>
       );

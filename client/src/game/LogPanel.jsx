@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { seatColor } from '../table/Table3D.jsx';
+import { ACTION_NAMES } from '@shared/cards.js';
 import Icon from '../ui/Icon.jsx';
 
 const ICONS = {
@@ -8,9 +9,11 @@ const ICONS = {
   jsn: 'ban', accept: 'handshake', discard: 'trash', win: 'trophy', info: 'dot',
 };
 
+const HIGHLIGHT = new RegExp(`(\\b\\d+g\\b|FULL SET!|${Object.entries(ACTION_NAMES).filter(([id]) => id !== 'rent').map(([, name]) => name).join('|')})`, 'g');
+
 // Bold card names / amounts inside a log line so it reads at a glance.
 function decorate(text) {
-  const parts = text.split(/(\b\d+g\b|FULL SET!|Not Tonight!|Clean Sweep|Light Fingers|Swap Meet|Last Call|Second Wind|Street Party|Rush Hour)/g);
+  const parts = text.split(HIGHLIGHT);
   return parts.map((p, i) => (i % 2 === 1 ? <b key={i}>{p}</b> : p));
 }
 

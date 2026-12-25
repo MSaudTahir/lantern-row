@@ -7,11 +7,7 @@ import { useLongPress } from '../ui/useLongPress.js';
 import Icon from '../ui/Icon.jsx';
 
 export function CardBack({ small, className = '' }) {
-  return (
-    <div className={`card-back${small ? ' small' : ''} ${className}`}>
-      <div className="card-back-emblem">LR</div>
-    </div>
-  );
+  return <div className={`card-back${small ? ' small' : ''} ${className}`} />;
 }
 
 // A plain, non-animated card face used on the 3D table and for flight stencils. Sized by CSS.

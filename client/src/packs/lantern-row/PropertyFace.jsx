@@ -1,6 +1,7 @@
-import { COLORS } from '@shared/cards.js';
-import { W, H, DEEP, PAPER, GLOW, districtHex, inkOn, mix, wrapText } from '../cardArt.js';
+import { COLORS, PROPERTY_NAMES } from '@shared/cards.js';
+import { W, H, DEEP, PAPER, GLOW, districtHex, inkOn, mix, wrapText } from '../../cards/cardArt.js';
 import { Face, Lantern, Ripples, Title } from './parts.jsx';
+import Landmark from './landmarks.jsx';
 import Skyline from './Skyline.jsx';
 
 // Rent climbs a flight of steps out of the canal: one step per street owned, the last one lit
@@ -26,20 +27,30 @@ function RentSteps({ district, base, tall, x = 16, width = W - 32 }) {
   });
 }
 
+// Where the moon hangs, and which way the rooftops run, differ from street to street.
+const MOONS = [[158, 84], [44, 78], [120, 72], [170, 70]];
+
 function StreetFace({ card }) {
   const key = card.colors[0];
   const hex = districtHex(key);
-  const ink = inkOn(hex);
+  const nth = PROPERTY_NAMES[key].indexOf(card.name);
+  const [mx, my] = MOONS[nth];
+  const tints = { dark: mix(hex, DEEP, 0.72), mid: mix(hex, DEEP, 0.4), light: mix(hex, '#ffffff', 0.45) };
   return (
     <Face sky={hex}>
-      <circle cx="150" cy="82" r="24" fill={mix(hex, '#ffffff', 0.4)} />
-      <Title lines={wrapText(card.name, 11)} x={48} y={26} width={W - 58} size={19} fill={ink} anchor="start" />
-      <Skyline district={key} y={148} fill={mix(hex, DEEP, 0.38)} scale={1.2} lit={false} />
-      <Skyline district={key} y={164} fill={mix(hex, DEEP, 0.78)} />
-      <rect y="164" width={W} height={H - 164} fill={DEEP} />
-      <Ripples y={170} fill={hex} />
-      <text x="16" y="194" fontSize="10" fontWeight="700" fill={mix(hex, '#ffffff', 0.45)} letterSpacing="0.8">{COLORS[key].name.toUpperCase()} RENT</text>
-      <RentSteps district={key} base={268} tall={64} />
+      {[[62, 0.1], [42, 0.2], [22, 0.55]].map(([r, t]) => <circle key={r} cx={mx} cy={my} r={r} fill={mix(hex, '#ffffff', t)} />)}
+      <path d={`M${mx - 58} ${my + 16} h34 a7 7 0 0 0 0 -11 h-9 a9 9 0 0 0 -17 1 h-8 a5 5 0 0 0 0 10 Z`} fill={mix(hex, '#ffffff', 0.3)} />
+      <g transform={nth % 2 ? `translate(${W} 0) scale(-1 1)` : undefined}>
+        <Skyline district={key} y={160} fill={mix(hex, DEEP, 0.22)} scale={1.25} lit={false} />
+      </g>
+      <rect y="156" width={W} height="10" fill={mix(hex, DEEP, 0.55)} />
+      <g transform="translate(100 158)"><Landmark name={card.name} tints={tints} /></g>
+      <rect y="165" width={W} height={H - 165} fill={DEEP} />
+      <rect y="165" width={W} height="3" fill={mix(hex, DEEP, 0.3)} />
+      <Ripples y={173} fill={hex} />
+      <Title lines={wrapText(card.name, 11)} x={48} y={26} width={W - 58} size={19} fill={inkOn(hex)} anchor="start" />
+      <text x="16" y="197" fontSize="10" fontWeight="700" fill={mix(hex, '#ffffff', 0.45)} letterSpacing="0.8">{COLORS[key].name.toUpperCase()} RENT</text>
+      <RentSteps district={key} base={268} tall={62} />
       <Lantern value={card.value} />
     </Face>
   );
@@ -77,6 +88,7 @@ function FerrymanFace({ card, color }) {
     <Face sky="#24305a">
       <circle cx="146" cy="92" r="22" fill={PAPER} />
       <Title lines={wrapText(card.name, 12)} x={W / 2} y={26} width={W - 40} size={20} fill={PAPER} />
+      <g className="m-bob" style={{ transformOrigin: '100px 190px' }}>
       <path d="M100 62 V166" stroke={DEEP} strokeWidth="4" />
       {keys.map((k, i) => {
         const left = i % 2 === 0, y = 66 + Math.floor(i / 2) * 18, span = 26 + Math.floor(i / 2) * 9;
@@ -84,6 +96,7 @@ function FerrymanFace({ card, color }) {
       })}
       <path d="M28 162 H172 L150 190 H50 Z" fill="#8a5a44" />
       <path d="M28 162 H172 L168 168 H32 Z" fill={GLOW} />
+      </g>
       <rect y="188" width={W} height="92" fill={DEEP} />
       <Ripples y={194} fill="#8fc7d4" />
       {color ? (

@@ -1,4 +1,4 @@
-import { W, H, FONT, NIGHT, DEEP, GLOW, fitSize } from '../cardArt.js';
+import { W, H, FONT, NIGHT, DEEP, GLOW, fitSize } from '../../cards/cardArt.js';
 
 // Every face is a full-bleed 200x280 drawing. No clip paths, gradients or ids: a card is cloned
 // while it flies, and url(#id) references break in the clone.
@@ -33,11 +33,11 @@ export function Title({ lines, x, y, width, size, fill, anchor = 'middle' }) {
 }
 
 export function Stars({ points, fill = '#fff' }) {
-  return points.map(([x, y, r = 1.3]) => <circle key={`${x}-${y}`} cx={x} cy={y} r={r} fill={fill} opacity="0.75" />);
+  return points.map(([x, y, r = 1.3], i) => <circle key={`${x}-${y}`} className={`m-twinkle m-d${i % 4}`} cx={x} cy={y} r={r} fill={fill} opacity="0.75" />);
 }
 
 export function Ripples({ y, fill }) {
-  return [[20, 0, 34], [92, 6, 46], [150, 1, 26], [52, 13, 30]].map(([x, dy, w]) => (
-    <rect key={x} x={x} y={y + dy} width={w} height="2" rx="1" fill={fill} opacity="0.5" />
+  return [[20, 0, 34], [92, 6, 46], [150, 1, 26], [52, 13, 30]].map(([x, dy, w], i) => (
+    <rect key={x} className={`m-ripple m-d${i}`} x={x} y={y + dy} width={w} height="2" rx="1" fill={fill} opacity="0.5" />
   ));
 }

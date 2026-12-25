@@ -1,6 +1,6 @@
 import { useState, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { cardById, canBeColor } from '@shared/cards.js';
+import { cardById, canBeColor, ACTION_NAMES } from '@shared/cards.js';
 import { useAppStore } from '../store/useAppStore.js';
 import { send } from '../net/connection.js';
 import { playCard } from '../game/promptEngine.js';
@@ -16,8 +16,6 @@ import CardViewer from '../cards/CardViewer.jsx';
 import PayTray from '../game/PayTray.jsx';
 import Icon from '../ui/Icon.jsx';
 
-const ACTION_LABELS = { rent: 'Rent', birthday: "Street Party", debtCollector: 'Last Call', slyDeal: 'Light Fingers', forcedDeal: 'Swap Meet', dealBreaker: 'Clean Sweep' };
-
 function statusFor(view) {
   if (view.pending) {
     const actor = view.players.find((p) => p.id === view.pending.actor);
@@ -25,7 +23,7 @@ function statusFor(view) {
       .filter(([, t]) => t.status !== 'done')
       .map(([pid]) => (view.players.find((p) => p.id === pid) || {}).name)
       .join(', ');
-    return `${actor?.name} played ${ACTION_LABELS[view.pending.type] || view.pending.type}${view.pending.amount ? ` for ${view.pending.amount}g` : ''} — waiting on ${waiting}`;
+    return `${actor?.name} played ${ACTION_NAMES[view.pending.type] || view.pending.type}${view.pending.amount ? ` for ${view.pending.amount}g` : ''} — waiting on ${waiting}`;
   }
   if (view.turn === view.you) return `Your turn — ${view.playsLeft} play${view.playsLeft === 1 ? '' : 's'} left`;
   return `${(view.players.find((p) => p.id === view.turn) || {}).name}'s turn`;
@@ -108,11 +106,11 @@ export default function GameScreen() {
     if (!view || !resp || haveJSN) return;
     const p = resp.pending;
     const actor = view.players.find((x) => x.id === p.actor);
-    const label = ACTION_LABELS[p.type] || p.type;
+    const label = ACTION_NAMES[p.type] || p.type;
     if (!resp.isTarget) {
       const t = view.players.find((x) => x.id === resp.targetId);
       send({ type: 'respond', action: 'accept', targetId: resp.targetId });
-      pushToast(`${t?.name} said Not Tonight — your ${label} was cancelled`);
+      pushToast(`${t?.name} said ${ACTION_NAMES.justSayNo} — your ${label} was cancelled`);
       return;
     }
     if (MONEY_PENDING.has(p.type)) {
@@ -123,7 +121,7 @@ export default function GameScreen() {
       return; // otherwise the pay tray opens
     }
     send({ type: 'respond', action: 'accept' });
-    pushToast(`${actor?.name} played ${label} on you — no Not Tonight in hand`);
+    pushToast(`${actor?.name} played ${label} on you — no ${ACTION_NAMES.justSayNo} in hand`);
   }, [resp?.sig, haveJSN]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Owing money opens the pay tray.

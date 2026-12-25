@@ -1,4 +1,4 @@
-import { GLOW } from '../cardArt.js';
+import { GLOW } from '../../cards/cardArt.js';
 
 // Each district has its own roofline, so a set can be told apart without its colour.
 // A building is [x, width, height, roof]; everything stands on y = 0.
@@ -27,7 +27,7 @@ function Building({ x, w, h, roof, fill }) {
     step: <path d={`M${x} ${t} V${t - 6} H${x + w * 0.2} V${t - 12} H${x + w * 0.36} V${t - 19} H${x + w * 0.64} V${t - 12} H${x + w * 0.8} V${t - 6} H${r} V${t} Z`} fill={fill} />,
     awning: <path d={`M${x - 3} ${t + 5} L${x + 4} ${t - 9} H${r - 4} L${r + 3} ${t + 5} Z`} fill={fill} />,
     mast: <path d={`M${c - 1.2} ${t} V${t - 34} H${c + 1.2} V${t} Z M${c + 3} ${t - 31} L${c + 19} ${t - 6} H${c + 3} Z`} fill={fill} />,
-    mill: <g fill={fill}><path d={`M${x} ${t} L${c} ${t - 12} L${r} ${t} Z`} />{[25, 115, 205, 295].map((a) => <rect key={a} x={c - 2.5} y={t - 30} width="5" height="25" transform={`rotate(${a} ${c} ${t - 4})`} />)}</g>,
+    mill: <g fill={fill}><path d={`M${x} ${t} L${c} ${t - 12} L${r} ${t} Z`} /><g className="m-turn" style={{ transformOrigin: `${c}px ${t - 4}px` }}>{[25, 115, 205, 295].map((a) => <rect key={a} x={c - 2.5} y={t - 30} width="5" height="25" transform={`rotate(${a} ${c} ${t - 4})`} />)}</g></g>,
     tank: <path d={`M${x - 3} ${t} V${t - 16} Q${c} ${t - 28} ${r + 3} ${t - 16} V${t} Z`} fill={fill} />,
     beacon: <path d={`M${x + 3} ${t} V${t - 11} L${c} ${t - 21} L${r - 3} ${t - 11} V${t} Z`} fill={fill} />,
   }[roof];
@@ -46,8 +46,8 @@ export default function Skyline({ district, y, fill, scale = 1, lit = true }) {
     <g transform={`translate(0 ${y}) scale(1 ${scale})`}>
       {town.map(([x, w, h, roof]) => <Building key={x} x={x} w={w} h={h} roof={roof} fill={fill} />)}
       {lit && town.filter(([, , , roof]) => roof !== 'tree').flatMap(([x, w, h, roof], i) => (
-        [0.25, 0.62].filter((_, k) => (i + k) % 3 !== 2).map((f) => (
-          <rect key={`${x}-${f}`} x={x + w * f} y={roof === 'boat' ? -h - 10 : -h + 7} width="5" height="7" rx="1" fill={GLOW} />
+        [0.25, 0.62].filter((_, k) => (i + k) % 3 !== 2).map((f, k) => (
+          <rect key={`${x}-${f}`} className={`m-twinkle m-d${(i + k * 2) % 4}`} x={x + w * f} y={roof === 'boat' ? -h - 10 : -h + 7} width="5" height="7" rx="1" fill={GLOW} />
         ))
       ))}
     </g>
