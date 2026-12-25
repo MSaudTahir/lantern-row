@@ -3,7 +3,8 @@
 //
 // A connection is `{ send(msg), remember?() , roomId, pid }`. The hub sets roomId and pid; `remember`
 // is called when they change, for a host that must survive being put to sleep. `save(record)` and
-// `drop(roomId)` are called after anything worth keeping changed.
+// `drop(roomId)` are called after anything worth keeping changed. `players` (server/players.js) is
+// optional; with it, a connection that has a `device` id is remembered between visits.
 import { deckFor, isPack, MAX_PLAYERS } from '../shared/cards.js';
 import { ICONS } from '../shared/icons.js';
 import { createGame, reduce, DEFAULT_RULES } from './game.js';
@@ -24,7 +25,7 @@ const hex = (n) => Array.from(bytes(n), (b) => b.toString(16).padStart(2, '0')).
 // the server never trusts that: a name goes on everyone's screen.
 const cleanName = (raw) => String(raw || '').replace(/[^A-Za-z0-9]/g, '').slice(0, 16);
 
-export function createHub({ save = () => {}, drop = () => {}, now = Date.now } = {}) {
+export function createHub({ save = () => {}, drop = () => {}, now = Date.now, players = null } = {}) {
   const rooms = new Map();       // roomId -> room
   const tokens = new Map();      // token -> { roomId, pid }
   const home = new Set();        // connections not in a room, who get the list of open games
@@ -85,6 +86,27 @@ export function createHub({ save = () => {}, drop = () => {}, now = Date.now } =
     for (const conn of home) conn.send(payload);
   }
 
+  /* ---------- who somebody is, from one visit to the next ---------- */
+
+  // Only ever sent to the device itself.
+  function sendProfile(conn) {
+    if (players && conn.device) conn.send({ type: 'profile', player: players.get(conn.device) });
+  }
+
+  // A player with two tabs at one table has still played one game.
+  function countGame(room) {
+    if (!players) return;
+    const won = new Map();
+    for (const p of room.players) if (p.device) won.set(p.device, won.get(p.device) || p.id === room.gameState.winner);
+    for (const [device, win] of won) players.addGame(device, win);
+    for (const conn of room.sockets.values()) sendProfile(conn);
+  }
+
+  // Remembering people is an extra: if the disk fails, the game goes on without it.
+  function quietly(fn) {
+    try { fn(); } catch (err) { console.error('players:', err.message); }
+  }
+
   /* ---------- who is where ---------- */
 
   function place(conn, roomId, pid) {
@@ -112,7 +134,7 @@ export function createHub({ save = () => {}, drop = () => {}, now = Date.now } =
     detach(conn);
     const pid = hex(6);
     const token = hex(16);
-    room.players.push({ id: pid, name, icon: ICONS.includes(icon) ? icon : ICONS[room.players.length] });
+    room.players.push({ id: pid, name, icon: ICONS.includes(icon) ? icon : ICONS[room.players.length], device: conn.device });
     room.sockets.set(pid, conn);
     room.connected.set(pid, true);
     tokens.set(token, { roomId: room.id, pid });
@@ -133,7 +155,7 @@ export function createHub({ save = () => {}, drop = () => {}, now = Date.now } =
 
   const makeRoom = (id, extra) => ({
     id,
-    players: [],           // [{ id, name, icon }] in join order
+    players: [],           // [{ id, name, icon, device }] in join order; `device` is private, never send it
     connected: new Map(),  // pid -> bool
     sockets: new Map(),    // pid -> connection
     hostId: null,
@@ -189,6 +211,16 @@ export function createHub({ save = () => {}, drop = () => {}, now = Date.now } =
       broadcastLobby(room);
       broadcastRoomList();
     },
+  };
+
+  // Your own record, from any screen.
+  const playerMoves = {
+    saveProfile(conn, msg) {
+      const name = cleanName(msg.name);
+      if (name) players.save(conn.device, name, msg.icon, msg);
+    },
+    clearGames: (conn) => players.clearGames(conn.device),
+    forgetMe: (conn) => players.forget(conn.device),
   };
 
   // Running a room. Anything not listed here is a game move.
@@ -287,13 +319,19 @@ export function createHub({ save = () => {}, drop = () => {}, now = Date.now } =
 
   function handle(conn, msg) {
     if (Object.hasOwn(lobbyMoves, msg.type)) { lobbyMoves[msg.type](conn, msg); return; }
+    if (Object.hasOwn(playerMoves, msg.type)) {
+      if (players && conn.device) quietly(() => { playerMoves[msg.type](conn, msg); sendProfile(conn); });
+      return;
+    }
     const room = rooms.get(conn.roomId);
     if (!room) throw new Error('Not in a game. Host or join one first.');
     if (Object.hasOwn(roomMoves, msg.type)) { roomMoves[msg.type](conn, room, msg); return; }
     if (room.phase !== 'playing') throw new Error('Game is not in progress');
     room.gameState = reduce(room.gameState, conn.pid, msg);
-    if (room.gameState.phase === 'over') room.phase = 'over';
+    const over = room.gameState.phase === 'over';
+    if (over) room.phase = 'over';
     broadcastViews(room);
+    if (over) quietly(() => countGame(room));
   }
 
   function allowed(conn) {
@@ -323,7 +361,7 @@ export function createHub({ save = () => {}, drop = () => {}, now = Date.now } =
   return {
     rooms,
 
-    open(conn) { place(conn, null, null); },
+    open(conn) { place(conn, null, null); quietly(() => sendProfile(conn)); },
 
     // Takes the raw text, so every host gets the same limits.
     message(conn, raw) {

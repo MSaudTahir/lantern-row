@@ -6,6 +6,8 @@ import zlib from 'node:zlib';
 import { fileURLToPath } from 'node:url';
 import { WebSocketServer } from 'ws';
 import { createHub } from './hub.js';
+import { createPlayers, deviceCookie, deviceFrom } from './players.js';
+import { openDatabase } from './sqlite.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.join(__dirname, '..');
@@ -58,6 +60,12 @@ const server = http.createServer((req, res) => {
     res.end('Bad request');
     return;
   }
+  if (urlPath === '/device') {
+    const secure = /^https/.test(req.headers['x-forwarded-proto'] || ''); // behind a tunnel or proxy
+    res.writeHead(204, { 'Set-Cookie': deviceCookie(req.headers.cookie, secure), 'Cache-Control': 'no-store' });
+    res.end();
+    return;
+  }
   if (urlPath === '/') urlPath = '/index.html';
 
   const filePath = safeJoin(CLIENT_DIST, urlPath);
@@ -95,11 +103,14 @@ const server = http.createServer((req, res) => {
 
 // --- WebSocket wiring: everything about rooms is in server/hub.js ---
 
-const hub = createHub();
+// A file for each port, so a test server never touches the real one.
+const run = await openDatabase(process.env.PLAYERS_DB || path.join(ROOT, 'data', `players-${PORT}.db`));
+const hub = createHub({ players: run && createPlayers(run) });
 const wss = new WebSocketServer({ server, path: '/ws', maxPayload: 16 * 1024 });
 
-wss.on('connection', (ws) => {
+wss.on('connection', (ws, req) => {
   const conn = {
+    device: deviceFrom(req.headers.cookie),
     send(msg) { if (ws.readyState === ws.OPEN) ws.send(typeof msg === 'string' ? msg : JSON.stringify(msg)); },
   };
   hub.open(conn);

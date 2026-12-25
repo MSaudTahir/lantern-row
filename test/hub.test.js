@@ -2,6 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHub } from '../server/hub.js';
 import { ICONS } from '../shared/icons.js';
+import { cardById } from '../shared/cards.js';
+import { createPlayers, deviceCookie, deviceFrom } from '../server/players.js';
+import { openDatabase } from '../server/sqlite.js';
 
 function setup() {
   const saved = new Map();
@@ -110,4 +113,114 @@ test('a player picture is kept, shown to the table, and never anything we do not
   assert.ok(ICONS.includes(b.icon));
   say(hub, ann, { type: 'start' });
   assert.deepEqual(Object.values(ben.last('view').icons), [a.icon, b.icon]);
+});
+
+/* ---------- remembering devices ---------- */
+
+const run = await openDatabase(':memory:');
+const remembers = { skip: run ? false : 'this Node has no SQLite' };
+const DEVICE = { ann: 'a'.repeat(32), ben: 'b'.repeat(32) };
+
+function withPlayers(opts = {}) {
+  run('DROP TABLE IF EXISTS players');
+  let time = 1000;
+  const players = createPlayers(run, { now: () => time, ...opts });
+  const hub = createHub({ now: () => time, players });
+  const visit = (device) => {
+    const conn = { device, got: [], send(m) { this.got.push(m); } };
+    conn.last = (type) => conn.got.findLast((m) => m.type === type);
+    hub.open(conn);
+    return conn;
+  };
+  return { hub, players, visit, tick: (ms) => { time += ms; } };
+}
+
+test('a device gets its name, picture and counts back on the next visit', remembers, () => {
+  const { hub, visit } = withPlayers();
+  const first = visit(DEVICE.ann);
+  assert.equal(first.last('profile').player, null, 'nothing is kept until it is offered');
+  say(hub, first, { type: 'saveProfile', name: 'Ann<b>', icon: ICONS[3], games: 5, wins: 9, streak: 2 });
+  assert.deepEqual({ ...visit(DEVICE.ann).last('profile').player }, { name: 'Annb', icon: ICONS[3], games: 5, wins: 5, streak: 2 });
+  say(hub, first, { type: 'saveProfile', name: 'Anna', icon: 'nonsense', games: 500, wins: 500 });
+  assert.deepEqual({ ...visit(DEVICE.ann).last('profile').player }, { name: 'Anna', icon: ICONS[3], games: 5, wins: 5, streak: 2 }, 'a browser cannot raise its own counts later');
+  assert.equal(visit(DEVICE.ben).last('profile').player, null, 'and nobody else gets it');
+});
+
+test('the server counts a finished game, once per device', remembers, () => {
+  const { hub, players, visit } = withPlayers();
+  const [ann, tab, ben, eve] = [visit(DEVICE.ann), visit(DEVICE.ann), visit(DEVICE.ben), visit(null)];
+  say(hub, ann, { type: 'saveProfile', name: 'Ann', icon: ICONS[0] });
+  say(hub, ben, { type: 'saveProfile', name: 'Ben', icon: ICONS[1], games: 3, wins: 3, streak: 3 });
+  say(hub, ann, { type: 'hostGame', name: 'Ann' });
+  const roomId = ann.last('joined').roomId;
+  for (const c of [tab, ben, eve]) say(hub, c, { type: 'joinRoom', name: 'P', roomId });
+  say(hub, ann, { type: 'start' });
+  const g = hub.rooms.get(roomId).gameState;
+  const me = g.players.find((p) => p.id === g.turn);
+  const all = Array.from({ length: 106 }, (_, i) => cardById(`c${i}`));
+  me.sets = ['red', 'brown', 'green'].map((color) => ({ color, cards: all.filter((c) => c.kind === 'property' && c.colors !== 'any' && c.colors.length === 1 && c.colors[0] === color).slice(0, 3).map((c) => c.id), house: null, hotel: null }));
+  me.hand = [all.find((c) => c.kind === 'money').id];
+  g.playsLeft = 3;
+  const winner = [ann, tab, ben, eve].find((c) => c.pid === me.id);
+  say(hub, winner, { type: 'bank', cardId: me.hand[0] });
+  assert.equal(hub.rooms.get(roomId).phase, 'over', JSON.stringify(winner.got.at(-1)).slice(0, 200));
+  const annWon = winner === ann || winner === tab;
+  assert.deepEqual({ ...players.get(DEVICE.ann) }, { name: 'Ann', icon: ICONS[0], games: 1, wins: annWon ? 1 : 0, streak: annWon ? 1 : 0 });
+  assert.equal(players.get(DEVICE.ben).games, 4);
+  assert.equal(players.get(DEVICE.ben).streak, winner === ben ? 4 : 0);
+  assert.equal(ben.last('profile').player.games, 4, 'and tells them');
+  assert.ok(!eve.last('profile'), 'a browser without an id is left alone');
+  const sent = JSON.stringify([ann, tab, ben, eve].map((c) => c.got));
+  assert.ok(!sent.includes(DEVICE.ann) && !sent.includes(DEVICE.ben), 'a device id never leaves the server');
+});
+
+test('counts can be cleared, and a deleted record stays deleted', remembers, () => {
+  const { hub, players, visit } = withPlayers();
+  const ann = visit(DEVICE.ann);
+  say(hub, ann, { type: 'saveProfile', name: 'Ann', icon: ICONS[0], games: 4, wins: 1 });
+  say(hub, ann, { type: 'clearGames' });
+  assert.equal(ann.last('profile').player.games, 0);
+  say(hub, ann, { type: 'forgetMe' });
+  assert.equal(ann.last('profile').player, null);
+  players.addGame(DEVICE.ann, true);
+  assert.equal(players.get(DEVICE.ann), null);
+});
+
+test('old records go, and a full server says no without losing anyone', remembers, () => {
+  const { players, tick } = withPlayers({ max: 2 });
+  players.save('1', 'One', ICONS[0]);
+  tick(300 * 864e5);
+  players.save('2', 'Two', ICONS[0]);
+  players.save('3', 'Three', ICONS[0]);
+  assert.ok(players.get('2') && !players.get('3'));
+  assert.ok(players.get('1'), 'and a visit renews it');
+  tick(200 * 864e5);
+  players.save('4', 'Four', ICONS[0]);
+  assert.ok(players.get('1') && !players.get('4'));
+  tick(401 * 864e5);
+  players.save('4', 'Four', ICONS[0]);
+  assert.ok(players.get('4') && !players.get('2'));
+});
+
+test('a failing disk does not stop a game', () => {
+  const broken = () => { throw new Error('disk full'); };
+  const hub = createHub({ players: { get: broken, save: broken, addGame: broken } });
+  const conn = { device: DEVICE.ann, got: [], send(m) { this.got.push(m); } };
+  const quiet = console.error;
+  console.error = () => {};
+  try {
+    hub.open(conn);
+    say(hub, conn, { type: 'saveProfile', name: 'Ann' });
+    say(hub, conn, { type: 'hostGame', name: 'Ann' });
+  } finally { console.error = quiet; }
+  assert.ok(conn.got.some((m) => m.type === 'lobby') && !conn.got.some((m) => m.type === 'error'));
+});
+
+test('the cookie is private to the server, renewed as it is, and replaced when odd', () => {
+  const made = deviceCookie('', true);
+  assert.match(made, /^third-set=[0-9a-f]{32}; .*HttpOnly; SameSite=Lax; Secure$/);
+  const id = deviceFrom(`a=1; ${made.split(';')[0]}`);
+  assert.equal(deviceFrom(deviceCookie(`third-set=${id}`, false)), id);
+  assert.ok(!deviceCookie('', false).includes('Secure'), 'plain http on a home network still works');
+  for (const odd of [undefined, '', 'third-set=', "third-set=' OR 1=1", `third-set=${'g'.repeat(32)}`]) assert.equal(deviceFrom(odd), null);
 });

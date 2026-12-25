@@ -39,7 +39,7 @@ export default defineConfig({
         globIgnores: ['assets/deck-*'],
         runtimeCaching: [{ urlPattern: /\/assets\/deck-/, handler: 'CacheFirst', options: { cacheName: 'decks', expiration: { maxEntries: 40 } } }],
         cleanupOutdatedCaches: true,
-        navigateFallbackDenylist: [/^\/ws/],
+        navigateFallbackDenylist: [/^\/ws/, /^\/device/],
       },
     }),
   ],
@@ -52,6 +52,7 @@ export default defineConfig({
     fs: { allow: [path.resolve(__dirname, '..')] },
     proxy: {
       '/ws': { target: 'ws://localhost:3000', ws: true },
+      '/device': 'http://localhost:3000',
     },
   },
   build: {

@@ -4,6 +4,7 @@
 // needs after waking is in its storage or attached to the sockets.
 import { DurableObject } from 'cloudflare:workers';
 import { createHub } from './hub.js';
+import { createPlayers, deviceCookie, deviceFrom } from './players.js';
 
 const SWEEP_MS = 60 * 1000;
 const PER_ADDRESS = 40; // connections from one address: a full classroom, not a flood
@@ -13,6 +14,7 @@ export class Hub extends DurableObject {
     super(ctx, env);
     this.conns = new Map(); // WebSocket -> the hub's connection
     this.hub = createHub({
+      players: createPlayers((sql, ...values) => ctx.storage.sql.exec(sql, ...values).toArray()),
       save: (room) => ctx.storage.kv.put(`room:${room.id}`, room),
       drop: (id) => ctx.storage.kv.delete(`room:${id}`),
     });
@@ -34,8 +36,9 @@ export class Hub extends DurableObject {
       conn = {
         roomId: seat?.roomId ?? null,
         pid: seat?.pid ?? null,
+        device: seat?.device ?? null,
         send(msg) { try { ws.send(typeof msg === 'string' ? msg : JSON.stringify(msg)); } catch { /* already gone */ } },
-        remember() { try { ws.serializeAttachment({ roomId: conn.roomId, pid: conn.pid }); } catch { /* already gone */ } },
+        remember() { try { ws.serializeAttachment({ roomId: conn.roomId, pid: conn.pid, device: conn.device }); } catch { /* already gone */ } },
       };
       this.conns.set(ws, conn);
     }
@@ -47,7 +50,7 @@ export class Hub extends DurableObject {
     if (this.ctx.getWebSockets(address).length >= PER_ADDRESS) return new Response('Too many connections', { status: 429 });
     const { 0: client, 1: server } = new WebSocketPair();
     this.ctx.acceptWebSocket(server, [address]);
-    this.hub.open(this.connFor(server));
+    this.hub.open(this.connFor(server, { device: deviceFrom(request.headers.get('Cookie')) }));
     return new Response(null, { status: 101, webSocket: client });
   }
 
@@ -77,6 +80,9 @@ export default {
       if (url.protocol === 'http:' && url.hostname !== 'localhost') {
         url.protocol = 'https:';
         return Response.redirect(url.href, 301);
+      }
+      if (url.pathname === '/device') {
+        return new Response(null, { status: 204, headers: { 'Set-Cookie': deviceCookie(request.headers.get('Cookie'), url.protocol === 'https:'), 'Cache-Control': 'no-store' } });
       }
       return env.ASSETS.fetch(request);
     }

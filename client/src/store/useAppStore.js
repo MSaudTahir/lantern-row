@@ -53,6 +53,11 @@ export const useAppStore = create((set, get) => ({
   icon: firstIcon(),
   setName: (raw) => { const name = raw.replace(/[^A-Za-z0-9]/g, '').slice(0, 16); writePref('md-name', name); set({ name }); },
   setIcon: (icon) => { writePref('md-icon', icon); set({ icon }); },
+  // Whether the server remembers you: null while it hasn't said (or can't), then true or false.
+  saved: null,
+  setSaved: (saved) => set({ saved }),
+  wantsSaving: readPref('md-save', 'on') === 'on',
+  setWantsSaving: (v) => { writePref('md-save', v ? 'on' : 'off'); set({ wantsSaving: v }); },
   opened: false, // the opening has finished or was skipped
 
   profile: readProfile(),

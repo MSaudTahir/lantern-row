@@ -46,6 +46,8 @@ For development (auto-rebuilding client, no separate build step needed), run `bu
   progress after half an hour, so a closed tab never strands a room in the list.
 - Refreshing your browser mid-game rejoins your same seat in the same room (remembered in
   `localStorage`).
+- The server remembers each browser's name, picture, and games won and played in `data/`, with no login.
+  Anyone can delete theirs from the profile tab. `data/` is never committed.
 - If the server restarts, all games are lost — this is meant for a single sitting.
 - On a phone, "Add to Home Screen" installs it as a standalone app (PWA) with its own icon.
 - The host sets the house rules in the lobby: how many full sets win, and optionally how much

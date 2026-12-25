@@ -1,5 +1,6 @@
-// What the home screen remembers about you. It lives in this browser only: the server never sees
-// it, so it is a keepsake and not a score anyone else should trust.
+// What the home screen remembers about you. The people you played, your last game and your cards stay
+// in this browser. The three counts are also kept by the server (server/players.js), whose numbers
+// win: `withCounts` puts them in place. Until it answers, or with saving off, the browser counts.
 const KEY = 'md-profile';
 const EMPTY = { games: 0, wins: 0, streak: 0, people: {}, last: null, faves: null };
 const PEOPLE_KEPT = 12;
@@ -26,6 +27,8 @@ export function addGame(profile, { won, winner, others, at }) {
     last: { won, winner, others, at },
   };
 }
+
+export const withCounts = (profile, { games, wins, streak }) => ({ ...profile, games, wins, streak });
 
 // Forgets games and people, but keeps the cards you chose.
 export const clearHistory = (profile) => ({ ...EMPTY, faves: profile.faves });

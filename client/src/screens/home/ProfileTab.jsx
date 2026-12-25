@@ -1,5 +1,5 @@
 import { useAppStore } from '../../store/useAppStore.js';
-import { clearHistory } from '../../store/profile.js';
+import { deleteFromServer, forgetGames, saveOnServer } from '../../net/device.js';
 import IconPicker from '../../ui/IconPicker.jsx';
 import InstallCard from '../../ui/InstallCard.jsx';
 import NameField from '../../ui/NameField.jsx';
@@ -8,10 +8,14 @@ import { lastGame } from './story.js';
 
 export default function ProfileTab() {
   const profile = useAppStore((s) => s.profile);
-  const updateProfile = useAppStore((s) => s.updateProfile);
+  const saved = useAppStore((s) => s.saved);
+  const wantsSaving = useAppStore((s) => s.wantsSaving);
   const people = Object.entries(profile.people).sort((a, b) => b[1].at - a[1].at).slice(0, 5);
   function forget() {
-    if (confirm('Forget your games and the people you played with? Your cards stay.')) updateProfile(clearHistory);
+    if (confirm('Forget your games and the people you played with? Your cards stay.')) forgetGames();
+  }
+  function remove() {
+    if (confirm('Delete your name, picture and counts from the server? They stay in this browser.')) deleteFromServer();
   }
   return (
     <div className="profile-tab scroll-y">
@@ -30,13 +34,15 @@ export default function ProfileTab() {
           </dl>
           {profile.games === 0 ? <p className="hint tight">Finish a game and it shows up here, with who you played.</p> : (
             <>
-              <p className="home-line">{lastGame(profile.last)}</p>
+              {profile.last && <p className="home-line">{lastGame(profile.last)}</p>}
               <div className="home-people">
                 {people.map(([who, p]) => <span key={who}><b>{who}</b> {p.games} {p.games === 1 ? 'game' : 'games'}</span>)}
               </div>
-              <p className="hint tight">Kept in this browser only. <button className="text-btn" onClick={forget}>Forget it</button></p>
+              <p className="hint tight"><button className="text-btn" onClick={forget}>Forget these games</button></p>
             </>
           )}
+          {saved && <p className="hint tight">Your name, picture and counts are saved on the server for this browser, with no login. <button className="text-btn" onClick={remove}>Delete them</button></p>}
+          {saved === false && !wantsSaving && <p className="hint tight">Kept in this browser only. <button className="text-btn" onClick={saveOnServer}>Save on the server</button></p>}
         </section>
         <InstallCard />
       </div>

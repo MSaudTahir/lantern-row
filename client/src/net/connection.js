@@ -3,6 +3,7 @@ import { loadPack, packReady } from '../packs/index.js';
 import { addGame } from '../store/profile.js';
 import { useAppStore } from '../store/useAppStore.js';
 import { reducedMotion, snapshot } from '../table/flight.js';
+import { getDevice, onProfile } from './device.js';
 
 let ws = null;
 let reconnectTimer = null;
@@ -69,6 +70,10 @@ function handle(msg) {
     case 'joined': {
       localStorage.setItem('md-token', msg.token);
       store.setIdentity(msg.pid, msg.roomId);
+      break;
+    }
+    case 'profile': {
+      onProfile(msg.player);
       break;
     }
     case 'error':
@@ -140,8 +145,9 @@ function watchNetwork() {
   setInterval(checkLine, PING_EVERY);
 }
 
-export function connect() {
+export async function connect() {
   watchNetwork();
+  await getDevice(); // the socket carries the cookie, so it has to be there first
   if (ws && (ws.readyState === WebSocket.OPEN || ws.readyState === WebSocket.CONNECTING)) return;
   ws = new WebSocket(wsUrl());
 

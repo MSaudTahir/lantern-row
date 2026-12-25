@@ -908,7 +908,7 @@ by port or by `PORT=3400` in `/proc/<pid>/environ`, never by process name.
 - **Pictures** (`shared/icons.js`, `ui/Avatar.jsx`): twelve presets. The id is sent with `hostGame` and
   `joinRoom` as `icon`; the hub lets only known ids through and sends them back in `lobby`, `roomList`
   (`hostIcon`) and beside each `view` (`icons`). The rules engine never sees them. Name and picture
-  live in the browser, like the rest of the profile: there are no accounts.
+  live in the browser and, since §28, on the server too.
 - **The hand under a finger.** While it spins, cards follow the finger exactly, one move per screen
   refresh, with no easing and no redrawing; easing towards a moving target is what shook them on an
   iPhone. Pulling a card up out of a spin picks it up. A touch the phone takes away plays nothing.
@@ -957,3 +957,22 @@ by port or by `PORT=3400` in `/proc/<pid>/environ`, never by process name.
   hints, toasts, captions, the room code. The rays from the box covers sit behind every screen. Icons are a
   thick line with a tint inside (`T` in `ui/Icon.jsx`).
 - **The waiting room** keeps its buttons in a foot that never scrolls, and is two columns when wide.
+
+## 28. Addendum: remembering a browser, without a login
+
+- **What is kept** (`server/players.js`): a random id, name, picture, games, wins, streak and the day last
+  seen. Nothing else. Who you played, your last game and your chosen cards never leave the browser.
+- **The id** is a cookie page scripts can't read, handed out by `GET /device` before the first connection and
+  renewed on every visit. Browsers keep it when they tidy away a page's own storage, which is when a name
+  comes back. It is per browser and per address: the home server and Cloudflare each have their own records,
+  and clearing cookies starts afresh. It is private: never put `device` in a message or a log.
+- **One set of SQL, two hosts.** `createPlayers(run)` only needs a function that runs SQL. `server/sqlite.js`
+  opens `data/players-<port>.db` with Bun's or Node's own SQLite; Cloudflare uses the Durable Object's.
+  Without a database, or if the disk fails, the game goes on and the browser counts for itself.
+- **Counting** happens in the hub when a game ends, once per device. A browser's own counts are taken once,
+  when its record is made. Only the player sees these numbers; before showing them to others (a
+  leaderboard), start fresh, since that first import is the browser's word.
+- **Messages:** `saveProfile`, `clearGames`, `forgetMe`; the answer is `profile` with the record or null.
+- **Deleting** is on the profile tab. It also turns saving off for that browser, so a record is not remade.
+- Records unused for 400 days go when new ones are made. `scripts/checks/profile-test.mjs` covers all this
+  in a browser, and with `--cloudflare` against the Cloudflare runtime.
