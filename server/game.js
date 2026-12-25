@@ -2,10 +2,16 @@
 // createGame(playerIds, seed?) -> state
 // reduce(state, pid, msg) -> new state (throws Error on illegal move)
 
-import { buildDeck, cardById, shuffle, makeRng, isProperty, canBeColor, rentFor, COLORS, ACTION_NAMES } from '../shared/cards.js';
+import { buildDeck, cardById, shuffle, makeRng, isProperty, canBeColor, rentFor, COLORS, deckFor } from '../shared/cards.js';
 
 const HAND_LIMIT = 7;
 const PLAYS_PER_TURN = 3;
+
+// Wording for the log and errors, from the pack this game is played with.
+const actionName = (state, action) => deckFor(state.pack).ACTION_NAMES[action];
+const setName = (state, color) => deckFor(state.pack).COLORS[color].name;
+const cardName = (state, id) => deckFor(state.pack).cardById(id).name;
+const money = (state, n) => deckFor(state.pack).money(n);
 
 function clone(state) {
   return structuredClone(state);
@@ -119,7 +125,7 @@ function checkWin(state) {
       pushEvent(state, { type: 'win', pid: p.id });
       pushLog(
         state,
-        `${p.name} completed ${rules.setsToWin} full sets${rules.cashRequired ? ` with ${bankValue(p)}g banked` : ''} and wins the game!`,
+        `${p.name} completed ${rules.setsToWin} full sets${rules.cashRequired ? ` with ${money(state, bankValue(p))} banked` : ''} and wins the game!`,
         p.id,
         'win'
       );
@@ -137,7 +143,7 @@ function bankValue(player) {
   return player.bank.reduce((t, id) => t + cardById(id).value, 0);
 }
 
-export function createGame(playersIn, seed, rulesIn) {
+export function createGame(playersIn, seed, rulesIn, packId) {
   const rules = { ...DEFAULT_RULES, ...(rulesIn || {}) };
   const rng = seed === undefined ? Math.random : makeRng(seed);
   const deckIds = buildDeck();
@@ -163,6 +169,7 @@ export function createGame(playersIn, seed, rulesIn) {
     pending: null,
     winner: null,
     rules,
+    pack: deckFor(packId).id,
     turnNo: 1,
     log: [],
     events: [],
@@ -173,7 +180,7 @@ export function createGame(playersIn, seed, rulesIn) {
   }
   // The opening player still takes the normal two-card draw for their turn.
   const opening = drawCards(state, players[0], 2);
-  const goal = `First to ${rules.setsToWin} full sets wins${rules.cashRequired ? `, with at least ${rules.cashRequired}g banked` : ''}.`;
+  const goal = `First to ${rules.setsToWin} full sets wins${rules.cashRequired ? `, with at least ${money(state, rules.cashRequired)} banked` : ''}.`;
   pushLog(state, `Game started with ${players.length} players. ${goal}`, players[0].id, 'turn');
   pushLog(state, `${players[0].name} drew ${opening.length} cards.`, players[0].id, 'turn');
   pushEvent(state, { type: 'draw', pid: state.turn, count: opening.length });
@@ -229,7 +236,7 @@ function handleBank(state, pid, msg) {
   player.bank.push(msg.cardId);
   state.playsLeft -= 1;
   pushEvent(state, { type: 'cardsMoved', cardIds: [msg.cardId], from: { pid, zone: 'hand' }, to: { pid, zone: 'bank' } });
-  pushLog(state, `${player.name} banked ${card.name} (${card.value}g). Bank now ${bankValue(player)}g.`, pid, 'money');
+  pushLog(state, `${player.name} banked ${cardName(state, msg.cardId)} (${money(state, card.value)}). Bank now ${money(state, bankValue(player))}.`, pid, 'money');
   checkWin(state);
 }
 
@@ -245,7 +252,7 @@ function handleProperty(state, pid, msg) {
   state.playsLeft -= 1;
   pushEvent(state, { type: 'cardsMoved', cardIds: [msg.cardId], from: { pid, zone: 'hand' }, to: { pid, zone: 'property', color: msg.color } });
   const full = stack.cards.length >= COLORS[msg.color].size;
-  pushLog(state, `${player.name} played ${card.name} to their ${COLORS[msg.color].name} set (${stack.cards.length}/${COLORS[msg.color].size})${full ? ' — FULL SET!' : ''}.`, pid, 'property');
+  pushLog(state, `${player.name} played ${cardName(state, msg.cardId)} to their ${setName(state, msg.color)} set (${stack.cards.length}/${COLORS[msg.color].size})${full ? ' — FULL SET!' : ''}.`, pid, 'property');
   checkWin(state);
 }
 
@@ -261,7 +268,7 @@ function handleMove(state, pid, msg) {
   removePropertyFromPlayer(state, player, msg.cardId);
   addPropertyToPlayer(player, msg.color, msg.cardId);
   pushEvent(state, { type: 'cardsMoved', cardIds: [msg.cardId], from: { pid, zone: 'property' }, to: { pid, zone: 'property', color: msg.color } });
-  pushLog(state, `${player.name} moved wild card ${card.name} to their ${COLORS[msg.color].name} set.`, pid, 'property');
+  pushLog(state, `${player.name} moved wild card ${cardName(state, msg.cardId)} to their ${setName(state, msg.color)} set.`, pid, 'property');
   checkWin(state);
 }
 
@@ -270,14 +277,14 @@ function handlePassGo(state, pid, msg) {
   requirePlays(state, 1);
   const player = findPlayer(state, pid);
   const card = cardById(msg.cardId);
-  if (card.action !== 'passGo') throw new Error(`Not a ${ACTION_NAMES.passGo} card`);
+  if (card.action !== 'passGo') throw new Error(`That card is not ${actionName(state, 'passGo')}`);
   removeFromHand(player, msg.cardId);
   state.discard.push(msg.cardId);
   state.playsLeft -= 1;
   const drawn = drawCards(state, player, 2);
   pushEvent(state, { type: 'cardsMoved', cardIds: [msg.cardId], from: { pid, zone: 'hand' }, to: { pid, zone: 'discard' } });
   pushEvent(state, { type: 'draw', pid, count: drawn.length });
-  pushLog(state, `${player.name} played ${ACTION_NAMES.passGo} and drew ${drawn.length} cards.`, pid, 'action');
+  pushLog(state, `${player.name} played ${actionName(state, 'passGo')} and drew ${drawn.length} cards.`, pid, 'action');
 }
 
 function handleHouse(state, pid, msg) {
@@ -285,7 +292,7 @@ function handleHouse(state, pid, msg) {
   requirePlays(state, 1);
   const player = findPlayer(state, pid);
   const card = cardById(msg.cardId);
-  if (card.action !== 'house') throw new Error(`Not a ${ACTION_NAMES.house} card`);
+  if (card.action !== 'house') throw new Error(`That card is not ${actionName(state, 'house')}`);
   const stack = player.sets[msg.stackIndex];
   if (!stack) throw new Error('Invalid stack');
   if (!stackFull(stack.color, stack)) throw new Error('Set is not full');
@@ -295,7 +302,7 @@ function handleHouse(state, pid, msg) {
   stack.house = msg.cardId;
   state.playsLeft -= 1;
   pushEvent(state, { type: 'cardsMoved', cardIds: [msg.cardId], from: { pid, zone: 'hand' }, to: { pid, zone: 'property', color: stack.color } });
-  pushLog(state, `${player.name} built a ${ACTION_NAMES.house} on their ${COLORS[stack.color].name} set (+3g rent).`, pid, 'property');
+  pushLog(state, `${player.name} built a ${actionName(state, 'house')} on their ${setName(state, stack.color)} set (+${money(state, 3)} rent).`, pid, 'property');
 }
 
 function handleHotel(state, pid, msg) {
@@ -303,18 +310,18 @@ function handleHotel(state, pid, msg) {
   requirePlays(state, 1);
   const player = findPlayer(state, pid);
   const card = cardById(msg.cardId);
-  if (card.action !== 'hotel') throw new Error(`Not a ${ACTION_NAMES.hotel} card`);
+  if (card.action !== 'hotel') throw new Error(`That card is not ${actionName(state, 'hotel')}`);
   const stack = player.sets[msg.stackIndex];
   if (!stack) throw new Error('Invalid stack');
   if (!stackFull(stack.color, stack)) throw new Error('Set is not full');
   if (stack.color === 'railroad' || stack.color === 'utility') throw new Error('Cannot build on railroad/utility');
-  if (!stack.house) throw new Error(`Needs a ${ACTION_NAMES.house} first`);
+  if (!stack.house) throw new Error(`Needs a ${actionName(state, 'house')} first`);
   if (stack.hotel) throw new Error('Already has a hotel');
   removeFromHand(player, msg.cardId);
   stack.hotel = msg.cardId;
   state.playsLeft -= 1;
   pushEvent(state, { type: 'cardsMoved', cardIds: [msg.cardId], from: { pid, zone: 'hand' }, to: { pid, zone: 'property', color: stack.color } });
-  pushLog(state, `${player.name} built a ${ACTION_NAMES.hotel} on their ${COLORS[stack.color].name} set (+4g rent).`, pid, 'property');
+  pushLog(state, `${player.name} built a ${actionName(state, 'hotel')} on their ${setName(state, stack.color)} set (+${money(state, 4)} rent).`, pid, 'property');
 }
 
 function bestStackAmount(player, color) {
@@ -370,7 +377,7 @@ function handleRent(state, pid, msg) {
   discardEvent(state, pid, [msg.cardId, ...doubleIds]);
   pushEvent(state, { type: 'action', pid, action: 'rent', cardId: msg.cardId, targetId: card.colors === 'any' ? msg.targetId : null });
   const who = card.colors === 'any' ? findPlayer(state, msg.targetId).name : 'everyone';
-  pushLog(state, `${player.name} charged ${who} ${amount}g rent for ${COLORS[msg.color].name}${doubleIds.length ? ` (${ACTION_NAMES.doubleRent} ×${doubleIds.length})` : ''}.`, pid, 'rent');
+  pushLog(state, `${player.name} charged ${who} ${money(state, amount)} rent for ${setName(state, msg.color)}${doubleIds.length ? ` (${actionName(state, 'doubleRent')} ×${doubleIds.length})` : ''}.`, pid, 'rent');
 }
 
 function handleBirthday(state, pid, msg) {
@@ -378,7 +385,7 @@ function handleBirthday(state, pid, msg) {
   requirePlays(state, 1);
   const player = findPlayer(state, pid);
   const card = cardById(msg.cardId);
-  if (card.action !== 'birthday') throw new Error(`Not a ${ACTION_NAMES.birthday} card`);
+  if (card.action !== 'birthday') throw new Error(`That card is not ${actionName(state, 'birthday')}`);
   removeFromHand(player, msg.cardId);
   state.discard.push(msg.cardId);
   state.playsLeft -= 1;
@@ -386,7 +393,7 @@ function handleBirthday(state, pid, msg) {
   makePending(state, 'birthday', pid, 2, {}, targetIds);
   discardEvent(state, pid, [msg.cardId]);
   pushEvent(state, { type: 'action', pid, action: 'birthday', cardId: msg.cardId, targetId: null });
-  pushLog(state, `${player.name} played ${ACTION_NAMES.birthday} — everyone owes them 2g.`, pid, 'action');
+  pushLog(state, `${player.name} played ${actionName(state, 'birthday')} — everyone owes them ${money(state, 2)}.`, pid, 'action');
 }
 
 function handleDebtCollector(state, pid, msg) {
@@ -394,7 +401,7 @@ function handleDebtCollector(state, pid, msg) {
   requirePlays(state, 1);
   const player = findPlayer(state, pid);
   const card = cardById(msg.cardId);
-  if (card.action !== 'debtCollector') throw new Error(`Not a ${ACTION_NAMES.debtCollector} card`);
+  if (card.action !== 'debtCollector') throw new Error(`That card is not ${actionName(state, 'debtCollector')}`);
   if (!state.players.find((p) => p.id === msg.targetId) || msg.targetId === pid) throw new Error('Invalid target');
   removeFromHand(player, msg.cardId);
   state.discard.push(msg.cardId);
@@ -402,7 +409,7 @@ function handleDebtCollector(state, pid, msg) {
   makePending(state, 'debtCollector', pid, 5, {}, [msg.targetId]);
   discardEvent(state, pid, [msg.cardId]);
   pushEvent(state, { type: 'action', pid, action: 'debtCollector', cardId: msg.cardId, targetId: msg.targetId });
-  pushLog(state, `${player.name} played ${ACTION_NAMES.debtCollector} on ${findPlayer(state, msg.targetId).name} for 5g.`, pid, 'action');
+  pushLog(state, `${player.name} played ${actionName(state, 'debtCollector')} on ${findPlayer(state, msg.targetId).name} for ${money(state, 5)}.`, pid, 'action');
 }
 
 function handleSlyDeal(state, pid, msg) {
@@ -410,19 +417,19 @@ function handleSlyDeal(state, pid, msg) {
   requirePlays(state, 1);
   const player = findPlayer(state, pid);
   const card = cardById(msg.cardId);
-  if (card.action !== 'slyDeal') throw new Error(`Not a ${ACTION_NAMES.slyDeal} card`);
+  if (card.action !== 'slyDeal') throw new Error(`That card is not ${actionName(state, 'slyDeal')}`);
   const target = findPlayer(state, msg.targetId);
   if (target.id === pid) throw new Error('Invalid target');
   const stack = findStackWithCard(target, msg.targetCardId);
   if (!stack) throw new Error('Target does not have that card');
-  if (stackFull(stack.color, stack)) throw new Error(`Cannot use ${ACTION_NAMES.slyDeal} on a full set`);
+  if (stackFull(stack.color, stack)) throw new Error(`Cannot use ${actionName(state, 'slyDeal')} on a full set`);
   removeFromHand(player, msg.cardId);
   state.discard.push(msg.cardId);
   state.playsLeft -= 1;
   makePending(state, 'slyDeal', pid, null, { targetCardId: msg.targetCardId }, [msg.targetId]);
   discardEvent(state, pid, [msg.cardId]);
   pushEvent(state, { type: 'action', pid, action: 'slyDeal', cardId: msg.cardId, targetId: msg.targetId });
-  pushLog(state, `${player.name} played ${ACTION_NAMES.slyDeal} to steal ${cardById(msg.targetCardId).name} from ${target.name}.`, pid, 'action');
+  pushLog(state, `${player.name} played ${actionName(state, 'slyDeal')} to steal ${cardName(state, msg.targetCardId)} from ${target.name}.`, pid, 'action');
 }
 
 function handleForcedDeal(state, pid, msg) {
@@ -430,12 +437,12 @@ function handleForcedDeal(state, pid, msg) {
   requirePlays(state, 1);
   const player = findPlayer(state, pid);
   const card = cardById(msg.cardId);
-  if (card.action !== 'forcedDeal') throw new Error(`Not a ${ACTION_NAMES.forcedDeal} card`);
+  if (card.action !== 'forcedDeal') throw new Error(`That card is not ${actionName(state, 'forcedDeal')}`);
   const target = findPlayer(state, msg.targetId);
   if (target.id === pid) throw new Error('Invalid target');
   const targetStack = findStackWithCard(target, msg.targetCardId);
   if (!targetStack) throw new Error('Target does not have that card');
-  if (stackFull(targetStack.color, targetStack)) throw new Error(`Cannot use ${ACTION_NAMES.forcedDeal} on a full set`);
+  if (stackFull(targetStack.color, targetStack)) throw new Error(`Cannot use ${actionName(state, 'forcedDeal')} on a full set`);
   const myStack = findStackWithCard(player, msg.myCardId);
   if (!myStack) throw new Error('You do not have that card');
   if (stackFull(myStack.color, myStack)) throw new Error('Cannot give away from a full set');
@@ -445,7 +452,7 @@ function handleForcedDeal(state, pid, msg) {
   makePending(state, 'forcedDeal', pid, null, { targetCardId: msg.targetCardId, myCardId: msg.myCardId }, [msg.targetId]);
   discardEvent(state, pid, [msg.cardId]);
   pushEvent(state, { type: 'action', pid, action: 'forcedDeal', cardId: msg.cardId, targetId: msg.targetId });
-  pushLog(state, `${player.name} played ${ACTION_NAMES.forcedDeal}: their ${cardById(msg.myCardId).name} for ${target.name}'s ${cardById(msg.targetCardId).name}.`, pid, 'action');
+  pushLog(state, `${player.name} played ${actionName(state, 'forcedDeal')}: their ${cardName(state, msg.myCardId)} for ${target.name}'s ${cardName(state, msg.targetCardId)}.`, pid, 'action');
 }
 
 function handleDealBreaker(state, pid, msg) {
@@ -453,7 +460,7 @@ function handleDealBreaker(state, pid, msg) {
   requirePlays(state, 1);
   const player = findPlayer(state, pid);
   const card = cardById(msg.cardId);
-  if (card.action !== 'dealBreaker') throw new Error(`Not a ${ACTION_NAMES.dealBreaker} card`);
+  if (card.action !== 'dealBreaker') throw new Error(`That card is not ${actionName(state, 'dealBreaker')}`);
   const target = findPlayer(state, msg.targetId);
   if (target.id === pid) throw new Error('Invalid target');
   const stack = target.sets[msg.stackIndex];
@@ -465,7 +472,7 @@ function handleDealBreaker(state, pid, msg) {
   makePending(state, 'dealBreaker', pid, null, { stackIndex: msg.stackIndex }, [msg.targetId]);
   discardEvent(state, pid, [msg.cardId]);
   pushEvent(state, { type: 'action', pid, action: 'dealBreaker', cardId: msg.cardId, targetId: msg.targetId });
-  pushLog(state, `${player.name} played ${ACTION_NAMES.dealBreaker} on ${target.name}'s full ${COLORS[stack.color].name} set!`, pid, 'action');
+  pushLog(state, `${player.name} played ${actionName(state, 'dealBreaker')} on ${target.name}'s full ${setName(state, stack.color)} set!`, pid, 'action');
 }
 
 // --- respond -------------------------------------------------------------
@@ -505,7 +512,7 @@ function applyPropertyResolution(state) {
       pushEvent(state, { type: 'cardsMoved', cardIds: stack.cards.slice(), from: { pid: target.id, zone: 'property' }, to: { pid: actor.id, zone: 'property', color: stack.color } });
     }
   }
-  pushLog(state, `${target.name} accepted — ${actor.name}'s ${ACTION_NAMES[pending.type]} goes through.`, target.id, 'accept');
+  pushLog(state, `${target.name} accepted — ${actor.name}'s ${actionName(state, pending.type)} goes through.`, target.id, 'accept');
   checkWin(state);
 }
 
@@ -574,7 +581,7 @@ function applyPayment(state, targetId, cardIds) {
     from: { pid: target.id, zone: 'mixed' },
     to: { pid: actor.id, zone: 'mixed' },
   });
-  pushLog(state, cardIds.length ? `${target.name} paid ${actor.name} ${sum}g with ${cardIds.map((id) => cardById(id).name).join(', ')}.` : `${target.name} had nothing to pay ${actor.name} with.`, target.id, 'pay');
+  pushLog(state, cardIds.length ? `${target.name} paid ${actor.name} ${money(state, sum)} with ${cardIds.map((id) => cardName(state, id)).join(', ')}.` : `${target.name} had nothing to pay ${actor.name} with.`, target.id, 'pay');
   checkWin(state);
 }
 
@@ -597,14 +604,14 @@ function handleRespond(state, pid, msg) {
 
     const player = findPlayer(state, pid);
     const card = cardById(msg.cardId);
-    if (card.action !== 'justSayNo') throw new Error(`Not a ${ACTION_NAMES.justSayNo} card`);
+    if (card.action !== 'justSayNo') throw new Error(`That card is not ${actionName(state, 'justSayNo')}`);
     if (!player.hand.includes(msg.cardId)) throw new Error('Card not in hand');
     removeFromHand(player, msg.cardId);
     state.discard.push(msg.cardId);
     pending.targets[targetId].jsnCount += 1;
     discardEvent(state, pid, [msg.cardId]);
     pushEvent(state, { type: 'jsn', pid, cardId: msg.cardId });
-    pushLog(state, `${player.name} played ${ACTION_NAMES.justSayNo}!`, pid, 'jsn');
+    pushLog(state, `${player.name} played ${actionName(state, 'justSayNo')}!`, pid, 'jsn');
     return;
   }
 
@@ -666,7 +673,7 @@ function handleDiscard(state, pid, msg) {
     state.discard.push(id);
   }
   pushEvent(state, { type: 'cardsMoved', cardIds: ids, from: { pid, zone: 'hand' }, to: { pid, zone: 'discard' } });
-  pushLog(state, `${player.name} discarded ${ids.map((id) => cardById(id).name).join(', ')} (hand limit).`, pid, 'discard');
+  pushLog(state, `${player.name} discarded ${ids.map((id) => cardName(state, id)).join(', ')} (hand limit).`, pid, 'discard');
 }
 
 function handleEndTurn(state, pid) {

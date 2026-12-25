@@ -1,7 +1,8 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { arc as d3Arc } from 'd3-shape';
-import { cardById, COLORS } from '@shared/cards.js';
+import { cardById, COLORS, money } from '../packs/active.js';
 import { ringLayout } from './tableLayout.js';
+import { packArt } from '../packs/index.js';
 import { themeVars } from './tableThemes.js';
 import { useLongPress } from '../ui/useLongPress.js';
 import { tint } from './tint.js';
@@ -251,7 +252,7 @@ function SeatCards({ player, view, mine, seat, fit = 1, slotColors = [], movable
         })}
         {(mine || player.bank.length > 0) && (
           <div className="felt-tag" style={{ top: h + 10 }}>
-            {mine ? `Bank ${bankTotal(player.bank)}g` : `${bankTotal(player.bank)}g`}
+            {mine ? `Bank ${money(bankTotal(player.bank))}` : money(bankTotal(player.bank))}
           </div>
         )}
       </div>
@@ -329,7 +330,7 @@ function FloatCards({ player, onTarget, valid, onView }) {
             <FloatCard key={id} id={id} className="fs-money card" onView={() => onView(id)} />
           ))}
         </div>
-        {player.bank.length > 0 && <span className="fs-count">{bankTotal(player.bank)}g</span>}
+        {player.bank.length > 0 && <span className="fs-count">{money(bankTotal(player.bank))}</span>}
       </div>
     </div>
   );
@@ -552,8 +553,8 @@ export default function Table3D({
             const [rx, ry] = [15 / S.PW, 15 / S.PH];
             return (
               <g key={i} transform={`translate(${Math.cos(a) * 0.97} ${Math.sin(a) * 0.96})`}>
-                <ellipse rx={rx * 1.9} ry={ry * 1.9} fill="#ffd27a" opacity="0.16" />
-                <ellipse rx={rx * 0.75} ry={ry * 0.75} fill="#ffd27a" />
+                <ellipse rx={rx * 1.9} ry={ry * 1.9} fill={packArt().lamp} opacity="0.16" />
+                <ellipse rx={rx * 0.75} ry={ry * 0.75} fill={packArt().lamp} />
               </g>
             );
           })}
@@ -659,7 +660,7 @@ export default function Table3D({
               >
                 <span className="fs-dot" style={{ background: colour }} />
                 <strong>{p.name}</strong>
-                <span className="fs-meta"><Icon name="cards" size={13} className="tag-ic" /> {p.handCount} · {bankTotal(p.bank)}g</span>
+                <span className="fs-meta"><Icon name="cards" size={13} className="tag-ic" /> {p.handCount} · {money(bankTotal(p.bank))}</span>
                 {isTurn && <span className="fs-turn">TURN</span>}
                 {off && (
                   <span className="fs-arrow" style={{ transform: `rotate(${ang}deg) translateX(66px)` }}>

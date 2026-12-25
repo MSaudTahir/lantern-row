@@ -1,0 +1,2 @@
+/* Doubled selector: this has to beat the default in tokens.css wherever the bundle puts it. */
+[data-pack='mainboard'][data-pack] { --card-back: #161d2e url('./card-back.svg') center / 100% 100%; }

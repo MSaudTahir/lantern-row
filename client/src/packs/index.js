@@ -1,5 +1,9 @@
-// A pack's drawings. Its words are in shared/packs/, because the server writes the game log.
+// Each pack's drawings. Its words are in shared/packs/, because the server writes the game log.
+import { packId } from './active.js';
+import './motion.css';
 import lanternRow from './lantern-row/index.js';
+import mainboard from './mainboard/index.js';
 
-// Only one pack exists, so there is nothing to choose between yet.
-export const pack = lanternRow;
+const ART = { 'lantern-row': lanternRow, mainboard };
+
+export const packArt = () => ART[packId];

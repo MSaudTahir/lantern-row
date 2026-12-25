@@ -21,7 +21,9 @@ disagree.
 ## Where things live
 - A theme pack is words and colours in `shared/packs/<id>.js` plus drawings in
   `client/src/packs/<id>/`. Packs never change a rule. Never hard-code a card name: use
-  `ACTION_NAMES` and `COLORS` from `shared/cards.js`.
+  `ACTION_NAMES`, `COLORS`, `cardById` and `money` from `client/src/packs/active.js` in the client
+  (live bindings, so read them while rendering), and the helpers at the top of `server/game.js`.
+  The host picks the pack (`setPack`); a new one is listed in `shared/cards.js` and `packs/index.js`.
 - `client/src/cards/`, `table/`, `game/`, `net/`, `ui/`,
   `screens/`, `store/`, `styles/`. Browser and protocol checks are in `scripts/checks/`.
 - The district and action ids in `shared/cards.js` (`railroad`, `slyDeal`, ...) are internal. Players

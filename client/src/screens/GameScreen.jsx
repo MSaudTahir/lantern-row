@@ -1,12 +1,13 @@
 import { useState, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { cardById, canBeColor, ACTION_NAMES } from '@shared/cards.js';
+import { cardById, ACTION_NAMES, money } from '../packs/active.js';
+import { canBeColor } from '@shared/cards.js';
 import { useAppStore } from '../store/useAppStore.js';
 import { send } from '../net/connection.js';
 import { playCard } from '../game/promptEngine.js';
 import { runFlights, eventCardIds } from '../table/flight.js';
 import { beginPlay, beginMove, beginRentFor, isValidTarget, pickTarget, myResponse, MONEY_PENDING, payableCards, rentAmount } from '../game/targeting.js';
-import { TABLE_THEMES } from '../table/tableThemes.js';
+import { tableThemes } from '../table/tableThemes.js';
 import Card, { CardBack, FlatCard } from '../cards/Card.jsx';
 import Table3D from '../table/Table3D.jsx';
 import Hand from '../game/Hand.jsx';
@@ -23,7 +24,7 @@ function statusFor(view) {
       .filter(([, t]) => t.status !== 'done')
       .map(([pid]) => (view.players.find((p) => p.id === pid) || {}).name)
       .join(', ');
-    return `${actor?.name} played ${ACTION_NAMES[view.pending.type] || view.pending.type}${view.pending.amount ? ` for ${view.pending.amount}g` : ''} — waiting on ${waiting}`;
+    return `${actor?.name} played ${ACTION_NAMES[view.pending.type] || view.pending.type}${view.pending.amount ? ` for ${money(view.pending.amount)}` : ''} — waiting on ${waiting}`;
   }
   if (view.turn === view.you) return `Your turn — ${view.playsLeft} play${view.playsLeft === 1 ? '' : 's'} left`;
   return `${(view.players.find((p) => p.id === view.turn) || {}).name}'s turn`;
@@ -129,7 +130,7 @@ export default function GameScreen() {
     if (!view) return;
     const owing = resp && resp.isTarget && MONEY_PENDING.has(resp.pending.type) && payableCards(me).length > 0;
     if (owing && targeting?.sig !== resp.sig) {
-      setTargeting({ kind: 'pay', amount: resp.pending.amount, selected: [], sig: resp.sig, prompt: `Pay ${resp.pending.amount}g` });
+      setTargeting({ kind: 'pay', amount: resp.pending.amount, selected: [], sig: resp.sig, prompt: `Pay ${money(resp.pending.amount)}` });
     } else if (!owing && targeting?.kind === 'pay') {
       setTargeting(null);
     }
@@ -328,7 +329,7 @@ export default function GameScreen() {
             <motion.div className="menu-pop" initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }}>
               <div className="section-label">Table</div>
               <div className="theme-grid">
-                {Object.entries(TABLE_THEMES).map(([key, t]) => (
+                {Object.entries(tableThemes()).map(([key, t]) => (
                   <button
                     key={key}
                     className={`theme-swatch${tableTheme === key ? ' on' : ''}`}

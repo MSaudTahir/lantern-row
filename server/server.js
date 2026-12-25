@@ -5,6 +5,7 @@ import os from 'node:os';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { WebSocketServer } from 'ws';
+import { deckFor, isPack } from '../shared/cards.js';
 import { createGame, reduce, DEFAULT_RULES } from './game.js';
 import { viewFor } from './view.js';
 import { sweepRooms } from './rooms.js';
@@ -112,7 +113,7 @@ function send(ws, msg) {
   }
 }
 
-function makeRoom(isPublic) {
+function makeRoom(isPublic, packId) {
   const room = {
     id: newRoomId(),
     players: [],           // [{id, name}] in join order
@@ -123,6 +124,7 @@ function makeRoom(isPublic) {
     gameState: null,
     isPublic: isPublic !== false, // private rooms are still fully joinable by code, just hidden from the list
     rules: { ...DEFAULT_RULES },
+    pack: deckFor(packId).id, // names and art only, never rules
     emptySince: null,      // when the last player disconnected, for the abandoned-room sweep
   };
   rooms.set(room.id, room);
@@ -141,6 +143,7 @@ function lobbyPayload(room, pid) {
     roomId: room.id,
     isPublic: room.isPublic,
     rules: room.rules,
+    pack: room.pack,
     players: room.players.map((p) => ({ id: p.id, name: p.name, connected: !!room.connected.get(p.id) })),
     hostId: room.hostId,
     phase: room.phase,
@@ -236,6 +239,7 @@ wss.on('connection', (ws) => {
       if (msg.type === 'kick') { handleKick(ws, room, msg); return; }
       if (msg.type === 'restart') { handleRestart(ws, room); return; }
       if (msg.type === 'endGame') { handleEndGame(ws, room); return; }
+      if (msg.type === 'setPack') { handleSetPack(ws, room, msg); return; }
       if (msg.type === 'setRules') { handleSetRules(ws, room, msg); return; }
 
       // Everything else is a game move.
@@ -291,7 +295,7 @@ function handleReconnect(ws, msg) {
 
 function handleHostGame(ws, msg) {
   const name = cleanName(msg.name) || 'Player1';
-  const room = makeRoom(msg.isPublic);
+  const room = makeRoom(msg.isPublic, msg.pack);
   const pid = newId();
   const token = newToken();
 
@@ -379,7 +383,7 @@ function handleStart(ws, room) {
   if (ws.pid !== room.hostId) throw new Error('Only the host can start the game');
   if (room.phase !== 'lobby') throw new Error('Game already started');
   if (room.players.length < 2) throw new Error('Need at least 2 players');
-  room.gameState = createGame(room.players.map((p) => ({ id: p.id, name: p.name })), undefined, room.rules);
+  room.gameState = createGame(room.players.map((p) => ({ id: p.id, name: p.name })), undefined, room.rules, room.pack);
   room.phase = 'playing';
   broadcastViews(room);
   room.gameState.events = [];
@@ -399,6 +403,14 @@ function handleEndGame(ws, room) {
   }
   broadcastLobby(room);
   broadcastRoomList();
+}
+
+function handleSetPack(ws, room, msg) {
+  if (ws.pid !== room.hostId) throw new Error('Only the host can change the card pack');
+  if (room.phase !== 'lobby') throw new Error('The card pack is locked once the game starts');
+  if (!isPack(msg.pack)) throw new Error('Unknown card pack');
+  room.pack = msg.pack;
+  broadcastLobby(room);
 }
 
 function handleSetRules(ws, room, msg) {

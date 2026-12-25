@@ -8,6 +8,7 @@ export function viewFor(state, pid) {
     playsLeft: state.playsLeft,
     turnNo: state.turnNo,
     rules: state.rules,
+    pack: state.pack,
     order: state.order,
     deckCount: state.deck.length,
     discardTop: state.discard.length ? state.discard[state.discard.length - 1] : null,

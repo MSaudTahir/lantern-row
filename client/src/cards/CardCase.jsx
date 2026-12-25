@@ -1,6 +1,8 @@
 import { useMemo, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { buildDeck, cardById, COLORS } from '@shared/cards.js';
+import { cardById, COLORS } from '../packs/active.js';
+import { buildDeck } from '@shared/cards.js';
+import PackPicker from '../packs/PackPicker.jsx';
 import CardFace from './CardFace.jsx';
 import { useAppStore } from '../store/useAppStore.js';
 
@@ -25,6 +27,8 @@ function countOf(deckIds, sig) {
 
 export default function CardCase({ onClose }) {
   const setViewCardId = useAppStore((s) => s.setViewCardId);
+  const packId = useAppStore((s) => s.packId);
+  const setPack = useAppStore((s) => s.setPack);
   const [tab, setTab] = useState('property');
 
   const { groups, total } = useMemo(() => {
@@ -52,7 +56,7 @@ export default function CardCase({ onClose }) {
     });
     g.money.sort((a, b) => a.card.value - b.card.value);
     return { groups: g, total: deckIds.length };
-  }, []);
+  }, [packId]);
 
   const shown = groups[tab] || [];
 
@@ -73,6 +77,8 @@ export default function CardCase({ onClose }) {
             </div>
             <button className="btn ghost small" onClick={onClose}>Close</button>
           </div>
+
+          <PackPicker value={packId} onPick={setPack} />
 
           <div className="seg case-tabs">
             {TABS.map((t) => (

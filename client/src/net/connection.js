@@ -1,4 +1,4 @@
-import { ACTION_NAMES } from '@shared/cards.js';
+import { ACTION_NAMES } from '../packs/active.js';
 import { useAppStore } from '../store/useAppStore.js';
 import { snapshot } from '../table/flight.js';
 
@@ -71,6 +71,7 @@ function onMessage(raw) {
     }
     case 'lobby': {
       store.setIdentity(msg.you, msg.roomId);
+      store.setPack(msg.pack);
       store.showLobby(msg);
       store.setWinInfo(null);
       break;
@@ -78,6 +79,7 @@ function onMessage(raw) {
     case 'view': {
       store.setIdentity(msg.view.you, msg.roomId || store.myRoomId);
       snapshot();
+      store.setPack(msg.view.pack);
       store.showGame(msg);
       handleGameEvents(msg.view);
       break;

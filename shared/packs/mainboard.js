@@ -1,0 +1,38 @@
+// The words and colours of the Mainboard pack: the inside of a computer, and what it plugs into.
+export default {
+  id: 'mainboard',
+  name: 'Mainboard',
+  tagline: 'Build a computer, part by part',
+  unit: 'v',
+  money: (n) => `${n} ${n === 1 ? 'volt' : 'volts'}`,
+  districts: {
+    brown:     { name: 'Cables', hex: '#a8754f', streets: ['Ribbon Cable', 'Patch Lead'] },
+    lightblue: { name: 'Cooling', hex: '#7fd3ea', streets: ['Case Fan', 'Heat Sink', 'Water Loop'] },
+    pink:      { name: 'Arcade', hex: '#e667a8', streets: ['Joystick', 'Coin Slot', 'High Score'] },
+    orange:    { name: 'Storage', hex: '#f09440', streets: ['Floppy Disk', 'Tape Reel', 'Hard Drive'] },
+    red:       { name: 'Power', hex: '#dd4b46', streets: ['Battery Pack', 'Fuse Box', 'Wall Socket'] },
+    yellow:    { name: 'Input', hex: '#f2cf4d', streets: ['Keyboard', 'Trackball', 'Webcam'] },
+    green:     { name: 'Circuits', hex: '#4aa864', streets: ['Microchip', 'Memory Stick', 'Soldering Iron'] },
+    darkblue:  { name: 'Orbit', hex: '#4a6fd6', streets: ['Satellite', 'Ground Dish'] },
+    railroad:  { name: 'Network', hex: '#747a94', streets: ['Router', 'Modem', 'Switchboard', 'Radio Mast'] },
+    utility:   { name: 'Workshop', hex: '#58c4a8', streets: ['Robot Arm', 'Pixel Printer'] },
+  },
+  actions: {
+    dealBreaker: { name: 'Root Access', text: 'Take a complete set from any player, upgrades and all.' },
+    justSayNo: { name: 'Access Denied', text: 'Block any card aimed at you.' },
+    slyDeal: { name: 'Phishing Trip', text: 'Hook one part from an unfinished set.' },
+    forcedDeal: { name: 'Hot Swap', text: 'Trade one of your parts for one of theirs.' },
+    debtCollector: { name: 'Pop-up Bill', text: 'Pick a player. They pay you 5 volts.' },
+    birthday: { name: 'Launch Party', text: 'Everyone else pays you 2 volts.' },
+    doubleRent: { name: 'Overclock', text: 'Add to a Rent card. It collects twice as much.' },
+    house: { name: 'Turbo Button', text: 'Upgrade a complete set. Rent goes up by 3.' },
+    hotel: { name: 'Supercomputer', text: 'Needs a Turbo Button. Rent goes up by 4 more.' },
+    passGo: { name: 'Fresh Download', text: 'Draw two cards.' },
+  },
+  rent: {
+    name: 'Rent',
+    pair: 'Every opponent pays rent on one of these sets.',
+    any: 'One opponent pays rent on any set you hold.',
+  },
+  wildAny: 'Universal Adapter',
+};

@@ -1,5 +1,5 @@
 // Shared helpers for the SVG card faces.
-import { COLORS } from '@shared/cards.js';
+import { COLORS } from '../packs/active.js';
 
 export const W = 200;
 export const H = 280;
@@ -27,9 +27,9 @@ export const districtHex = (key) => COLORS[key].hex;
 // Text widths are measured in the font this machine really draws with, so nothing overflows
 // where that font is wider than expected.
 let measurer = null;
-export function fitSize(lines, width, max) {
+export function fitSize(lines, width, max, font = FONT) {
   measurer ||= document.createElement('canvas').getContext('2d');
-  measurer.font = `800 100px ${FONT}`;
+  measurer.font = `800 100px ${font}`;
   return Math.min(max, ...lines.map((l) => (width / measurer.measureText(l).width) * 100));
 }
 

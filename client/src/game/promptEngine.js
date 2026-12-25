@@ -1,5 +1,5 @@
 import { useAppStore } from '../store/useAppStore.js';
-import { cardById, COLORS, ACTION_NAMES } from '@shared/cards.js';
+import { cardById, COLORS, ACTION_NAMES, money } from '../packs/active.js';
 
 function open(descriptor) {
   return new Promise((resolve) => {
@@ -251,7 +251,7 @@ export async function maybeRespond(view, send) {
       const opts = [];
       if (haveJSN) opts.push({ value: 'jsn', label: `${ACTION_NAMES.justSayNo}!` });
       opts.push({ value: 'accept', label: isMoneyAction ? 'Pay' : 'Accept' });
-      const label = isMoneyAction ? `${actorName} wants ${pending.amount}g from you` : `${actorName} played an action against you`;
+      const label = isMoneyAction ? `${actorName} wants ${money(pending.amount)} from you` : `${actorName} played an action against you`;
       const v = await chooseOne(label, opts);
       if (v === 'jsn') {
         send({ type: 'respond', action: 'jsn', cardId: haveJSN });

@@ -1,4 +1,4 @@
-import { cardById } from '@shared/cards.js';
+import { activatePack, cardById, packId } from '../packs/active.js';
 import { create } from 'zustand';
 
 function readPref(key, fallback) {
@@ -21,6 +21,9 @@ export const useAppStore = create((set, get) => ({
   view: null,
   connectedMap: {},
   hostId: null,
+
+  packId, // the pack on show; the names themselves are in packs/active.js
+  setPack: (id) => set({ packId: activatePack(id) }),
 
   tableTheme: readPref('md-table', 'classic'),
   // Cards lie flat on the table for everyone now. The key is deliberately not 'md-seats': that one
@@ -85,5 +88,5 @@ export const useAppStore = create((set, get) => ({
 // the server sent to this client, so this exposes nothing a player could not already see.
 if (typeof window !== 'undefined') {
   window.__mdStore = useAppStore;
-  window.__mdCardById = cardById;
+  window.__mdCardById = (id) => cardById(id);
 }

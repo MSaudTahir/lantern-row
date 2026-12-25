@@ -1,6 +1,6 @@
 import { useRef } from 'react';
 import { motion, useMotionValue, useSpring, useTransform } from 'framer-motion';
-import { cardById } from '@shared/cards.js';
+import { cardById } from '../packs/active.js';
 import CardFace from './CardFace.jsx';
 import { useAppStore } from '../store/useAppStore.js';
 import { useLongPress } from '../ui/useLongPress.js';

@@ -1,4 +1,4 @@
-import { cardById, COLORS, ACTION_NAMES } from '@shared/cards.js';
+import { cardById, COLORS, ACTION_NAMES, money } from '../packs/active.js';
 
 // Every action that needs a choice is resolved by tapping things on the table. This module owns
 // that little state machine: beginPlay() turns a card into a targeting state (or plays it
@@ -70,7 +70,7 @@ export function beginPlay(cardId, view, send) {
     case 'birthday': send({ type: 'birthday', cardId }); return null;
     case 'house': return { kind: 'buildSet', cardId, build: 'house', prompt: `Tap one of your complete sets to build a ${ACTION_NAMES.house}` };
     case 'hotel': return { kind: 'buildSet', cardId, build: 'hotel', prompt: `Tap a complete set that already has a ${ACTION_NAMES.house}` };
-    case 'debtCollector': return { kind: 'playerTarget', cardId, prompt: 'Tap the player who owes you 5g' };
+    case 'debtCollector': return { kind: 'playerTarget', cardId, prompt: `Tap the player who owes you ${money(5)}` };
     case 'slyDeal': return { kind: 'stealCard', cardId, prompt: 'Tap a property to steal (not from a complete set)' };
     case 'forcedDeal': return { kind: 'forcedTheirs', cardId, prompt: "Tap the opponent's property you want" };
     case 'dealBreaker': return { kind: 'stealSet', cardId, prompt: 'Tap a complete set to steal' };

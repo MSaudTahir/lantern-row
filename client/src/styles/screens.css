@@ -347,3 +347,20 @@
   .case-count { display: none; }
   .case-tag { font-size: 0.62rem; padding: 1px 7px; }
 }
+
+/* ---------- card pack picker ---------- */
+.pack-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 8px; }
+.pack-option {
+  display: flex; align-items: center; gap: 10px; min-width: 0;
+  padding: 8px 10px; text-align: left; font: inherit; color: var(--ink);
+  background: var(--panel-light); border: 2px solid transparent; border-radius: var(--radius-md);
+  cursor: pointer;
+}
+.pack-option:disabled { cursor: default; }
+.pack-option.on { border-color: var(--gold-2); }
+.pack-option:focus-visible { outline: 3px solid var(--gold-1); outline-offset: 2px; }
+.pack-back { flex: none; width: 34px; height: 48px; border-radius: 4px; background: var(--card-back); box-shadow: 0 2px 5px rgba(0,0,0,0.4); }
+.pack-text { display: flex; flex-direction: column; min-width: 0; }
+.pack-text strong { font-size: 0.9rem; }
+.pack-text small { font-size: 0.72rem; color: var(--ink-dim); }
+.lobby-screen { position: relative; overflow: hidden; }

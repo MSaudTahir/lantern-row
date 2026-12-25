@@ -1,6 +1,9 @@
 import { motion, AnimatePresence } from 'framer-motion';
 import { useAppStore } from '../store/useAppStore.js';
 import { send } from '../net/connection.js';
+import { money } from '../packs/active.js';
+import { packArt } from '../packs/index.js';
+import PackPicker from '../packs/PackPicker.jsx';
 import Icon from '../ui/Icon.jsx';
 
 const SET_OPTIONS = [2, 3, 4];
@@ -16,12 +19,15 @@ export default function LobbyScreen() {
   const others = lobby.players.filter((p) => p.id !== myPid);
   const rules = lobby.rules || { setsToWin: 3, cashRequired: 0 };
 
+  const { Backdrop } = packArt();
+
   function copyCode() {
     navigator.clipboard?.writeText(lobby.roomId).then(() => pushToast('Room code copied'), () => {});
   }
 
   return (
     <div className="screen lobby-screen">
+      <Backdrop />
       <div className="home-body scroll-y">
         <motion.div className="glass home-card" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }}>
           <h1 className="gold-text" style={{ textAlign: 'center', marginBottom: 4 }}>Waiting room</h1>
@@ -52,6 +58,9 @@ export default function LobbyScreen() {
             </AnimatePresence>
           </div>
 
+          <div className="section-label" style={{ margin: '16px 0 6px' }}>Cards for this table</div>
+          <PackPicker value={lobby.pack} onPick={isHost ? (pack) => send({ type: 'setPack', pack }) : undefined} />
+
           <div className="section-label" style={{ margin: '16px 0 6px' }}>House rules</div>
           <div className="rules-box">
             <div className="rule-row">
@@ -69,14 +78,14 @@ export default function LobbyScreen() {
               {isHost ? (
                 <div className="seg tiny">
                   {CASH_OPTIONS.map((n) => (
-                    <button key={n} className={rules.cashRequired === n ? 'on' : ''} onClick={() => send({ type: 'setRules', setsToWin: rules.setsToWin, cashRequired: n })}>{n === 0 ? 'None' : `${n}g`}</button>
+                    <button key={n} className={rules.cashRequired === n ? 'on' : ''} onClick={() => send({ type: 'setRules', setsToWin: rules.setsToWin, cashRequired: n })}>{n === 0 ? 'None' : `${money(n)}`}</button>
                   ))}
                 </div>
-              ) : <b>{rules.cashRequired ? `${rules.cashRequired}g` : 'None'}</b>}
+              ) : <b>{rules.cashRequired ? money(rules.cashRequired) : 'None'}</b>}
             </div>
             <p className="hint tight" style={{ margin: 0 }}>
               {rules.cashRequired
-                ? `Win by completing ${rules.setsToWin} full sets while holding at least ${rules.cashRequired}g in your bank.`
+                ? `Win by completing ${rules.setsToWin} full sets while holding at least ${money(rules.cashRequired)} in your bank.`
                 : `Win by completing ${rules.setsToWin} full sets.`}
             </p>
           </div>

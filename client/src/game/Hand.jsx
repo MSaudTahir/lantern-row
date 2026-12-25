@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { cardById } from '@shared/cards.js';
+import { cardById } from '../packs/active.js';
 import CardFace from '../cards/CardFace.jsx';
 import Icon from '../ui/Icon.jsx';
 

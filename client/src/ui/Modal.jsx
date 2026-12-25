@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { cardById } from '@shared/cards.js';
+import { cardById, money } from '../packs/active.js';
 import { useAppStore } from '../store/useAppStore.js';
 import Card from '../cards/Card.jsx';
 
@@ -90,7 +90,7 @@ function PaymentBody({ modal }) {
           </div>
         ))}
       </div>
-      <div className="pay-total">Selected: {total}g</div>
+      <div className="pay-total">Selected: {money(total)}</div>
       <div className="modal-actions">
         <button className="btn ghost" onClick={() => setSelected(new Set(modal.cardIds))}>Pay Everything</button>
         <button className="btn" disabled={!canConfirm} onClick={() => modal.resolve([...selected])}>Confirm</button>

@@ -5,7 +5,7 @@ import { send } from '../net/connection.js';
 import CardCase from '../cards/CardCase.jsx';
 import CardViewer from '../cards/CardViewer.jsx';
 import Icon from '../ui/Icon.jsx';
-import { pack } from '../packs/index.js';
+import { packArt } from '../packs/index.js';
 
 // Short, punchy table names — the dice button picks one, and never the one already in the box.
 const SUGGESTIONS = [
@@ -29,10 +29,13 @@ export default function HomeScreen() {
   const viewCardId = useAppStore((s) => s.viewCardId);
   const setViewCardId = useAppStore((s) => s.setViewCardId);
 
+  const packId = useAppStore((s) => s.packId);
+  const { Backdrop } = packArt();
+
   const ready = !!name.trim();
 
   function remember() { localStorage.setItem('md-name', name.trim()); }
-  function host() { if (!ready) return; remember(); send({ type: 'hostGame', name: name.trim(), isPublic }); }
+  function host() { if (!ready) return; remember(); send({ type: 'hostGame', name: name.trim(), isPublic, pack: packId }); }
   function joinCode() { if (!ready || !code.trim()) return; remember(); send({ type: 'joinRoom', roomId: code.trim().toUpperCase(), name: name.trim() }); }
   function joinRoom(roomId) { if (!ready) return; remember(); send({ type: 'joinRoom', roomId, name: name.trim() }); }
   function surprise() {
@@ -42,7 +45,7 @@ export default function HomeScreen() {
 
   return (
     <div className="screen home-screen">
-      <pack.Backdrop />
+      <Backdrop />
 
       <div className="home-body scroll-y">
         <div className="home-hero">

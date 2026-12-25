@@ -1,5 +1,5 @@
 import { motion } from 'framer-motion';
-import { cardById, COLORS } from '@shared/cards.js';
+import { cardById, COLORS, money } from '../packs/active.js';
 import InspectCard from '../cards/InspectCard.jsx';
 import Icon from '../ui/Icon.jsx';
 
@@ -34,8 +34,8 @@ export default function PayTray({ me, amount, selected, onToggle, locked }) {
   return (
     <motion.div className="pay-tray" initial={{ y: 120, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 120, opacity: 0 }}>
       <div className="pay-head">
-        <span>Pay <b>{amount}g</b></span>
-        <span className={`pay-total${total >= amount ? ' ok' : ''}`}>Selected {total}g</span>
+        <span>Pay <b>{money(amount)}</b></span>
+        <span className={`pay-total${total >= amount ? ' ok' : ''}`}>Selected {money(total)}</span>
       </div>
       <div className="pay-row scroll-x">
         {bank.length > 0 && (

@@ -3,6 +3,8 @@
 export default {
   id: 'lantern-row',
   name: 'Lantern Row',
+  tagline: 'Light up a canal town at dusk',
+  unit: 'g',
   money: (n) => `${n} ${n === 1 ? 'glim' : 'glims'}`,
   // One street per card in the set.
   districts: {

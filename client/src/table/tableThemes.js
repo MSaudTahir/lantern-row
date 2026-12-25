@@ -1,10 +1,8 @@
-// Table looks. Each theme is just a bag of CSS custom properties applied to the scene.
-export const TABLE_THEMES = {
-  classic: {
-    name: 'Canal at Dusk',
-    swatch: '#2c4a72',
-    vars: { '--felt-a': '#3f6d92', '--felt-b': '#2c4a72', '--felt-c': '#182848', '--rim-a': '#9a6a4a', '--rim-b': '#3a231a', '--scene-a': '#0f172c', '--scene-b': '#0a101f', '--glow': 'rgba(255,195,92,0.12)' },
-  },
+import { packArt } from '../packs/index.js';
+
+// Table looks. 'classic' is whatever the card pack was drawn to sit on.
+// Each theme is just a bag of CSS custom properties applied to the scene.
+const FIXED = {
   midnight: {
     name: 'Midnight Blue',
     swatch: '#16407c',
@@ -32,6 +30,8 @@ export const TABLE_THEMES = {
   },
 };
 
+export const tableThemes = () => ({ classic: packArt().table, ...FIXED });
+
 export function themeVars(key) {
-  return (TABLE_THEMES[key] || TABLE_THEMES.classic).vars;
+  return (FIXED[key] || packArt().table).vars;
 }

@@ -1,4 +1,4 @@
-import { COLORS, PROPERTY_NAMES } from '@shared/cards.js';
+import { COLORS, PROPERTY_NAMES } from '../active.js';
 import { W, H, DEEP, PAPER, GLOW, districtHex, inkOn, mix, wrapText } from '../../cards/cardArt.js';
 import { Face, Lantern, Ripples, Title } from './parts.jsx';
 import Landmark from './landmarks.jsx';

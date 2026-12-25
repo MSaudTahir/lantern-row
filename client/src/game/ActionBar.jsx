@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from 'framer-motion';
-import { COLORS, ACTION_NAMES, cardById } from '@shared/cards.js';
+import { COLORS, ACTION_NAMES, cardById, money } from '../packs/active.js';
 import { MONEY_PENDING, rentAmount } from './targeting.js';
 import Icon from '../ui/Icon.jsx';
 
@@ -43,7 +43,7 @@ export default function ActionBar({
     );
   } else if (targeting && targeting.kind === 'rentConfirm') {
     const amount = rentAmount(view, targeting.color, targeting.doubleIds.length);
-    hint = <>Charge <b>{amount}g</b> for {COLORS[targeting.color].name}</>;
+    hint = <>Charge <b>{money(amount)}</b> for {COLORS[targeting.color].name}</>;
     body = (
       <>
         {targeting.doubles.length > 0 && (
@@ -66,12 +66,12 @@ export default function ActionBar({
     const p = resp?.pending;
     const actor = p && view.players.find((x) => x.id === p.actor);
     const label = p ? (ACTION_NAMES[p.type] || p.type) : 'debt';
-    hint = <><b>{actor?.name}</b>'s {label} — you owe <b>{targeting.amount}g</b></>;
+    hint = <><b>{actor?.name}</b>'s {label} — you owe <b>{money(targeting.amount)}</b></>;
     body = (
       <>
         {haveJSN && <button className="btn small danger" onClick={onJSN}>{ACTION_NAMES.justSayNo}!</button>}
         <button className="btn small fixed" disabled={!payValid} onClick={onConfirm}>
-          {payValid ? `Pay ${payTotal}g` : `Select ${targeting.amount}g`}
+          {payValid ? `Pay ${money(payTotal)}` : `Select ${money(targeting.amount)}`}
         </button>
       </>
     );
@@ -95,11 +95,11 @@ export default function ActionBar({
         </>
       );
     } else if (MONEY_PENDING.has(p.type)) {
-      hint = <><b>{actor?.name}</b>'s {label} — you owe <b>{p.amount}g</b></>;
+      hint = <><b>{actor?.name}</b>'s {label} — you owe <b>{money(p.amount)}</b></>;
       body = (
         <>
           {haveJSN && <button className="btn small danger" onClick={onJSN}>{ACTION_NAMES.justSayNo}!</button>}
-          <button className="btn small fixed" disabled={!payValid} onClick={onConfirm}>Pay {payTotal}g</button>
+          <button className="btn small fixed" disabled={!payValid} onClick={onConfirm}>Pay {money(payTotal)}</button>
         </>
       );
     } else {

@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 200 280" preserveAspectRatio="none">
+  <rect width="200" height="280" fill="#161d2e"/>
+  <defs>
+    <g id="h">
+      <g fill="none" stroke="#3b6f78" stroke-width="4" stroke-linejoin="round">
+        <path d="M76 92V60L52 36M92 92V34M108 92V34M124 92V60L148 36M52 116H34L22 104V70M52 132H22M148 116h18l12-12V70M148 132h30"/>
+      </g>
+      <g fill="#8dffb8"><circle cx="50" cy="34" r="6"/><circle cx="92" cy="30" r="6"/><circle cx="108" cy="30" r="6"/><circle cx="150" cy="34" r="6"/><circle cx="22" cy="66" r="6"/><circle cx="178" cy="66" r="6"/></g>
+      <path d="M70 80h12v14H70zM86 80h12v14H86zM102 80h12v14h-12zM118 80h12v14h-12zM42 110h12v12H42zM42 126h12v12H42zM146 110h12v12h-12zM146 126h12v12h-12z" fill="#f2cf4d"/>
+    </g>
+  </defs>
+  <use xlink:href="#h"/><use xlink:href="#h" transform="rotate(180 100 140)"/>
+  <rect x="52" y="92" width="96" height="96" rx="8" fill="#0b0f1a" stroke="#aab6c8" stroke-width="3"/>
+  <rect x="74" y="114" width="52" height="52" rx="5" fill="#26365f"/>
+  <path d="M105 118L82 144h15l-4 18 25-28h-16z" fill="#8dffb8"/>
+  <rect x="7" y="7" width="186" height="266" rx="9" fill="none" stroke="#8dffb8" stroke-width="3"/>
+</svg>

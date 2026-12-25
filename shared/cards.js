@@ -1,6 +1,11 @@
 // Single source of truth for card data. Served to both server and browser.
 
-import PACK from './packs/lantern-row.js';
+import lanternRow from './packs/lantern-row.js';
+import mainboard from './packs/mainboard.js';
+
+// The first pack is the default.
+export const PACKS = [lanternRow, mainboard];
+export const DEFAULT_PACK = PACKS[0].id;
 
 // Ten districts. The keys are internal ids the rules and tests use; players only see the names,
 // which come from the pack.
@@ -19,16 +24,12 @@ const DISTRICTS = {
 
 const byKey = (obj, fn) => Object.fromEntries(Object.entries(obj).map(([k, v]) => [k, fn(v, k)]));
 
-export const COLORS = byKey(DISTRICTS, (d, k) => ({ name: PACK.districts[k].name, ...d, hex: PACK.districts[k].hex }));
-export const PROPERTY_NAMES = byKey(DISTRICTS, (_, k) => PACK.districts[k].streets);
-export const ACTION_NAMES = { ...byKey(PACK.actions, (a) => a.name), rent: PACK.rent.name };
-
 export const HOUSE_BONUS = 3;
 export const HOTEL_BONUS = 4;
 
 // Deterministic build order; ids are assigned here so tests can reference specific cards
 // before shuffling. Total must be 106.
-function buildRaw() {
+function buildRaw(PACK, COLORS) {
   const cards = [];
 
   // Money
@@ -87,7 +88,7 @@ function buildRaw() {
   ];
   for (const [color, value, count] of propCounts) {
     for (let i = 0; i < count; i++) {
-      const name = PROPERTY_NAMES[color][i % PROPERTY_NAMES[color].length];
+      const name = PACK.districts[color].streets[i % PACK.districts[color].streets.length];
       cards.push({ kind: 'property', name, colors: [color], value, wild: false });
     }
   }
@@ -116,23 +117,36 @@ function buildRaw() {
   return cards;
 }
 
-let _table = null;
-
-export function buildDeck() {
-  const raw = buildRaw();
-  const deck = raw.map((c, i) => ({ ...c, id: `c${i}` }));
-  if (!_table) {
-    _table = new Map(deck.map((c) => [c.id, c]));
-  }
-  return deck.map((c) => c.id);
+// One deck per pack. Ids, values and colours match card for card, so the rules can use any of them
+// and only the wording differs.
+function makeDeck(PACK) {
+  const COLORS = byKey(DISTRICTS, (d, k) => ({ name: PACK.districts[k].name, ...d, hex: PACK.districts[k].hex }));
+  const table = new Map(buildRaw(PACK, COLORS).map((c, i) => [`c${i}`, { ...c, id: `c${i}` }]));
+  return {
+    id: PACK.id,
+    COLORS,
+    PROPERTY_NAMES: byKey(DISTRICTS, (_, k) => PACK.districts[k].streets),
+    ACTION_NAMES: { ...byKey(PACK.actions, (a) => a.name), rent: PACK.rent.name },
+    money: (n) => `${n}${PACK.unit}`,
+    moneyWords: PACK.money,
+    ids: [...table.keys()],
+    cardById(id) {
+      const c = table.get(id);
+      if (!c) throw new Error(`Unknown card id: ${id}`);
+      return c;
+    },
+  };
 }
 
-export function cardById(id) {
-  if (!_table) buildDeck();
-  const c = _table.get(id);
-  if (!c) throw new Error(`Unknown card id: ${id}`);
-  return c;
-}
+const DECKS = new Map(PACKS.map((p) => [p.id, makeDeck(p)]));
+
+export const isPack = (id) => DECKS.has(id);
+export const deckFor = (packId) => DECKS.get(packId) || DECKS.get(DEFAULT_PACK);
+
+// The rules never depend on the pack, so they use the default deck.
+export const { COLORS, ACTION_NAMES, cardById } = deckFor(DEFAULT_PACK);
+
+export const buildDeck = () => deckFor(DEFAULT_PACK).ids.slice();
 
 // Deterministic seeded shuffle (mulberry32) so tests can be reproducible.
 export function makeRng(seed) {

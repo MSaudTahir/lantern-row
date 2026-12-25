@@ -58,14 +58,12 @@ The scene moves on the card being looked at, unless the device asks for reduced 
 
 ## Theme packs
 
-A pack changes names, wording, colours and drawings, never a rule. Lantern Row is the first one:
-words in `shared/packs/`, drawings in `client/src/packs/`.
+A pack changes names, wording, colours, money and drawings, never a rule. The host picks one for the
+whole table in the waiting room. Words are in `shared/packs/`, drawings in `client/src/packs/`.
 
-- **Computer tech**: districts become parts of a machine or network, streets become components.
-- **Cars**: districts become kinds of vehicle or garage, streets become original models.
-- Both need invented names and original drawings: no real brands, logos or car designs.
-- To support a choice, the room stores a pack id, the server log uses that pack's words, and the
-  short money mark (`g`) moves into the pack.
+- **Lantern Row** (done): a canal town at dusk, paid for in glims.
+- **Mainboard** (done): computer parts, paid for in volts.
+- **Cars** (next): invented models and garages. No real brands, logos or car designs.
 
 ## Stage 3: layout and feel
 
@@ -126,5 +124,4 @@ Accounts are optional: guests can always play by room code.
 Stages run in order, except that 4 and 5 can go ahead of 2 and 3 if playing online matters sooner.
 A public launch still waits for Stage 2.
 
-Open decisions: whether the host picks the pack for the whole table or each player picks their own,
-and whether playing online or the phone layout comes first.
+Open decision: whether playing online or the phone layout comes first.

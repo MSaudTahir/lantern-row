@@ -1,4 +1,4 @@
-import { COLORS } from '@shared/cards.js';
+import { COLORS } from '../active.js';
 import { DEEP, GLOW, PAPER, districtHex, inkOn } from '../../cards/cardArt.js';
 import { Face, Lantern, Stars } from './parts.jsx';
 import { Caption } from './ActionFace.jsx';
