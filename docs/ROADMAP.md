@@ -89,6 +89,11 @@ Live since 25 December 2026: see DESIGN.md §24. It uses one Durable Object for 
 Still to do: a full game between two networks, installing on a real Android phone and iPhone, and
 then removing the Fly and Render configs.
 
+Known problem: some networks cut off Encrypted Client Hello, which Cloudflare advertises for every
+`workers.dev` and `pages.dev` name. Chrome on those networks (Android included) can't connect; Safari
+can. Nothing in the code can fix it: the game needs an address that doesn't advertise ECH. Check one
+with `dig TYPE65 <host>` (the record must not contain `cloudflare-ech.com`).
+
 ## Stage 6: accounts and progress
 
 Accounts are optional: guests can always play by room code.
