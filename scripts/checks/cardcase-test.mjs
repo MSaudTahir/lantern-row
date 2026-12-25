@@ -1,6 +1,7 @@
 // Opens the deck from the home screen, screenshots every shelf so the art can be reviewed, and swaps
 // a favourite. Usage: bun scripts/checks/cardcase-test.mjs [output folder]
 import { chromePath } from '../lib/chrome.mjs';
+import { enter } from '../lib/enter.mjs';
 import { chromium } from 'playwright-core';
 const URL = process.env.MD_URL || 'http://localhost:3400';
 const OUT = process.argv[2] || process.env.OUT || '.check-output';
@@ -13,7 +14,9 @@ await Promise.all([['desktop', { width: 1280, height: 860 }], ['phone', { width:
   page.setDefaultTimeout(8000);
   page.on('pageerror', (e) => check(`${name}: no page errors`, false, e.message));
   await page.goto(URL);
-  await page.waitForSelector('.home-fave');
+  await enter(page, 'Ann');
+  await page.click('[data-tab=decks]');
+  await page.waitForSelector('.home-deck');
   const ms = await page.evaluate(async () => {
     const t = performance.now();
     document.querySelector('.home-deck').click();
@@ -42,6 +45,7 @@ await Promise.all([['desktop', { width: 1280, height: 860 }], ['phone', { width:
   check(`${name}: nothing runs off the popup`, fit);
   await page.click('[aria-label="Close"]');
   await page.waitForTimeout(400);
+  await page.click('[data-tab=play]');
   const home = await page.locator('.home-fave').evaluateAll((els) => els.map((e) => e.title));
   check(`${name}: the swapped card is on the home screen`, home.length === 3 && home.includes(picked), home.join(', '));
   check(`${name}: the popup is gone`, await page.locator('.collection').count() === 0);

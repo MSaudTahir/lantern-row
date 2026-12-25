@@ -8,6 +8,7 @@ import HomeScreen from './screens/HomeScreen.jsx';
 import LobbyScreen from './screens/LobbyScreen.jsx';
 import GameScreen from './screens/GameScreen.jsx';
 import Modal from './ui/Modal.jsx';
+import Splash from './ui/Splash.jsx';
 import Toasts from './ui/Toasts.jsx';
 import JsnStamp from './game/JsnStamp.jsx';
 import WinOverlay from './game/WinOverlay.jsx';
@@ -81,6 +82,7 @@ export default function App() {
         <Scenery />
         <RouteSync />
         <AnimatedRoutes />
+        <Splash />
         <Toasts />
         <JsnStamp />
         <WinOverlay />

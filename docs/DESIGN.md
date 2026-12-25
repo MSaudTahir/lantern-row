@@ -896,3 +896,41 @@ by port or by `PORT=3400` in `/proc/<pid>/environ`, never by process name.
 - **Safety net.** `test/bot.test.js` plays 60 whole games between scripted opponents
   (`scripts/lib/brain.mjs`) and checks after every move that all 106 cards are still there. GitHub
   runs the tests and a build on each push. Pick-one Rent can no longer be aimed at yourself.
+
+## 26. Addendum: home, players' pictures, and playing by finger
+
+- **Home** (`screens/HomeScreen.jsx`, `screens/home/`, `styles/home.css`) is three tabs, Play, Decks
+  and you, each made to fit the window from a small phone to a desktop. Only lists scroll. Your cards
+  on Play take whatever height is left and bow out when there is none.
+- **Opening** (`ui/Splash.jsx`): the drawn banner (`ui/Logo.jsx`) deals itself in, once each time the
+  game is opened. A tap skips it; reduced motion and going back into a game do without it. Then
+  `ui/NameDialog.jsx` asks who you are on a first visit, and again if you host or join without a name.
+- **Pictures** (`shared/icons.js`, `ui/Avatar.jsx`): twelve presets. The id is sent with `hostGame` and
+  `joinRoom` as `icon`; the hub lets only known ids through and sends them back in `lobby`, `roomList`
+  (`hostIcon`) and beside each `view` (`icons`). The rules engine never sees them. Name and picture
+  live in the browser, like the rest of the profile: there are no accounts.
+- **The hand under a finger.** While it spins, cards follow the finger exactly, one move per screen
+  refresh, with no easing and no redrawing; easing towards a moving target is what shook them on an
+  iPhone. Pulling a card up out of a spin picks it up. A touch the phone takes away plays nothing.
+- **Dropping** (`game/drops.js`): during a drag, everything the card can be used on lights up, and a drop
+  within 30 px counts. A drop answers whatever question it can: Rent on a set, wild Rent on a set or on
+  a player, a theft on a card, a building on a set. A drop anywhere else plays the card and asks.
+- **No question with one answer.** One set to charge, one opponent or one place to build is just used. A
+  card with nothing to aim at says so and offers to be banked; any action card can be banked by tap.
+- **Prompts that must be answered** (paying, discarding) are kept up for as long as they are owed, never
+  set once and trusted to stay.
+- **Safari** drops a click when another touch follows quickly. Where several cards are chosen in a row,
+  use `useLongPress(..., onTap)`, which acts as the finger lifts. Never size a card's width from
+  `height: 100%` and an aspect ratio inside a scrolling row: phones disagree about it.
+- **Flights** never hold up play: your own card skips centre stage when others are still on it, and past
+  2.5 seconds of backlog cards go straight to their places.
+- **An open box** holds the deck as one block with its grandest street in front (`solid/coverCard.js`
+  draws that card in its own deck without switching the one in use).
+- **The bar** (`game/ActionBar.jsx`): your picture in a ring of three, one part for each play left; plays, sets
+  and bank beside it; whose turn it is, in the same ring, while you wait. End turn drains as the countdown
+  runs. On a phone, a question with many answers takes the log and settings buttons' room until it is
+  settled, and a long row of colours scrolls, your own sets first. `scripts/checks/bar-test.mjs` holds it to
+  that from 320 px up.
+- `scripts/checks/home-test.mjs` and `phone-play-test.mjs` (real touch events, every kind of drop, the pay
+  tray, then a whole game against a bot) cover all of this. `scripts/lib/enter.mjs` gets a check past
+  the opening.

@@ -2,6 +2,7 @@
 // interesting states (home, lobby, table, targeting, pay tray, card viewer, phone, seat styles, faces).
 // Usage: node scripts/checks/screenshot-3d.mjs http://localhost:3400 <outDir>
 import { chromePath } from '../lib/chrome.mjs';
+import { enter } from '../lib/enter.mjs';
 import { chromium } from 'playwright-core';
 import WebSocket from 'ws';
 
@@ -85,7 +86,7 @@ page.on('pageerror', (e) => console.log('[pageerror]', e.message));
 page.on('console', (m) => { if (m.type() === 'error') console.log('[console.error]', m.text().slice(0, 160)); });
 
 await page.goto(URL, { waitUntil: 'networkidle' });
-await page.fill('#name-input', 'Alice');
+await enter(page, 'Alice');
 await page.waitForTimeout(250);
 await page.screenshot({ path: `${out}/01-home.png` });
 console.log('01-home');

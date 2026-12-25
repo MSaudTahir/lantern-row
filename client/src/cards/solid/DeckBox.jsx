@@ -1,6 +1,8 @@
+import { useEffect, useState } from 'react';
 import { buildDeck, deckFor, MAX_PLAYERS, PACKS } from '@shared/cards.js';
 import { BOXES } from '../../packs/covers.js';
 import { PALETTE, svgOf } from '../../packs/kit/draw.jsx';
+import { coverCard } from './coverCard.js';
 import { fitSize, FONTS, inkOn, mix } from '../cardArt.js';
 
 // The printed box a deck comes in: six sides, each drawn once and kept. The front is 200 x 280 like
@@ -29,7 +31,11 @@ function printBox(id) {
   const title = lines.map((l, i) => text(100, 222 + (i - (lines.length - 1) / 2) * size + size * 0.34, size, ink, l)).join('');
   const rays = Array.from({ length: 12 }, (_, i) => `<path d="M0 0 L-24 -190 H24 Z" transform="translate(100 98) rotate(${i * 30})"/>`).join('');
   const words = tagline.split(' ');
-  const half = Math.ceil(words.length / 2);
+  // split where the two lines come out closest in length, then size them to the panel
+  const cuts = words.slice(1).map((_, i) => [words.slice(0, i + 1).join(' '), words.slice(i + 1).join(' ')]);
+  const blurb = cuts.reduce((best, c) => (Math.abs(c[0].length - c[1].length) < Math.abs(best[0].length - best[1].length) ? c : best));
+  const small = fitSize(blurb, 160, 15, font);
+  const count = `${DECK_SIZE} cards, 2 to ${MAX_PLAYERS} players`;
 
   const box = {
     front: svg(200, 280, `
@@ -41,9 +47,9 @@ function printBox(id) {
     back: svg(200, 280, `
       <rect width="200" height="280" fill="${dark}"/><rect x="10" y="10" width="180" height="260" rx="8" fill="none" stroke="${line}" stroke-width="3"/>
       <g transform="translate(100 62) scale(0.62)">${art}</g>
-      ${text(100, 122, 15, paper, words.slice(0, half).join(' '), 700)}${text(100, 141, 15, paper, words.slice(half).join(' '), 700)}
+      ${text(100, 122, small, paper, blurb[0], 700)}${text(100, 141, small, paper, blurb[1], 700)}
       ${sets.map((hex, i) => `<rect x="${32 + (i % 5) * 28}" y="${160 + Math.floor(i / 5) * 30}" width="22" height="24" rx="3" fill="${hex}" stroke="${ink}" stroke-width="2"/>`).join('')}
-      ${text(100, 240, 13, line, `${DECK_SIZE} cards, 2 to ${MAX_PLAYERS} players`, 700)}`),
+      ${text(100, 240, fitSize([count], 160, 13, font), line, count, 700)}`),
     side: svg(D, 280, `
       <rect width="${D}" height="280" fill="${deep}"/><path d="M0 178 H${D} M0 266 H${D}" stroke="${line}" stroke-width="2" opacity="0.5"/>
       <g transform="translate(${D / 2} 222) scale(0.44)">${art}</g>
@@ -59,6 +65,23 @@ const Side = ({ at, art }) => <div className={`box-side box-${at}`} dangerouslyS
 
 const Lid = ({ art }) => <div className="box-lid"><div className="box-side" dangerouslySetInnerHTML={{ __html: art }} /><i /></div>;
 
+// The whole deck as one block: a real card in front, the deck's back behind, paper edges between.
+function CardBlock({ id }) {
+  const [face, setFace] = useState(null);
+  useEffect(() => {
+    let here = true;
+    coverCard(id).then((art) => here && setFace(art));
+    return () => { here = false; };
+  }, [id]);
+  return (
+    <div className="box-cards" data-pack={id}>
+      {face ? <div className="block-front" dangerouslySetInnerHTML={{ __html: face }} /> : <div className="block-front block-back" />}
+      <div className="block-back" />
+      <i className="block-left" /><i className="block-right" /><i className="block-top" />
+    </div>
+  );
+}
+
 // `still` draws only the three sides you can see on a shelf. `open` lifts the lid and the cards.
 export default function DeckBox({ id, still, open }) {
   const art = printBox(id);
@@ -70,9 +93,7 @@ export default function DeckBox({ id, still, open }) {
       <Side at="right" art={art.side} />
       <Side at="left" art={art.side} />
       <Side at="base" art={art.base} />
-      <div className="box-cards" data-pack={id}>
-        {[-15, -9, -3, 3, 9, 15].map((z) => <i key={z} style={{ transform: `translateZ(${z}px)` }} />)}
-      </div>
+      <CardBlock id={id} />
       <Lid art={art.lid} />
     </div>
   );

@@ -26,3 +26,7 @@ export async function install() {
 }
 
 export const useInstall = () => useSyncExternalStore((fn) => { listeners.add(fn); return () => listeners.delete(fn); }, () => state);
+
+const HIDDEN = 'md-install-hidden';
+export const offerInstall = (how) => how !== 'none' && localStorage.getItem(HIDDEN) !== '1';
+export const hideInstall = () => localStorage.setItem(HIDDEN, '1');

@@ -9,6 +9,7 @@
 // (npm install --no-save playwright-core).
 
 import { chromePath } from '../lib/chrome.mjs';
+import { enter } from '../lib/enter.mjs';
 import { chromium } from 'playwright-core';
 
 const URL = process.argv[2] || process.env.MD_URL || 'http://localhost:3400';
@@ -33,7 +34,7 @@ await host.goto(URL, { waitUntil: 'networkidle' });
 await host.screenshot({ path: `${outDir}/home.png` });
 console.log('saved home.png');
 
-await host.fill('#name-input', NAMES[0]);
+await enter(host, NAMES[0]);
 await host.click('text=Host a game');
 await host.waitForTimeout(400);
 const codeText = await host.locator('.room-code-display strong').textContent();
@@ -45,7 +46,7 @@ console.log('saved lobby.png');
 for (let i = 0; i < guests.length; i++) {
   const page = guests[i];
   await page.goto(URL, { waitUntil: 'networkidle' });
-  await page.fill('#name-input', NAMES[i + 1]);
+  await enter(page, NAMES[i + 1]);
   await page.fill('#code-input', codeText);
   await page.click('.join-row button');
   await page.waitForTimeout(250);

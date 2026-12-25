@@ -190,6 +190,7 @@ function fly(clone, src, dst, { delay = 0, hideEl = null, hidden = false } = {})
 
 /* ---------- centre stage ---------- */
 
+const BACKLOG = 2500; // past this much waiting, cards go straight to their places
 let stageFreeAt = 0; // when the card now being shown off starts moving to its place
 
 function showOff(moves, { delay, mine, caption, dim }) {
@@ -294,8 +295,11 @@ export function runFlights(view) {
       }).filter((m) => m.src && m.dst);
       if (!moves.length) continue;
       const play = playOf(ev, events);
-      if (play) {
-        const mine = ev.from.pid === view.you;
+      const mine = ev.from.pid === view.you;
+      if (play && mine && delay > 250) {
+        // Playing quickly: your own card never queues behind the last one's bow.
+        for (const m of moves) fly(cloneCard(m.id), m.src, m.dst, { hideEl: m.hideEl });
+      } else if (play && delay <= BACKLOG) {
         delay = showOff(moves, { delay, mine, caption: mine ? null : captionFor(play, ev, view), dim: play.kind === 'action' });
       } else {
         for (const m of moves) { fly(cloneCard(m.id), m.src, m.dst, { delay, hideEl: m.hideEl }); delay += step; }

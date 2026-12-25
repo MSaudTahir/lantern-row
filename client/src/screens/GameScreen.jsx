@@ -1,13 +1,13 @@
 import { useState, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { cardById, ACTION_NAMES, money } from '../packs/active.js';
-import { canBeColor } from '@shared/cards.js';
 import { useAppStore } from '../store/useAppStore.js';
 import { send } from '../net/connection.js';
 import { playCard } from '../game/promptEngine.js';
 import { clearFlights, dealHands, eventCardIds, isOpening, reducedMotion, runFlights } from '../table/flight.js';
 import { runMoments } from '../table/moments.js';
 import { beginPlay, beginMove, beginRentFor, isValidTarget, pickTarget, myResponse, MONEY_PENDING, payableCards, rentAmount } from '../game/targeting.js';
+import { dropAt, dropInfo, takesDrop } from '../game/drops.js';
 import { tableThemes } from '../table/tableThemes.js';
 import Card, { CardBack, FlatCard } from '../cards/Card.jsx';
 import Table3D from '../table/Table3D.jsx';
@@ -34,6 +34,7 @@ function statusFor(view) {
 export default function GameScreen() {
   const view = useAppStore((s) => s.view);
   const connectedMap = useAppStore((s) => s.connectedMap);
+  const icons = useAppStore((s) => s.icons);
   const tableTheme = useAppStore((s) => s.tableTheme);
   const setTableTheme = useAppStore((s) => s.setTableTheme);
   const seatStyle = useAppStore((s) => s.seatStyle);
@@ -146,16 +147,17 @@ export default function GameScreen() {
     }
   }, [resp?.sig, view]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Over the hand limit with no plays left: pick what to throw away.
+  // Over the hand limit with no plays left: pick what to throw away. This has to hold for as long as
+  // it is true, not only when it starts: without the prompt there is no way to end the turn.
   useEffect(() => {
     if (!view) return;
     const need = me ? me.hand.length - 7 : 0;
-    if (mustDiscard && playsLeft === 0 && targeting?.kind !== 'discard') {
+    if (mustDiscard && playsLeft === 0 && (targeting?.kind !== 'discard' || targeting.need !== need)) {
       setTargeting({ kind: 'discard', need, selected: [], prompt: 'Discard down to 7' });
     } else if (!mustDiscard && targeting?.kind === 'discard') {
       setTargeting(null);
     }
-  }, [mustDiscard, playsLeft, handKey]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [mustDiscard, playsLeft, handKey, targeting?.kind]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Once the last play is used the turn ends itself. There is no way to linger: the countdown runs
   // to zero, and pressing End turn once during it just ends the turn now.
@@ -187,6 +189,7 @@ export default function GameScreen() {
   const payLocked = targeting?.kind === 'pay' && payTotal >= payAmount;
 
   function valid(d) {
+    if (draggingId) return canPlay && takesDrop(draggingId, d, view);
     if (!targeting) return false;
     if (targeting.kind === 'pay') {
       if (d.type !== 'card' || d.pid !== view.you || d.value <= 0) return false;
@@ -238,35 +241,28 @@ export default function GameScreen() {
     setArmedId(id);
   }
 
+  const canPlay = myTurn && !view.pending && playsLeft > 0;
+  // Letting a card go on something that can take it settles that choice; anywhere else on the board
+  // plays the card and asks for whatever is still open.
   function handleDrop(id, el) {
     if (targeting?.kind === 'discard' || targeting?.kind === 'pay') return;
+    if (!canPlay) { pushToast(view.pending ? 'An action is waiting to resolve' : myTurn ? 'No plays left this turn' : 'Not your turn'); return; }
     const card = cardById(id);
-    const kind = el?.dataset?.drop;
-    if (!myTurn || view.pending || playsLeft <= 0) { pushToast(myTurn ? 'No plays left this turn' : 'Not your turn'); return; }
+    const d = el && dropInfo(el, view);
+    if (!d || !takesDrop(id, d, view)) { setTargeting(beginPlay(id, view, send)); return; }
 
-    if (kind === 'bank') {
-      if (card.kind === 'property') { pushToast('Properties go in front of you, not in the bank'); return; }
-      send({ type: 'bank', cardId: id });
+    if (d.type === 'bank') { send({ type: 'bank', cardId: id }); setTargeting(null); return; }
+    if (card.kind === 'property') { send({ type: 'property', cardId: id, color: d.color }); setTargeting(null); return; }
+    if (card.kind === 'rent') {
+      if (d.type === 'set') { setTargeting(beginRentFor(id, d.color, view, send)); return; }
+      const t = beginPlay(id, view, send); // dropped on a player: they pay, and only the colour is open
+      setTargeting(t?.kind === 'rentPlayer' ? pickTarget(t, d, view, send) : t && { ...t, targetId: d.pid });
       return;
     }
-    if (kind === 'color' && el) {
-      const color = el.dataset.color;
-      if (card.kind === 'property' && canBeColor(card, color)) { send({ type: 'property', cardId: id, color }); return; }
-    }
-    if (kind === 'set' && el) {
-      const color = el.dataset.color;
-      const index = Number(el.dataset.index);
-      if (card.kind === 'property' && canBeColor(card, color)) { send({ type: 'property', cardId: id, color }); return; }
-      if (card.action === 'house' || card.action === 'hotel') { send({ type: card.action, cardId: id, stackIndex: index }); return; }
-      // A rent card dropped on one of your sets charges rent for that colour straight away; only a
-      // wild rent then asks who pays.
-      if (card.kind === 'rent' && (card.colors === 'any' || card.colors.includes(color))) {
-        const owned = me.sets.some((st) => st.color === color && st.cards.length > 0);
-        if (owned) { setTargeting(beginRentFor(id, color, view, send)); return; }
-      }
-    }
-    setTargeting(beginPlay(id, view, send));
+    const t = beginPlay(id, view, send);
+    setTargeting(t && t.kind !== 'blocked' ? pickTarget(t, d, view, send) : t);
   }
+  function bankCard(id) { send({ type: 'bank', cardId: id }); setTargeting(null); setArmedId(null); }
 
   // End turn asks twice, so a stray tap never throws away the rest of your turn.
   // Any interaction cancels the auto-end countdown. Touching the table (but not the hand itself)
@@ -294,16 +290,22 @@ export default function GameScreen() {
     send({ type: 'endTurn' });
   }
 
+  // Paying and discarding are things you must do, so their prompt stays until the server's next view
+  // takes it away. A second press while that is on its way does nothing.
+  function sendOnce(msg) {
+    if (Date.now() - (targeting.sentAt || 0) < 1500) return;
+    send(msg);
+    setTargeting({ ...targeting, sentAt: Date.now() });
+  }
+
   function confirmBar() {
     if (targeting?.kind === 'rentConfirm') {
       send({ type: 'rent', cardId: targeting.cardId, color: targeting.color, targetId: targeting.targetId, doubleIds: targeting.doubleIds });
       setTargeting(null);
     } else if (targeting?.kind === 'discard') {
-      send({ type: 'discard', cardIds: targeting.selected });
-      setTargeting(null);
+      sendOnce({ type: 'discard', cardIds: targeting.selected });
     } else if (targeting?.kind === 'pay') {
-      send({ type: 'respond', action: 'pay', cardIds: targeting.selected });
-      setTargeting(null);
+      sendOnce({ type: 'respond', action: 'pay', cardIds: targeting.selected });
     }
   }
 
@@ -400,9 +402,10 @@ export default function GameScreen() {
           selected={paySelected}
           locked={payLocked}
           onToggle={(id) => {
-            const sel = new Set(paySelected);
+            const now = useAppStore.getState().targeting; // two quick taps can land in one frame
+            const sel = new Set(now.selected);
             sel.has(id) ? sel.delete(id) : sel.add(id);
-            setTargeting({ ...targeting, selected: [...sel] });
+            setTargeting({ ...now, selected: [...sel] });
           }}
         />
       ) : (
@@ -413,6 +416,7 @@ export default function GameScreen() {
           selected={targeting?.kind === 'discard' ? targeting.selected : []}
           onTap={handleHandTap}
           onReorder={setHandOrder}
+          findDrop={(id, x, y) => (canPlay ? dropAt(id, x, y, view) : null)}
           onDropOnTable={handleDrop}
           onDragStart={setDraggingId}
           onDragEnd={() => setDraggingId(null)}
@@ -438,9 +442,11 @@ export default function GameScreen() {
         onEndTurn={requestEndTurn}
         endArmed={endArmed}
         playsLeft={playsLeft}
-        armedName={armedId ? cardById(armedId).name : null}
+        armed={armedId ? cardById(armedId) : null}
+        onBank={bankCard}
         onCancelArm={() => setArmedId(null)}
         tools={tools}
+        icons={icons}
       />
     </div>
   );
@@ -459,6 +465,7 @@ export default function GameScreen() {
         <Table3D
           view={view}
           connectedMap={connectedMap}
+          icons={icons}
           theme={tableTheme}
           seatStyle={seatStyle}
           tableShape={tableShape}

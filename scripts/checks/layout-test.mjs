@@ -1,5 +1,6 @@
 // Layout + animation verification. Desktop and phone.
 import { chromePath } from '../lib/chrome.mjs';
+import { enter } from '../lib/enter.mjs';
 import { chromium } from 'playwright-core';
 const URL = process.env.MD_URL || 'http://localhost:3400';
 const OUT = process.env.OUT || '.check-output';
@@ -14,14 +15,14 @@ async function mk(vp, name) {
 
 async function hostGame(page, name) {
   await page.goto(URL, { waitUntil: 'networkidle' });
-  await page.fill('#name-input', name);
+  await enter(page, name);
   await page.click('text=Host a game');
   await page.waitForTimeout(500);
   return (await page.locator('.room-code-display strong, .room-code-btn').first().innerText()).replace(/[^A-Z0-9]/g, '').slice(0, 4);
 }
 async function joinGame(page, name, code) {
   await page.goto(URL, { waitUntil: 'networkidle' });
-  await page.fill('#name-input', name);
+  await enter(page, name);
   await page.fill('#code-input', code);
   await page.click('.join-row button');
   await page.waitForTimeout(400);

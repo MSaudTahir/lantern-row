@@ -1,0 +1,51 @@
+import { cardById, COLORS } from '../packs/active.js';
+import { canBeColor } from '@shared/cards.js';
+import { isValidTarget, ownedColors } from './targeting.js';
+
+// Where a card from your hand may be let go. Anything that takes a drop carries `data-drop`, and
+// `dropInfo` turns it back into the same description that tapping it would give.
+const REACH = 30; // how near a miss still counts, in screen pixels: sets are small on a phone
+
+export function dropInfo(el, view) {
+  const { drop, pid, color, index, cardId } = el.dataset;
+  if (drop === 'color') return { type: 'colorChip', color };
+  if (drop === 'bank' || drop === 'player') return { type: drop, pid };
+  const player = view.players.find((p) => p.id === pid);
+  const set = drop === 'card' ? player?.sets.find((s) => s.cards.includes(cardId)) : player?.sets[Number(index)];
+  if (!set) return null;
+  const full = set.cards.length >= COLORS[set.color].size;
+  if (drop === 'card') return { type: 'card', pid, cardId, zone: 'props', inFullSet: full };
+  return { type: 'set', pid, index: Number(index), color: set.color, full, house: !!set.house, hotel: !!set.hotel };
+}
+
+const KIND = { slyDeal: 'stealCard', forcedDeal: 'forcedTheirs', dealBreaker: 'stealSet', debtCollector: 'playerTarget' };
+
+// Can this card do something with that? The table lights up whatever says yes during a drag.
+export function takesDrop(cardId, d, view) {
+  const card = cardById(cardId);
+  const mine = d.pid === view.you;
+  if (d.type === 'bank') return card.kind !== 'property';
+  if (card.kind === 'property') return (d.type === 'colorChip' || (d.type === 'set' && mine)) && canBeColor(card, d.color);
+  if (card.kind === 'rent') {
+    if (d.type === 'player') return card.colors === 'any' && !mine && ownedColors(view).length > 0;
+    return d.type === 'set' && mine && (card.colors === 'any' || card.colors.includes(d.color));
+  }
+  if (card.action === 'house' || card.action === 'hotel') return isValidTarget({ kind: 'buildSet', build: card.action }, d, view);
+  return KIND[card.action] ? isValidTarget({ kind: KIND[card.action] }, d, view) : false;
+}
+
+// Measured by rectangle rather than elementFromPoint: inside a 3D-transformed subtree Safari
+// reports the wrong element, but getBoundingClientRect() is always the true projected box.
+export function dropAt(cardId, x, y, view) {
+  let best = null;
+  for (const el of document.querySelectorAll('[data-drop]')) {
+    const r = el.getBoundingClientRect();
+    const miss = Math.hypot(Math.max(r.left - x, 0, x - r.right), Math.max(r.top - y, 0, y - r.bottom));
+    if (miss > REACH) continue;
+    const size = r.width * r.height;
+    if (best && (miss > best.miss + 0.5 || (Math.abs(miss - best.miss) <= 0.5 && size >= best.size))) continue;
+    const d = dropInfo(el, view);
+    if (d && takesDrop(cardId, d, view)) best = { el, miss, size };
+  }
+  return best?.el || null;
+}

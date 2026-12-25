@@ -36,6 +36,22 @@ export function payableCards(player) {
   return out;
 }
 
+const NOBODY = 'Nothing on the table to use this on yet';
+const blocked = (cardId, prompt) => ({ kind: 'blocked', cardId, prompt });
+const opponents = (view) => view.players.filter((p) => p.id !== view.you);
+
+// Everything on the table a targeting state could be pointed at.
+function choices(t, view) {
+  const all = view.players.flatMap((p) => [{ type: 'player', pid: p.id }, ...p.sets.flatMap((s, index) => {
+    const full = s.cards.length >= COLORS[s.color].size;
+    return [{ type: 'set', pid: p.id, index, color: s.color, full, house: !!s.house, hotel: !!s.hotel },
+      ...s.cards.map((cardId) => ({ type: 'card', pid: p.id, cardId, zone: 'props', inFullSet: full }))];
+  })]);
+  return all.filter((d) => isValidTarget(t, d, view));
+}
+
+const orBlocked = (t, view, why = NOBODY) => (choices(t, view).length ? t : blocked(t.cardId, why));
+
 export function beginPlay(cardId, view, send) {
   const card = cardById(cardId);
 
@@ -58,7 +74,8 @@ export function beginPlay(cardId, view, send) {
   if (card.kind === 'rent') {
     const owned = ownedColors(view);
     const allowed = (card.colors === 'any' ? owned : card.colors).filter((c) => owned.includes(c));
-    if (!allowed.length) return { kind: 'blocked', prompt: 'You have no set in that colour to charge rent for' };
+    if (!allowed.length) return blocked(cardId, 'You have no set in that colour to charge rent for');
+    if (allowed.length === 1) return beginRentFor(cardId, allowed[0], view, send);
     return {
       kind: 'rentColor', cardId, colors: allowed, wild: card.colors === 'any',
       prompt: 'Tap one of your sets to charge rent for',
@@ -68,12 +85,22 @@ export function beginPlay(cardId, view, send) {
   switch (card.action) {
     case 'passGo': send({ type: 'passGo', cardId }); return null;
     case 'birthday': send({ type: 'birthday', cardId }); return null;
-    case 'house': return { kind: 'buildSet', cardId, build: 'house', prompt: `Tap one of your complete sets to build a ${ACTION_NAMES.house}` };
-    case 'hotel': return { kind: 'buildSet', cardId, build: 'hotel', prompt: `Tap a complete set that already has a ${ACTION_NAMES.house}` };
-    case 'debtCollector': return { kind: 'playerTarget', cardId, prompt: `Tap the player who owes you ${money(5)}` };
-    case 'slyDeal': return { kind: 'stealCard', cardId, prompt: 'Tap a property to steal (not from a complete set)' };
-    case 'forcedDeal': return { kind: 'forcedTheirs', cardId, prompt: "Tap the opponent's property you want" };
-    case 'dealBreaker': return { kind: 'stealSet', cardId, prompt: 'Tap a complete set to steal' };
+    case 'house':
+    case 'hotel': {
+      const house = card.action === 'house';
+      const t = { kind: 'buildSet', cardId, build: card.action, prompt: house ? `Tap one of your complete sets to build a ${ACTION_NAMES.house}` : `Tap a complete set that already has a ${ACTION_NAMES.house}` };
+      const where = choices(t, view);
+      if (!where.length) return blocked(cardId, house ? 'You need a complete set to build on' : `You need a complete set with a ${ACTION_NAMES.house} first`);
+      return where.length === 1 ? pickTarget(t, where[0], view, send) : t;
+    }
+    case 'debtCollector':
+      if (opponents(view).length === 1) { send({ type: 'debtCollector', cardId, targetId: opponents(view)[0].id }); return null; }
+      return { kind: 'playerTarget', cardId, prompt: `Tap the player who owes you ${money(5)}` };
+    case 'slyDeal': return orBlocked({ kind: 'stealCard', cardId, prompt: 'Tap a property to steal (not from a complete set)' }, view);
+    case 'forcedDeal':
+      if (!choices({ kind: 'forcedMine' }, view).length) return blocked(cardId, 'You have no loose property to trade');
+      return orBlocked({ kind: 'forcedTheirs', cardId, prompt: "Tap the opponent's property you want" }, view);
+    case 'dealBreaker': return orBlocked({ kind: 'stealSet', cardId, prompt: 'Tap a complete set to steal' }, view, 'Nobody else has a complete set yet');
     default: send({ type: 'bank', cardId }); return null; // Not Tonight / Rush Hour: bank only
   }
 }
@@ -129,14 +156,22 @@ function rentStep(t, view, send) {
   return { ...t, kind: 'rentConfirm', doubles, doubleIds: [], prompt: 'Charge rent' };
 }
 
+// A wild rent needs someone to pay it, unless that is settled already or there is only one other.
+function rentPayer(t, view, send) {
+  if (!t.wild) return rentStep(t, view, send);
+  const others = opponents(view);
+  const targetId = t.targetId || (others.length === 1 ? others[0].id : null);
+  if (!targetId) return { ...t, kind: 'rentPlayer', prompt: 'Tap the player who pays the rent' };
+  return rentStep({ ...t, targetId }, view, send);
+}
+
 // Charging rent for a colour you already picked (by dropping the card on that set). Sends at once
 // unless a player is still to be chosen, or a Rush Hour could be added.
-export function beginRentFor(cardId, color, view, send) {
+export function beginRentFor(cardId, color, view, send, targetId) {
   const card = cardById(cardId);
   const wild = card.colors === 'any';
   const t = { kind: 'rentColor', cardId, color, wild, colors: wild ? ownedColors(view) : card.colors };
-  if (wild) return { ...t, kind: 'rentPlayer', prompt: 'Tap the player who pays the rent' };
-  return rentStep(t, view, send);
+  return rentPayer({ ...t, targetId }, view, send);
 }
 
 // Returns the next targeting state, or null when the move has been sent / cancelled.
@@ -149,9 +184,7 @@ export function pickTarget(t, d, view, send) {
       send({ type: 'move', cardId: t.cardId, color: d.color });
       return null;
     case 'rentColor': {
-      const next = { ...t, color: d.color };
-      if (t.wild) return { ...next, kind: 'rentPlayer', prompt: 'Tap the player who pays the rent' };
-      return rentStep(next, view, send);
+      return rentPayer({ ...t, color: d.color }, view, send);
     }
     case 'rentPlayer':
       return rentStep({ ...t, targetId: d.pid }, view, send);

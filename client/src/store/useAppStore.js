@@ -2,6 +2,7 @@ import { DEFAULT_PACK } from '@shared/cards.js';
 import { activatePack, cardById } from '../packs/active.js';
 import { loadPack, packReady } from '../packs/index.js';
 import { create } from 'zustand';
+import { ICONS } from '@shared/icons.js';
 import { readProfile, writeProfile } from './profile.js';
 
 function readPref(key, fallback) {
@@ -9,6 +10,15 @@ function readPref(key, fallback) {
 }
 function writePref(key, value) {
   try { localStorage.setItem(key, value); } catch {}
+}
+
+// A picture to start with, the same one every time until you choose.
+function firstIcon() {
+  const kept = readPref('md-icon', '');
+  if (ICONS.includes(kept)) return kept;
+  const icon = ICONS[Math.floor(Math.random() * ICONS.length)];
+  writePref('md-icon', icon);
+  return icon;
 }
 
 // Central client state. The WebSocket connection (lib/connection.js) is the only thing that
@@ -23,6 +33,7 @@ export const useAppStore = create((set, get) => ({
   lobby: null,
   view: null,
   connectedMap: {},
+  icons: {},            // pid -> picture, during a game
   hostId: null,
 
   packId: activatePack(DEFAULT_PACK), // the names themselves are in packs/active.js
@@ -36,6 +47,13 @@ export const useAppStore = create((set, get) => ({
     if (readPref('md-pack', DEFAULT_PACK) === id && get().screen !== 'game') get().setPack(id);
   },
   myPack: () => readPref('md-pack', DEFAULT_PACK),
+
+  // Who you are at the table. Sent when you host or join, unlike the profile below.
+  name: readPref('md-name', ''),
+  icon: firstIcon(),
+  setName: (raw) => { const name = raw.replace(/[^A-Za-z0-9]/g, '').slice(0, 16); writePref('md-name', name); set({ name }); },
+  setIcon: (icon) => { writePref('md-icon', icon); set({ icon }); },
+  opened: false, // the opening has finished or was skipped
 
   profile: readProfile(),
   updateProfile: (fn) => set((s) => { const profile = fn(s.profile); writeProfile(profile); return { profile }; }),
@@ -82,6 +100,7 @@ export const useAppStore = create((set, get) => ({
     screen: 'game',
     view: payload.view,
     connectedMap: payload.connected || {},
+    icons: payload.icons || {},
     hostId: payload.hostId,
     myRoomId: payload.roomId || get().myRoomId,
   }),

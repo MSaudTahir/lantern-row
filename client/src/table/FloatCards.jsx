@@ -1,19 +1,20 @@
 import { cardById, COLORS, money } from '../packs/active.js';
 import CardFace from '../cards/CardFace.jsx';
-import { useLongPress } from '../ui/useLongPress.js';
+import { isTouch, useLongPress } from '../ui/useLongPress.js';
 import Icon from '../ui/Icon.jsx';
 import { bankTotal } from './bank.js';
 import { tint } from './tint.js';
 
 // The floating seat style: an opponent's cards stand in front of the table instead of lying on it.
-function FloatCard({ id, className, onClick, onView, color }) {
+function FloatCard({ id, className, onClick, onView, color, ...rest }) {
   const lp = useLongPress(onView);
   return (
     <div
       className={className}
       data-card-id={id}
+      {...rest}
       onClick={(e) => { if (lp.didLongPress()) return; onClick?.(e); }}
-      onDoubleClick={onView}
+      onDoubleClick={isTouch() ? undefined : onView}
       onPointerDown={lp.onPointerDown}
       onPointerMove={lp.onPointerMove}
       onPointerUp={lp.onPointerUp}
@@ -37,6 +38,9 @@ export default function FloatCards({ player, onTarget, valid, onView }) {
               key={i}
               className={`fs-stack${valid(setDesc) ? ' targetable' : ''}`}
               style={{ '--sc': tint(COLORS[s.color].hex, 0.5) }}
+              data-drop="set"
+              data-pid={player.id}
+              data-index={i}
               onClick={() => onTarget([setDesc])}
             >
               {s.cards.map((id) => {
@@ -46,6 +50,8 @@ export default function FloatCards({ player, onTarget, valid, onView }) {
                     key={id}
                     id={id}
                     color={s.color}
+                    data-drop="card"
+                    data-pid={player.id}
                     className={`fs-card card${valid(cardDesc) ? ' targetable' : ''}`}
                     onClick={(e) => { e.stopPropagation(); onTarget([cardDesc, setDesc]); }}
                     onView={() => onView(id)}

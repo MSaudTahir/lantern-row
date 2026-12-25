@@ -1,6 +1,7 @@
 // Checks that the things that open on top really are on top: the wild colour slots over the deck,
 // the log drawer and the settings menu over the hand.
 import { chromePath } from '../lib/chrome.mjs';
+import { enter } from '../lib/enter.mjs';
 import { chromium } from 'playwright-core';
 const URL = process.env.MD_URL || 'http://localhost:3400';
 const OUT = '.check-output';
@@ -9,10 +10,10 @@ const mk = async (vp) => { const p = await (await browser.newContext({ viewport:
 const a = await mk({ width: 1440, height: 900 });
 const b = await mk({ width: 900, height: 700 });
 await a.goto(URL, { waitUntil: 'networkidle' });
-await a.fill('#name-input', 'Alice'); await a.click('text=Host a game'); await a.waitForTimeout(450);
+await enter(a, 'Alice'); await a.click('text=Host a game'); await a.waitForTimeout(450);
 const code = (await a.locator('.room-code-btn').first().innerText()).replace(/[^A-Z0-9]/g, '').slice(0, 4);
 await b.goto(URL, { waitUntil: 'networkidle' });
-await b.fill('#name-input', 'Bob'); await b.fill('#code-input', code); await b.click('.join-row button'); await b.waitForTimeout(300);
+await enter(b, 'Bob'); await b.fill('#code-input', code); await b.click('.join-row button'); await b.waitForTimeout(300);
 await a.click('text=Start Game'); await a.waitForTimeout(1500);
 
 // 1. colour slots, forced on so the check does not depend on the deal

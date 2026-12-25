@@ -1,6 +1,7 @@
 // Renders a fabricated table state (the client draws whatever view it holds) so the House card on
 // a stack, the orientation of a two-colour wild, and the stack glow can all be checked exactly.
 import { chromePath } from '../lib/chrome.mjs';
+import { enter } from '../lib/enter.mjs';
 import { chromium } from 'playwright-core';
 const URL = process.env.MD_URL || 'http://localhost:3400';
 const OUT = '.check-output';
@@ -12,12 +13,12 @@ const ctx2 = await browser.newContext({ viewport: { width: 900, height: 700 } })
 const bob = await ctx2.newPage();
 
 await desk.goto(URL, { waitUntil: 'networkidle' });
-await desk.fill('#name-input', 'Alice');
+await enter(desk, 'Alice');
 await desk.click('text=Host a game');
 await desk.waitForTimeout(450);
 const code = (await desk.locator('.room-code-btn').first().innerText()).replace(/[^A-Z0-9]/g, '').slice(0, 4);
 await bob.goto(URL, { waitUntil: 'networkidle' });
-await bob.fill('#name-input', 'Bob');
+await enter(bob, 'Bob');
 await bob.fill('#code-input', code);
 await bob.click('.join-row button');
 await bob.waitForTimeout(300);
@@ -101,7 +102,7 @@ await desk.screenshot({ path: `${OUT}/ZD-fabricated-table.png` });
 const ctx3 = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, hasTouch: true });
 const ph = await ctx3.newPage();
 await ph.goto(URL, { waitUntil: 'networkidle' });
-await ph.fill('#name-input', 'Cara');
+await enter(ph, 'Cara');
 await ph.fill('#code-input', code);
 await ph.click('.join-row button');
 await ph.waitForTimeout(600);

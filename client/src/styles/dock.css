@@ -69,18 +69,17 @@
 .pay-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 4px; font-size: 0.92rem; flex-shrink: 0; }
 .pay-total { color: var(--ink-dim); }
 .pay-total.ok { color: var(--success-1); font-weight: 800; }
-.pay-row { display: flex; gap: 18px; align-items: stretch; padding-bottom: 4px; }
-.pay-group { display: flex; flex-direction: column; gap: 3px; min-height: 0; flex: 0 0 auto; }
-.pay-group .section-label { flex-shrink: 0; }
-.pay-cards { flex: 1; min-height: 0; align-items: stretch; }
-.pay-cards { display: flex; gap: 8px; }
-.pay-card { position: relative; cursor: pointer; min-height: 0; display: flex; flex-direction: column; }
-/* The card fills whatever height the tray has, so it is as large as it can be and never clipped. */
-.pay-card .card { height: 100%; width: auto; aspect-ratio: 116 / 163; border-radius: 6px; overflow: hidden; position: relative; }
+/* Sizes are worked out from the tray, never from the card's own height: phones disagree about a
+   width that comes from `height: 100%`, which gave cards the width of the whole row. */
+.pay-tray { --ph: calc(var(--card-h) - 50px); --pw: calc(var(--ph) / 1.405); }
+.pay-row { display: flex; gap: 9px; padding: 6px 7px 2px 4px; }
+.pay-card { position: relative; flex: none; width: var(--pw); cursor: pointer; }
+.pay-card .card { width: var(--pw); height: var(--ph); border-radius: 6px; overflow: hidden; position: relative; }
+.pay-gap { flex: none; width: 1px; margin: 6px 5px 16px; background: var(--panel-border); }
 .pay-card .eye-btn { width: 20px; height: 20px; font-size: 10px; top: 3px; right: 3px; }
 .pay-card.sel .card { outline: 3px solid var(--gold-2); outline-offset: 2px; }
 .pay-card.disabled { cursor: not-allowed; }
-.pay-sub { display: block; text-align: center; font-size: 0.65rem; color: var(--ink-faint); }
+.pay-sub { display: block; margin-top: 2px; text-align: center; font-size: 0.65rem; line-height: 12px; color: var(--ink-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .pay-check {
   position: absolute; top: -6px; right: -6px;
   width: 22px; height: 22px; border-radius: 50%;
@@ -94,7 +93,7 @@
   z-index: 250;
   display: flex;
   align-items: stretch;
-  height: 58px;
+  height: 66px;
   flex-shrink: 0;
   padding: 7px;
   gap: 4px;
@@ -103,7 +102,7 @@
   border: 1px solid var(--panel-border);
   box-shadow: var(--shadow-drop-soft), inset 0 1px 0 rgba(255,255,255,0.07);
 }
-.action-dock > :first-child { flex: 1; min-width: 0; }
+.action-dock > .action-bar { flex: 1; min-width: 0; }
 .action-bar {
   height: 100%;
   min-height: 0;
@@ -115,13 +114,18 @@
   flex-wrap: nowrap;
   overflow: visible;          /* a button must never be sliced by the strip */
 }
-.action-bar.active { background: rgba(247,200,40,0.10); border: 0; }
+.action-bar.active { background: none; border: 0; }
+.action-dock.asking { border-color: var(--gold-2); }
 .ab-body { display: flex; align-items: center; justify-content: flex-end; gap: 10px; width: 100%; min-width: 0; }
-.ab-chips { flex-shrink: 0; }
+.action-bar .ab-chips { display: flex; flex-wrap: nowrap; gap: 7px; min-width: 0; margin-left: auto; padding: 4px 3px; overflow-x: auto; scrollbar-width: none; touch-action: pan-x; }
+.ab-chips::-webkit-scrollbar { display: none; }
+.ab-chips .chip-btn { flex: 0 0 auto; min-height: 36px; }
 .action-bar .btn { flex-shrink: 0; }
+.action-bar .btn.double { flex: 0 1 auto; min-width: 0; height: 42px; display: inline-flex; align-items: center; gap: 5px; }
+.btn.double span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* Buttons keep one size whatever their label says, so nothing jumps under your thumb. */
-.action-bar .btn.fixed { min-width: 112px; height: 38px; display: inline-flex; align-items: center; justify-content: center; text-align: center; }
-.action-bar .btn.end-turn { width: 112px; min-width: 112px; height: 38px; padding: 0; line-height: 38px; text-align: center; }
+.action-bar .btn.fixed { min-width: 112px; height: 42px; display: inline-flex; align-items: center; justify-content: center; text-align: center; }
+.action-bar .btn.end-turn { width: 124px; min-width: 124px; height: 46px; padding: 0; line-height: 46px; font-size: 1.02rem; text-align: center; }
 .ab-tools {
   display: flex;
   align-items: center;
@@ -144,38 +148,66 @@
   line-height: 1;
   border-radius: var(--radius-sm);
 }
-/* plays left, as pips */
-.plays { display: flex; align-items: center; gap: 10px; min-width: 0; flex: 1; }
-.plays-label { font-size: 0.95rem; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.plays.idle .plays-label { color: var(--ink-dim); font-weight: 600; }
-.plays.armed .plays-label { color: var(--gold-2); }
-.pips { display: flex; gap: 6px; flex-shrink: 0; }
-.pips i {
-  width: 16px; height: 16px; border-radius: 50%;
-  background: rgba(0,0,0,0.45);
-  border: 1px solid rgba(255,255,255,0.16);
-  box-shadow: inset 0 2px 3px rgba(0,0,0,0.7);
-}
-.pips i.on {
-  background: radial-gradient(circle at 34% 28%, #fff6cf, var(--gold-2) 55%, var(--gold-4));
-  border-color: rgba(255,240,180,0.85);
-  box-shadow: 0 0 10px rgba(247,200,40,0.75), inset 0 1px 0 rgba(255,255,255,0.75);
-}
+/* you: your picture, ringed by the plays you have left */
+.play-ring { position: relative; display: block; height: 100%; aspect-ratio: 1; flex-shrink: 0; }
+.play-ring > svg:first-child { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.play-ring .avatar { position: absolute; left: 13%; top: 13%; width: 74%; height: 74%; }
+.play-ring circle:not(.avatar *) { fill: none; stroke: rgba(255,255,255,0.16); stroke-width: 3.6; stroke-linecap: round; transition: stroke 0.3s; }
+.play-ring circle.on { stroke: var(--gold-2); filter: drop-shadow(0 0 3px rgba(247,200,40,0.8)); }
+.dock-me { display: flex; align-items: center; width: 50px; flex-shrink: 0; }
+.dock-me .play-ring, .turn-of .play-ring { height: auto; width: 100%; }
+.action-dock.mine { border-color: rgba(247,200,40,0.5); background: linear-gradient(90deg, rgba(247,200,40,0.16), transparent 45%), var(--panel-strong); }
+/* the state of play, with your sets and bank under it */
+.status { display: flex; flex-direction: column; justify-content: center; align-items: flex-start; gap: 5px; min-width: 0; flex: 1; }
+.status-label { max-width: 100%; font-size: 1rem; line-height: 1.1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.status.idle .status-label { color: var(--ink-dim); }
+.status.armed .status-label, .status.counting .status-label { color: var(--gold-2); }
+.status small { max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 0.74rem; line-height: 1.15; color: var(--ink-dim); }
+.status-row { max-width: 100%; display: flex; align-items: center; gap: 9px; }
+.status-row .goal i { width: 17px; height: 17px; }
+.bank-chip { display: inline-flex; align-items: center; gap: 4px; font-size: 0.8rem; font-weight: 700; line-height: 1; white-space: nowrap; color: var(--ink-dim); }
+.bank-chip.met { color: var(--gold-2); }
+.turn-of { display: flex; align-items: center; width: 46px; flex-shrink: 0; margin-right: 6px; }
+/* The time left runs out across the button itself. */
+.btn.end-turn.draining { position: relative; overflow: hidden; }
+.btn.end-turn.draining::after { content: ''; position: absolute; inset: 0; background: rgba(0,0,0,0.26); transform-origin: right; animation: drain var(--drain, 10s) linear both; pointer-events: none; }
+@keyframes drain { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@media (max-width: 640px) { .status-wide { display: none; } }
 .pay-tray { height: calc(var(--card-h) + 22px); max-height: none; display: flex; flex-direction: column; gap: 4px; }
 .pay-row { flex: 1; min-height: 0; overflow-x: auto; overflow-y: hidden; }
 @media (max-width: 640px) {
-  .action-dock { height: 52px; padding: 6px; }
+  .action-dock { height: 58px; padding: 6px; }
   .action-bar { height: 100%; min-height: 0; padding: 0 2px 0 8px; }
-  .action-bar .btn.fixed { min-width: 90px; height: 34px; }
-  .action-bar .btn.end-turn { width: 94px; min-width: 94px; height: 34px; line-height: 34px; }
+  .action-bar .btn.fixed { min-width: 90px; height: 40px; }
+  .action-bar .btn.end-turn { width: 98px; min-width: 98px; height: 42px; line-height: 42px; font-size: 0.95rem; }
   .btn.icon { width: 36px; height: 36px; font-size: 1rem; }
-  .plays-label { font-size: 0.86rem; }
-  .plays { gap: 8px; }
-  .pips { gap: 5px; }
-  .pips i { width: 13px; height: 13px; }
+  .status-label { font-size: 0.92rem; }
+  .status-row { gap: 7px; }
+  .status-row .goal i { width: 15px; height: 15px; }
+  .bank-chip { font-size: 0.74rem; }
+  .dock-me { width: 44px; }
+  .turn-of { width: 40px; margin-right: 2px; }
+  .action-dock.asking .dock-me { display: none; }   /* the answers need the room */
   .ab-tools { padding-left: 6px; margin-left: 2px; }
 }
-
-.plays-text { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; min-width: 0; }
-.plays-text small { font-size: 0.74rem; line-height: 1.15; color: var(--ink-dim); }
-.plays-text .plays-label { line-height: 1.1; max-width: 100%; }
+@media (max-width: 640px) { .action-dock.crowded .ab-tools { display: none; } }
+@media (max-width: 374px) {
+  .dock-me { width: 38px; }
+  .action-bar { padding-left: 6px; }
+  .ab-body { gap: 6px; }
+  .action-bar .btn.end-turn { width: 84px; min-width: 84px; font-size: 0.86rem; }
+  .action-bar .btn.fixed { min-width: 76px; }
+  .status-label { font-size: 0.82rem; }
+  .status small { font-size: 0.66rem; }
+  .status-row .goal i { width: 13px; height: 13px; }
+}
+@media (max-width: 339px) { .bank-chip { display: none; } }
+/* A phone on its side has no height to spare. */
+@media (max-height: 480px) and (min-width: 641px) {
+  .action-dock { height: 54px; padding: 5px 7px; }
+  .dock-me { width: 44px; }
+  .turn-of { width: 40px; }
+  .action-bar .btn.end-turn { height: 38px; line-height: 38px; }
+  .btn.icon { width: 38px; height: 38px; }
+  .status { gap: 3px; }
+}

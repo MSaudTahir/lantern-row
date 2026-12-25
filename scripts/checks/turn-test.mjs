@@ -1,6 +1,7 @@
 // Checks: single-press end turn when no plays are left, the draw-2 flight shape on a phone,
 // and that the info line above the hand does not keep stale text after a play.
 import { chromePath } from '../lib/chrome.mjs';
+import { enter } from '../lib/enter.mjs';
 import { chromium } from 'playwright-core';
 const URL = process.env.MD_URL || 'http://localhost:3400';
 const OUT = '.check-output';
@@ -17,12 +18,12 @@ const bar = (p) => p.evaluate(() => document.querySelector('.action-bar')?.inner
 const desk = await mk({ width: 1440, height: 900 }, false);
 const phone = await mk({ width: 390, height: 844 }, true);
 await desk.goto(URL, { waitUntil: 'networkidle' });
-await desk.fill('#name-input', 'Alice');
+await enter(desk, 'Alice');
 await desk.click('text=Host a game');
 await desk.waitForTimeout(500);
 const code = (await desk.locator('.room-code-btn').first().innerText()).replace(/[^A-Z0-9]/g, '').slice(0, 4);
 await phone.goto(URL, { waitUntil: 'networkidle' });
-await phone.fill('#name-input', 'Bob');
+await enter(phone, 'Bob');
 await phone.fill('#code-input', code);
 await phone.click('.join-row button');
 await phone.waitForTimeout(400);

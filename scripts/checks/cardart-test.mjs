@@ -1,6 +1,7 @@
 // Measures every piece of text on every distinct card and reports anything that runs off the card
 // or sits on top of something else. Uses the deck popup, so it covers every card, in every pack.
 import { chromePath } from '../lib/chrome.mjs';
+import { enter } from '../lib/enter.mjs';
 import { chromium } from 'playwright-core';
 import { PACKS } from '../../shared/cards.js';
 const URL = process.env.MD_URL || 'http://localhost:3400';
@@ -8,6 +9,8 @@ const browser = await chromium.launch({ executablePath: chromePath(), headless: 
 const page = await (await browser.newContext({ viewport: { width: 1280, height: 1000 } })).newPage();
 page.on('pageerror', (e) => console.log('[pageerror]', e.message));
 await page.goto(URL, { waitUntil: 'networkidle' });
+await enter(page, 'Ann');
+await page.click('[data-tab=decks]');
 await page.click('.home-deck');
 await page.waitForTimeout(600);
 

@@ -168,6 +168,9 @@ bun scripts/checks/layout-test.mjs          # table and hand fit, phone and desk
 bun scripts/checks/cardart-test.mjs         # every card's text: overflow, overlap, hidden by art
 bun scripts/checks/zorder-test.mjs          # colour slots, log and settings really are on top
 bun scripts/checks/moments-test.mjs         # payments, thefts, refusals and finished sets are called out
+bun scripts/checks/home-test.mjs            # every home tab fits every window; names and pictures
+bun scripts/checks/phone-play-test.mjs      # playing by finger: drops, paying, a whole game
+bun scripts/checks/bar-test.mjs             # the bottom bar in every state and width
 bun scripts/checks/rent-test.mjs            # charging rent by dropping the card on a set
 bun scripts/checks/server-abuse-test.mjs    # hostile requests can't read files or crash it
 bun scripts/checks/cardcase-test.mjs .      # the deck popup: screenshots and swapping a favourite

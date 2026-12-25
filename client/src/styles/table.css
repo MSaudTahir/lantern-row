@@ -69,11 +69,12 @@
 }
 .props-zone { left: 0; }
 .bank-zone { width: 168px; }
-.props-zone.drop-hot, .bank-zone.drop-hot, .felt-stack.drop-hot {
+.bank-zone.drop-hot, .felt-stack.drop-hot, .fs-stack.drop-hot, .seat-zone.drop-hot, .c3.drop-hot, .fs-card.drop-hot, .fs-plate.drop-hot {
   outline: 3px dashed var(--gold-2);
   outline-offset: 6px;
-  background: rgba(247,200,40,0.14);
+  border-radius: var(--radius-sm);
 }
+.bank-zone.drop-hot, .felt-stack.drop-hot { background: rgba(247,200,40,0.3); animation: none; }
 .felt-stack { position: absolute; top: 0; width: 116px; transform-style: preserve-3d; cursor: pointer; }
 /* A pool of the set's own colour under the stack, so a glance at the felt reads as colour. */
 .felt-stack::before, .fs-stack::before {
@@ -126,7 +127,7 @@
   outline-offset: 2px;
   animation: tglow 1.2s ease-in-out infinite;
 }
-.felt-stack.targetable, .fs-stack.targetable {
+.felt-stack.targetable, .fs-stack.targetable, .bank-zone.targetable {
   outline: 3px solid var(--gold-2);
   outline-offset: 5px;
   border-radius: var(--radius-sm);
@@ -314,7 +315,7 @@
 .scene3d.rows .goal i { width: 12px; height: 12px; border-radius: 3px; }
 /* Two seats side by side: the name gives way before the numbers do. */
 .scene3d.pair .fs-plate { gap: 5px; padding: 3px 7px; }
-.scene3d.pair .fs-plate strong { max-width: 52px; }
+.scene3d.pair .fs-plate strong { max-width: 44px; }
 .scene3d.tight .goal { width: 100%; justify-content: center; padding: 1px 0; }
 .scene3d.tight .goal i { height: 9px; width: 14px; }
 @media (max-width: 640px) {

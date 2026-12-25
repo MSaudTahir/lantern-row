@@ -5,6 +5,7 @@
 // is called when they change, for a host that must survive being put to sleep. `save(record)` and
 // `drop(roomId)` are called after anything worth keeping changed.
 import { deckFor, isPack, MAX_PLAYERS } from '../shared/cards.js';
+import { ICONS } from '../shared/icons.js';
 import { createGame, reduce, DEFAULT_RULES } from './game.js';
 import { viewFor } from './view.js';
 import { sweepRooms } from './rooms.js';
@@ -43,7 +44,7 @@ export function createHub({ save = () => {}, drop = () => {}, now = Date.now } =
         isPublic: room.isPublic,
         rules: room.rules,
         pack: room.pack,
-        players: room.players.map((q) => ({ id: q.id, name: q.name, connected: !!room.connected.get(q.id) })),
+        players: room.players.map((q) => ({ id: q.id, name: q.name, icon: q.icon, connected: !!room.connected.get(q.id) })),
         hostId: room.hostId,
         phase: room.phase,
         winner: room.gameState ? room.gameState.winner : null,
@@ -55,7 +56,7 @@ export function createHub({ save = () => {}, drop = () => {}, now = Date.now } =
   function broadcastViews(room) {
     for (const p of room.players) {
       room.sockets.get(p.id)?.send({
-        type: 'view', view: viewFor(room.gameState, p.id), connected: connectedMapFor(room), hostId: room.hostId, roomId: room.id,
+        type: 'view', view: viewFor(room.gameState, p.id), connected: connectedMapFor(room), icons: Object.fromEntries(room.players.map((q) => [q.id, q.icon])), hostId: room.hostId, roomId: room.id,
       });
     }
     room.gameState.events = []; // consumed: a later re-broadcast (a reconnect, say) must not replay them
@@ -71,6 +72,7 @@ export function createHub({ save = () => {}, drop = () => {}, now = Date.now } =
       list.push({
         roomId: room.id,
         hostName: host ? host.name : '?',
+        hostIcon: host?.icon,
         playerCount: room.players.length,
         connectedCount: room.players.filter((p) => room.connected.get(p.id)).length,
       });
@@ -106,11 +108,11 @@ export function createHub({ save = () => {}, drop = () => {}, now = Date.now } =
     broadcast(room);
   }
 
-  function seat(conn, room, name) {
+  function seat(conn, room, name, icon) {
     detach(conn);
     const pid = hex(6);
     const token = hex(16);
-    room.players.push({ id: pid, name });
+    room.players.push({ id: pid, name, icon: ICONS.includes(icon) ? icon : ICONS[room.players.length] });
     room.sockets.set(pid, conn);
     room.connected.set(pid, true);
     tokens.set(token, { roomId: room.id, pid });
@@ -131,7 +133,7 @@ export function createHub({ save = () => {}, drop = () => {}, now = Date.now } =
 
   const makeRoom = (id, extra) => ({
     id,
-    players: [],           // [{ id, name }] in join order
+    players: [],           // [{ id, name, icon }] in join order
     connected: new Map(),  // pid -> bool
     sockets: new Map(),    // pid -> connection
     hostId: null,
@@ -171,7 +173,7 @@ export function createHub({ save = () => {}, drop = () => {}, now = Date.now } =
       if (rooms.size >= MAX_ROOMS) throw new Error('The server is full right now. Try again in a few minutes.');
       const room = makeRoom(newRoomId(), { isPublic: msg.isPublic !== false, pack: deckFor(msg.pack).id });
       rooms.set(room.id, room);
-      room.hostId = seat(conn, room, cleanName(msg.name) || 'Player1');
+      room.hostId = seat(conn, room, cleanName(msg.name) || 'Player1', msg.icon);
       broadcastLobby(room);
       broadcastRoomList();
     },
@@ -183,7 +185,7 @@ export function createHub({ save = () => {}, drop = () => {}, now = Date.now } =
       if (!room) { meter.misses += 1; throw new Error('No game found with that code'); }
       if (room.phase !== 'lobby') throw new Error('That game has already started');
       if (room.players.length >= MAX_PLAYERS) throw new Error('That game is full');
-      seat(conn, room, cleanName(msg.name) || `Player${room.players.length + 1}`);
+      seat(conn, room, cleanName(msg.name) || `Player${room.players.length + 1}`, msg.icon);
       broadcastLobby(room);
       broadcastRoomList();
     },

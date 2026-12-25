@@ -2,6 +2,7 @@
 // card left hidden after its flight. The table is dressed with a made-up mid-game view.
 import { chromium } from 'playwright-core';
 import { chromePath } from '../lib/chrome.mjs';
+import { enter } from '../lib/enter.mjs';
 const URL = process.env.MD_URL || 'http://localhost:3400';
 const OUT = process.env.OUT || '.check-output';
 const browser = await chromium.launch({ executablePath: chromePath(), headless: true });
@@ -13,7 +14,7 @@ async function open(name, vp) {
   const page = await ctx.newPage();
   page.on('pageerror', (e) => { failed++; console.log('page error', e.message); });
   await page.goto(URL);
-  await page.fill('#name-input', name);
+  await enter(page, name);
   return page;
 }
 

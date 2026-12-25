@@ -1,21 +1,22 @@
 import { cardById, COLORS, money } from '../packs/active.js';
 import CardFace from '../cards/CardFace.jsx';
-import { useLongPress } from '../ui/useLongPress.js';
+import { isTouch, useLongPress } from '../ui/useLongPress.js';
 import Icon from '../ui/Icon.jsx';
 import { bankTotal } from './bank.js';
 import { CW, CH, stackLayers, stackStep, zoneSize } from './rowsLayout.js';
 import { tint } from './tint.js';
 
-export function FeltCard({ id, style, className = '', onClick, onView, targetable, color, turn }) {
+export function FeltCard({ id, style, className = '', onClick, onView, targetable, color, turn, ...rest }) {
   const lp = useLongPress(onView);
   return (
     <div
       className={`c3 card${targetable ? ' targetable' : ''} ${className}`}
       data-card-id={id}
       data-turn={turn}
+      {...rest}
       style={style}
       onClick={(e) => { if (lp.didLongPress()) return; onClick?.(e); }}
-      onDoubleClick={onView}
+      onDoubleClick={isTouch() ? undefined : onView}
       onPointerDown={lp.onPointerDown}
       onPointerMove={lp.onPointerMove}
       onPointerUp={lp.onPointerUp}
@@ -71,7 +72,8 @@ export default function SeatCards({ player, view, mine, seat, cols, upright, fit
 
       <div
         className="props-zone"
-        data-drop={mine ? 'props' : undefined}
+        data-drop={mine ? undefined : 'player'}
+        data-pid={player.id}
         data-anchor={`props-${player.id}`}
         style={{ left: originX, top: -h / 2, width: propsWidth, height: upright && stacks.length ? height - 40 : h }}
       >
@@ -96,7 +98,8 @@ export default function SeatCards({ player, view, mine, seat, cols, upright, fit
                 '--sh': `${h + (layers - 1) * step}px`,
               }}
               data-part={s.cards[0]}
-              data-drop={mine ? 'set' : undefined}
+              data-drop="set"
+              data-pid={player.id}
               data-color={s.color}
               data-index={i}
               onClick={() => onTarget([setDesc])}
@@ -109,6 +112,8 @@ export default function SeatCards({ player, view, mine, seat, cols, upright, fit
                     key={id}
                     id={id}
                     color={s.color}
+                    data-drop={mine ? undefined : 'card'}
+                    data-pid={player.id}
                     targetable={valid(cardDesc) || canMove}
                     style={{ top: ci * step }}
                     onClick={(e) => { e.stopPropagation(); onTarget([cardDesc, setDesc]); }}
@@ -148,9 +153,10 @@ export default function SeatCards({ player, view, mine, seat, cols, upright, fit
       </div>
 
       <div
-        className="bank-zone"
+        className={`bank-zone${mine && valid({ type: 'bank', pid: player.id }) ? ' targetable' : ''}`}
         data-part="bank"
-        data-drop={mine ? 'bank' : undefined}
+        data-drop={mine ? 'bank' : 'player'}
+        data-pid={player.id}
         data-anchor={`bank-${player.id}`}
         style={{ left: originX + propsWidth + 34 * size, top: -h / 2, width: w, height: h }}
       >

@@ -12,6 +12,7 @@ import Goal from './Goal.jsx';
 import { CW, CH, rowsLayout, zoneSize } from './rowsLayout.js';
 import SeatCards, { FeltCard } from './SeatCards.jsx';
 import CardFace from '../cards/CardFace.jsx';
+import Avatar from '../ui/Avatar.jsx';
 import Icon from '../ui/Icon.jsx';
 
 // The table is a virtual plane, scaled to fit and tilted back. In the default isometric camera
@@ -48,7 +49,7 @@ function useBox(ref) {
 const neededWidth = (player, mine) => zoneSize(player, mine).width;
 
 export default function Table3D({
-  view, connectedMap, theme, seatStyle: wantedSeats = 'flat', tableShape = 'auto', camera: wantedCamera = 'iso',
+  view, connectedMap, icons = {}, theme, seatStyle: wantedSeats = 'flat', tableShape = 'auto', camera: wantedCamera = 'iso',
   targeting, dragCard, onTarget, valid, onView, pendingText,
 }) {
   const sceneRef = useRef(null);
@@ -273,7 +274,6 @@ export default function Table3D({
     >
       <div
         className={`plane3d${gliding ? ' gliding' : ''}`}
-        data-drop="play"
         data-scale={scale}
         style={{
           width: S.PW,
@@ -318,7 +318,7 @@ export default function Table3D({
           cols={upright?.myCols}
           upright={rows}
           slotColors={slotColors}
-          movable={view.turn === view.you && !view.pending}
+          movable={view.turn === view.you && !view.pending && !targeting && !dragCard}
           onTarget={onTarget}
           valid={valid}
           onView={onView}
@@ -385,6 +385,8 @@ export default function Table3D({
               <div
                 className={`fs-plate${valid(plateDesc) ? ' targetable' : ''}`}
                 style={{ borderColor: colour }}
+                data-drop="player"
+                data-pid={p.id}
                 data-anchor={rows ? `hand-${p.id}` : undefined}
                 onClick={() => {
                   if (valid(plateDesc)) { onTarget([plateDesc]); return; }
@@ -392,7 +394,7 @@ export default function Table3D({
                 }}
                 title="Tap to look at this player"
               >
-                <span className="fs-dot" style={{ background: colour }} />
+                <Avatar icon={icons[p.id]} size={rows ? 18 : 22} className="fs-face" />
                 <strong>{p.name}</strong>
                 <span className="fs-meta"><Icon name="cards" size={13} className="tag-ic" /> {p.handCount} · {money(bankTotal(p.bank))}</span>
                 <Goal player={p} rules={view.rules} />

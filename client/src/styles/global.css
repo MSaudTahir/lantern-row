@@ -3,6 +3,8 @@
 
 * { box-sizing: border-box; }
 html, body, #root { height: 100%; }
+/* No double-tap zoom: Safari holds back, and can lose, one of two quick taps while it waits for it. */
+html, .app-shell, .card, .pay-card, .felt-stack, .fs-plate, .color-slot { touch-action: manipulation; }
 
 html {
   background: var(--felt-4);

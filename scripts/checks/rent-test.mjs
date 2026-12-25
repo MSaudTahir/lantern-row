@@ -1,6 +1,7 @@
 // Plays properties until a rent card in hand matches a set on the table, then drags the rent card
 // onto that set and checks the rent actually went out — no extra confirmation taps.
 import { chromePath } from '../lib/chrome.mjs';
+import { enter } from '../lib/enter.mjs';
 import { chromium } from 'playwright-core';
 const URL = process.env.MD_URL || 'http://localhost:3400';
 const OUT = '.check-output';
@@ -50,12 +51,12 @@ async function twoTap(p, id) {
 const a = await mk({ width: 1440, height: 900 });
 const b2 = await mk({ width: 900, height: 700 });
 await a.goto(URL, { waitUntil: 'networkidle' });
-await a.fill('#name-input', 'Alice');
+await enter(a, 'Alice');
 await a.click('text=Host a game');
 await a.waitForTimeout(450);
 const code = (await a.locator('.room-code-btn').first().innerText()).replace(/[^A-Z0-9]/g, '').slice(0, 4);
 await b2.goto(URL, { waitUntil: 'networkidle' });
-await b2.fill('#name-input', 'Bob');
+await enter(b2, 'Bob');
 await b2.fill('#code-input', code);
 await b2.click('.join-row button');
 await b2.waitForTimeout(300);

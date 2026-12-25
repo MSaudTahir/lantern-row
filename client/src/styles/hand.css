@@ -6,8 +6,8 @@
 .hand-hint {
   position: absolute;
   bottom: calc(100% - 4px);
-  left: 50%;
-  transform: translateX(-50%);
+  left: 0; right: 0; margin: 0 auto;  /* its animation owns the transform, so no centring with one */
+  width: fit-content;
   max-width: min(560px, 92%);
   z-index: 240;
   padding: 8px 16px;
@@ -37,10 +37,12 @@
   width: var(--card-w);
   transform-origin: 50% 50%;      /* the arc does the fanning; the card just tilts in place */
   transition: transform 0.22s var(--ease-out), opacity 0.2s;
-  will-change: transform;          /* one layer per card keeps the spin smooth on iOS */
+  will-change: transform;          /* one layer per card, and only one: see below */
   cursor: pointer;
 }
-.hand-slot .card { width: var(--card-w); height: var(--card-h); }
+.hand-slot .card { width: var(--card-w); height: var(--card-h); transform-style: flat; will-change: auto; }
+/* Under the finger the cards follow it exactly; easing towards a moving target is what shook them. */
+.hand-wheel.spinning .hand-slot { transition: none; }
 .hand-slot.selected .card { outline: 3px solid var(--gold-2); outline-offset: 2px; }
 .hand-empty { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: var(--ink-faint); }
 .eye-btn {
@@ -66,15 +68,15 @@ body.dragging-card { cursor: grabbing; }
   transition: transform 0.16s var(--ease-out), filter 0.16s;
   transform-origin: 50% 100%;
 }
-.hand-slot:hover .hand-lift { transform: translateY(-16px); filter: brightness(1.05); }
+/* A phone keeps :hover on the last card touched, so only a real pointer lifts cards. */
+@media (hover: hover) { .hand-slot:hover .hand-lift { transform: translateY(-16px); filter: brightness(1.05); } }
 .hand-slot.armed .hand-lift { transform: translateY(-30px) scale(1.05); }
 .hand-slot.armed .card {
   outline: 3px solid var(--gold-2);
   outline-offset: 2px;
   box-shadow: 0 16px 28px rgba(0,0,0,0.55), 0 0 22px rgba(247,200,40,0.65);
 }
-.hand-slot .card.playable::after { box-shadow: 0 0 10px 2px rgba(242,211,60,0.45); }
-.hand-slot.armed .card.playable::after { display: none; }
+.hand-slot .card.playable::after { content: none; }
 .hand-more {
   position: absolute;
   top: 50%; translate: 0 -50%;

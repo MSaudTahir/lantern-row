@@ -1,6 +1,7 @@
 // Every floating seat group must sit fully inside the scene, on a phone and on a desktop, with
 // 6 players and with 2.
 import { chromePath } from '../lib/chrome.mjs';
+import { enter } from '../lib/enter.mjs';
 import { chromium } from 'playwright-core';
 const URL = process.env.MD_URL || 'http://localhost:3400';
 const OUT = '.check-output';
@@ -17,13 +18,13 @@ async function run(count, vp, label, shot) {
   const names = ['Ann', 'Ben', 'Cat', 'Dan', 'Eve', 'Fay', 'Gus', 'Hal'].slice(0, count);
   const [host, ...rest] = pages;
   await host.goto(URL, { waitUntil: 'networkidle' });
-  await host.fill('#name-input', names[0]);
+  await enter(host, names[0]);
   await host.click('text=Host a game');
   await host.waitForTimeout(450);
   const code = (await host.locator('.room-code-btn').first().innerText()).replace(/[^A-Z0-9]/g, '').slice(0, 4);
   for (let i = 0; i < rest.length; i++) {
     await rest[i].goto(URL, { waitUntil: 'networkidle' });
-    await rest[i].fill('#name-input', names[i + 1]);
+    await enter(rest[i], names[i + 1]);
     await rest[i].fill('#code-input', code);
     await rest[i].click('.join-row button');
     await rest[i].waitForTimeout(250);

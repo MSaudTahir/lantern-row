@@ -4,6 +4,7 @@ import { useAppStore } from '../store/useAppStore.js';
 import { send } from '../net/connection.js';
 import { money } from '../packs/active.js';
 import PackPicker from '../packs/PackPicker.jsx';
+import Avatar from '../ui/Avatar.jsx';
 import Icon from '../ui/Icon.jsx';
 
 const SET_OPTIONS = [2, 3, 4];
@@ -45,6 +46,7 @@ export default function LobbyScreen() {
               {lobby.players.map((p) => (
                 <motion.div key={p.id} className={`room-row ${p.connected ? '' : 'offline'}`} layout initial={{ opacity: 0, x: -12 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 12 }}>
                   <div className="room-row-name inline">
+                    <Avatar icon={p.icon} size={34} />
                     <span className={`presence-dot ${p.connected ? '' : 'offline'}`} />
                     <strong>{p.name}{p.id === myPid ? ' (you)' : ''}</strong>
                     {p.id === lobby.hostId && <span className="host-tag">HOST</span>}

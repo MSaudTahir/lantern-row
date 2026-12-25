@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright-core';
 import { chromePath } from '../lib/chrome.mjs';
+import { enter } from '../lib/enter.mjs';
 const URL = process.env.MD_URL || 'http://localhost:3400';
 const OUT = process.env.OUT || '.check-output';
 const browser = await chromium.launch({ executablePath: chromePath(), headless: true });
@@ -14,7 +15,7 @@ async function run(label, vp, touch, reducedMotion) {
     const page = await ctx.newPage();
     page.on('pageerror', (e) => { process.exitCode = 1; console.log(label, 'page error', e.message); });
     await page.goto(URL);
-    await page.fill('#name-input', name);
+    await enter(page, name);
     return page;
   };
   const host = await open('Ann');

@@ -1,54 +1,4 @@
-/* ---------- Home screen ---------- */
-
-.home-screen { align-items: center; }
-.home-body {
-  width: 100%;
-  max-width: 480px;
-  margin: 0 auto;
-  padding: 10px 16px calc(24px + var(--safe-bottom));
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
-.home-card { padding: 20px; }
-.home-card .field { margin-bottom: 14px; }
-.join-row { display: flex; gap: 8px; }
-.join-row .field { flex: 1; }
-.room-rows { display: flex; flex-direction: column; gap: 8px; }
-.room-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  background: var(--panel-light);
-  border-radius: var(--radius-md);
-  padding: 10px 14px;
-  gap: 10px;
-}
-.room-row.offline { opacity: 0.55; }
-.room-row-name { display: flex; flex-direction: column; gap: 2px; }
-.room-row-name strong { font-size: 0.95rem; }
-.room-sub { font-size: 0.75rem; color: var(--ink-dim); }
-.presence-dot {
-  width: 9px; height: 9px; border-radius: 50%;
-  background: var(--success-1);
-  display: inline-block;
-  margin-right: 8px;
-  box-shadow: 0 0 6px var(--success-1);
-}
-.presence-dot.offline { background: #888; box-shadow: none; }
-.host-tag { color: var(--gold-2); font-size: 0.72rem; margin-left: 8px; font-weight: 700; letter-spacing: 0.05em; }
-/* ---------- Lobby screen ---------- */
-
-.lobby-screen { align-items: center; }
-.lobby-actions { margin-top: 18px; display: flex; flex-direction: column; gap: 10px; }
-.lobby-actions-row { display: flex; gap: 10px; }
-.lobby-actions-row .btn { flex: 1; }
-/* ---------- Game screen ---------- */
-
-.game-screen { padding: 10px 10px calc(10px + var(--safe-bottom)); gap: 10px; }
-/* ---------- home screen (refreshed) ---------- */
-
-.home-screen { align-items: center; position: relative; overflow: hidden; }
+/* ---------- shared by home and the waiting room ---------- */
 .town-backdrop { position: absolute; left: 0; bottom: 0; width: 100%; height: min(62%, 520px); pointer-events: none; }
 .home-body {
   width: 100%;
@@ -60,9 +10,6 @@
   gap: 16px;
 }
 .home-card { padding: 20px; }
-.home-card .field { margin-bottom: 14px; }
-.join-row { display: flex; gap: 8px; }
-.join-row .field { flex: 1; }
 .room-rows { display: flex; flex-direction: column; gap: 8px; }
 .room-row {
   display: flex;
@@ -197,69 +144,3 @@
 }
 
 .lobby-screen { position: relative; overflow: hidden; }
-
-/* ---------- home: you on one side, playing on the other ---------- */
-/* The scroll area keeps clear of the notch itself, so the scenery can run behind it. */
-.home-screen { padding-top: 0; padding-bottom: 0; align-items: center; }
-.home-scroll {
-  position: relative; flex: 1; min-height: 0; width: 100%; max-width: 1080px;
-  display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(320px, 1fr);
-  grid-template-rows: auto 1fr; gap: 10px 40px; align-items: start;
-  padding: calc(20px + var(--safe-top)) 24px calc(24px + var(--safe-bottom));
-}
-.home-top { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.home-top .conn-pill { margin: 0; }
-.home-mark { margin: 0; font-size: 1.15rem; font-weight: 900; letter-spacing: 0.02em; color: #f6ecd9; }
-.home-mark span { color: var(--gold-2); }
-.home-me { padding-top: clamp(8px, 5vh, 56px); min-width: 0; }
-.home-greet { display: block; font-size: 1.15rem; color: var(--ink-dim); }
-.home-name { display: flex; align-items: center; gap: 10px; }
-.home-name input {
-  flex: 1; min-width: 0; padding: 0 0 4px; font: inherit; font-weight: 900; line-height: 1.15;
-  font-size: clamp(2.3rem, 5.6vw, 3.6rem); color: #f6ecd9;
-  background: none; border: 0; border-bottom: 2px dashed rgba(255,255,255,0.2); border-radius: 0;
-}
-.home-name input::placeholder { color: rgba(246,236,217,0.4); }
-.home-name input:hover { border-bottom-color: rgba(255,255,255,0.45); }
-.home-name input:focus { outline: none; border-bottom: 2px solid var(--gold-2); }
-.home-line { margin: 12px 0 0; max-width: 44ch; color: var(--ink-dim); line-height: 1.45; }
-.home-faves { display: flex; justify-content: center; margin: 30px 0 26px; min-height: 60px; }
-.home-fave {
-  --w: clamp(104px, 14vw, 158px);
-  flex: none; padding: 0; border: 0; background: none; cursor: pointer; margin: 0 -9px;
-  transform: translateY(var(--drop)) rotate(var(--turn)); transition: transform 0.2s var(--ease-out);
-}
-.home-fave .card { display: block; width: var(--w); height: calc(var(--w) * 1.4); }
-.home-fave:hover, .home-fave:focus-visible { transform: translateY(-8px) rotate(0deg); z-index: 2; position: relative; }
-.home-fave:focus-visible { outline: 3px solid var(--gold-1); outline-offset: 3px; border-radius: var(--card-r); }
-.home-deck { display: flex; align-items: center; gap: 7px; margin: 0 auto; }
-.home-side { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
-.home-panel { padding: 16px 18px; }
-.home-panel h2 { margin: 0 0 10px; font-size: 1.02rem; }
-.home-panel .vis-seg { margin-top: 10px; }
-.home-panel .join-row { margin-bottom: 10px; }
-.home-panel .hint { margin-bottom: 0; }
-.home-panel .hint.tight { margin: 8px 0 10px; color: var(--ink-dim); }
-.home-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 0 0 12px; }
-.home-stats div { display: flex; flex-direction: column-reverse; }
-.home-stats dt { font-size: 0.78rem; color: var(--ink-dim); }
-.home-stats dd { margin: 0; font-size: 1.8rem; font-weight: 900; line-height: 1.1; color: var(--gold-2); font-variant-numeric: tabular-nums; }
-.home-people { display: flex; flex-wrap: wrap; gap: 6px; }
-.home-people span { padding: 4px 10px; border-radius: var(--radius-sm); background: var(--panel-light); font-size: 0.78rem; color: var(--ink-dim); }
-.home-people b { color: var(--ink); }
-.home-panel .home-people + .hint { margin-bottom: 0; }
-.text-btn { padding: 0; border: 0; background: none; font: inherit; color: inherit; text-decoration: underline; cursor: pointer; }
-
-@media (max-width: 760px) {
-  .home-scroll { display: flex; flex-direction: column; align-items: stretch; gap: 16px; padding-left: 16px; padding-right: 16px; }
-  .home-me { padding-top: 4px; }
-  .home-faves { margin: 18px 0 24px; }
-}
-
-.install-card { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
-.install-card img { border-radius: 11px; }
-.install-card > div:nth-child(2) { flex: 1; min-width: 170px; }
-.install-card h2 { margin: 0 0 2px; }
-.install-card p { margin: 0; font-size: 0.86rem; color: var(--ink-dim); }
-.install-card p b { color: var(--ink); }
-.install-buttons { display: flex; gap: 8px; }

@@ -12,7 +12,7 @@ const PACE = Number(process.env.BOT_PACE ?? 1100);
 for (const name of ['Robin', 'Sam', 'Alex', 'Jo'].slice(0, Number(count))) {
   const ws = new WebSocket(URL);
   let timer;
-  ws.onopen = () => ws.send(JSON.stringify({ type: 'joinRoom', roomId: code.toUpperCase(), name }));
+  ws.onopen = () => ws.send(JSON.stringify({ type: 'joinRoom', roomId: code.toUpperCase(), name, icon: 'robot' }));
   ws.onclose = () => clearTimeout(timer);
   ws.onmessage = ({ data }) => {
     const m = JSON.parse(data);

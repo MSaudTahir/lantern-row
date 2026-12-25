@@ -5,6 +5,7 @@ import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import { chromium } from 'playwright-core';
 import { chromePath } from '../lib/chrome.mjs';
+import { enter } from '../lib/enter.mjs';
 
 // Its own server, because the offline check switches it off and on again.
 const PORT = 3471;
@@ -41,17 +42,18 @@ const { installabilityErrors } = await cdp.send('Page.getInstallabilityErrors');
 const real = installabilityErrors.filter((e) => e.errorId !== 'in-incognito'); // test windows are private ones
 check('Chrome says it can be installed', real.length === 0, JSON.stringify(real));
 
+await enter(page, 'Ann');
 await page.evaluate(() => {
   const e = new Event('beforeinstallprompt');
   e.prompt = async () => { window.__prompted = true; };
   window.dispatchEvent(e);
 });
+await page.click('[data-tab=you]');
 await page.click('.install-card >> text=Install');
 check('install button opens the prompt, then goes away', await page.evaluate(() => window.__prompted) && await page.locator('.install-card').count() === 0);
 
 await page.reload();
 await page.evaluate(() => navigator.serviceWorker.ready);
-await page.fill('#name-input', 'Ann');
 server.kill();
 await page.waitForSelector('button[disabled]:has-text("Connecting…")');
 await page.reload();
@@ -74,7 +76,7 @@ await page.waitForSelector('.room-code-display strong, .room-code-btn');
 const code = await page.evaluate(() => window.__mdStore.getState().lobby.roomId);
 const ben = await (await browser.newContext()).newPage();
 await ben.goto(URL);
-await ben.fill('#name-input', 'Ben');
+await enter(ben, 'Ben');
 await ben.fill('#code-input', code);
 await ben.click('.join-row button');
 await page.click('text=Start Game');
@@ -94,6 +96,8 @@ try {
 
 const ios = await (await browser.newContext({ ...phone, userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1' })).newPage();
 await ios.goto(URL);
+await enter(ios, 'Ann');
+await ios.click('[data-tab=you]');
 check('iPhone gets the Add to Home Screen steps', /Add to Home Screen/.test(await ios.innerText('.install-card')));
 await browser.close();
 console.log(failed ? `${failed} CHECK(S) FAILED` : 'ALL APP CHECKS PASSED');

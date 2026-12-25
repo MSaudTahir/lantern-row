@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHub } from '../server/hub.js';
+import { ICONS } from '../shared/icons.js';
 
 function setup() {
   const saved = new Map();
@@ -97,4 +98,16 @@ test('nobody is sent another player\'s hand, or a private room in the list', () 
   assert.equal(other.hand, undefined);
   join(hub, { type: 'hostGame', name: 'Cat', isPublic: false });
   assert.deepEqual(join(hub, { type: 'listRooms' }).last('roomList').rooms, []);
+});
+
+test('a player picture is kept, shown to the table, and never anything we do not draw', () => {
+  const { hub } = setup();
+  const ann = join(hub, { type: 'hostGame', name: 'Ann', icon: 'owl' });
+  const { roomId } = ann.last('joined');
+  const ben = join(hub, { type: 'joinRoom', name: 'Ben', roomId, icon: '<img onerror=1>' });
+  const [a, b] = ben.last('lobby').players;
+  assert.equal(a.icon, 'owl');
+  assert.ok(ICONS.includes(b.icon));
+  say(hub, ann, { type: 'start' });
+  assert.deepEqual(Object.values(ben.last('view').icons), [a.icon, b.icon]);
 });

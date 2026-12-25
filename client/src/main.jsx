@@ -8,12 +8,15 @@ import { watchUpdates } from './net/updates.js';
 import './styles/global.css';
 import './styles/cards.css';
 import './styles/screens.css';
+import './styles/home.css';
 import './styles/solid.css';
 import './styles/table.css';
 import './styles/hand.css';
 import './styles/dock.css';
 import './styles/overlays.css';
 
+// A phone keeps :hover on whatever was touched last, so hover effects ask for this first.
+document.documentElement.classList.toggle('touch', matchMedia('(hover: none)').matches);
 watchInstall();
 watchUpdates();
 

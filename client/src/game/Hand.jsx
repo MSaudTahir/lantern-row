@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { memo, useEffect, useRef, useState } from 'react';
 import { cardById } from '../packs/active.js';
 import CardFace from '../cards/CardFace.jsx';
 import { rememberDrop } from '../table/flight.js';
@@ -10,29 +10,20 @@ import Icon from '../ui/Icon.jsx';
 // long-press (or the eye button) to inspect it, and tap twice to play it.
 const ROW_MIN_WIDTH = 820;
 
+// Spinning moves the slots many times a second; the drawings inside them must not redraw with it.
+const HandFace = memo(function HandFace({ id }) { return <CardFace card={cardById(id)} />; });
+
 function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
 
-// Hit-testing by rectangle rather than elementFromPoint: inside a 3D-transformed subtree Safari
-// reports the wrong element, but getBoundingClientRect() is always the true projected box.
-function dropTargetAt(x, y) {
-  let best = null;
-  let bestArea = Infinity;
-  document.querySelectorAll('[data-drop]').forEach((el) => {
-    const r = el.getBoundingClientRect();
-    if (x < r.left || x > r.right || y < r.top || y > r.bottom) return;
-    const area = r.width * r.height;
-    if (area < bestArea) { best = el; bestArea = area; }
-  });
-  return best;
-}
-
-export default function Hand({ ids, playable, armedId, selected = [], onTap, onReorder, onDropOnTable, onView, onDragStart, onDragEnd }) {
+export default function Hand({ ids, playable, armedId, selected = [], onTap, onReorder, findDrop, onDropOnTable, onView, onDragStart, onDragEnd }) {
   const [rot, setRot] = useState(null);   // null = never spun, so the wheel sits centred
   const [cw, setCw] = useState(120);
   const [width, setWidth] = useState(0);
   const wrapRef = useRef(null);
   const drag = useRef(null);
   const hotRef = useRef(null);
+  const spin = useRef({ raf: 0, to: 0 });
+  const [spinning, setSpinning] = useState(false);
   const n = ids.length;
 
   useEffect(() => {
@@ -75,6 +66,19 @@ export default function Hand({ ids, playable, armedId, selected = [], onTap, onR
   const maxAd = rowMode ? Infinity : Math.max(1.4, (width - cw * 0.95) / 2 / Math.max(spacing, 1));
   useEffect(() => { setRot(null); }, [n, rowMode]);
 
+  // At most one move per screen refresh, however often the finger reports.
+  function spinTo(value) {
+    spin.current.to = value;
+    if (!spin.current.raf) spin.current.raf = requestAnimationFrame(() => { spin.current.raf = 0; setRot(spin.current.to); });
+  }
+  function stopSpin() {
+    cancelAnimationFrame(spin.current.raf);
+    spin.current.raf = 0;
+    setSpinning(false);
+    setRot(clamp(Math.round(spin.current.to), 0, n - 1));
+  }
+  useEffect(() => () => cancelAnimationFrame(spin.current.raf), []);
+
   function setHot(el) {
     if (hotRef.current === el) return;
     hotRef.current?.classList.remove('drop-hot');
@@ -110,18 +114,18 @@ export default function Hand({ ids, playable, armedId, selected = [], onTap, onR
       d.insert = clamp(Math.round(base + (e.clientX - centre) / (spacing || cw)), 0, n - 1);
     } else {
       d.insert = null;
-      const el = dropTargetAt(e.clientX, e.clientY);
-      d.over = el || null;
-      setHot(el || null);
+      d.over = findDrop?.(d.id, e.clientX, e.clientY) || null;
+      setHot(d.over);
     }
   }
 
-  function endCardDrag(d, e) {
+  function endCardDrag(d, e, cancelled) {
     document.body.classList.remove('dragging-card');
     onDragEnd?.();
     setHot(null);
     if (d.slot) d.slot.style.opacity = '';
     d.node?.remove();
+    if (cancelled) return;
     if (d.insert !== null && d.insert !== undefined) {
       if (d.insert !== d.index) {
         const next = ids.slice();
@@ -154,11 +158,23 @@ export default function Hand({ ids, playable, armedId, selected = [], onTap, onR
       if (!moved) return;
       clearTimeout(d.lp);
       // The wheel spins on a sideways drag; a flat row just picks the card up.
-      if (!rowMode && Math.abs(dx) > Math.abs(dy)) d.mode = 'spin';
+      if (!rowMode && Math.abs(dx) > Math.abs(dy)) { d.mode = 'spin'; d.x0 = e.clientX; setSpinning(true); }
       else { d.mode = 'card'; startCardDrag(d, e); }
     }
-    if (d.mode === 'spin') setRot(clamp(d.rot0 - dx / (spacing || cw), 0, n - 1));
+    // Pulled up out of the hand: it was a card you were after, not a spin.
+    if (d.mode === 'spin' && d.y0 - e.clientY > cw * 0.45) { stopSpin(); d.mode = 'card'; startCardDrag(d, e); }
+    if (d.mode === 'spin') spinTo(clamp(d.rot0 - (e.clientX - d.x0) / (spacing || cw), 0, n - 1));
     else if (d.mode === 'card') moveCardDrag(d, e);
+  }
+
+  // The phone took the touch away (a call, a swipe from the edge): put everything back, play nothing.
+  function onPointerCancel(e) {
+    const d = drag.current;
+    drag.current = null;
+    if (!d) return;
+    clearTimeout(d.lp);
+    if (d.mode === 'spin') stopSpin();
+    else if (d.mode === 'card') endCardDrag(d, e, true);
   }
 
   function onPointerUp(e) {
@@ -166,7 +182,7 @@ export default function Hand({ ids, playable, armedId, selected = [], onTap, onR
     drag.current = null;
     if (!d) return;
     clearTimeout(d.lp);
-    if (d.mode === 'spin') setRot((r) => clamp(Math.round(r), 0, n - 1));
+    if (d.mode === 'spin') stopSpin();
     else if (d.mode === 'card') endCardDrag(d, e);
     else if (d.mode !== 'view') onTap?.(d.id);
   }
@@ -181,7 +197,7 @@ export default function Hand({ ids, playable, armedId, selected = [], onTap, onR
 
   return (
     <div
-      className={`hand-wheel${rowMode ? ' row-mode' : ''}`}
+      className={`hand-wheel${rowMode ? ' row-mode' : ''}${spinning ? ' spinning' : ''}`}
       ref={wrapRef}
       onWheel={onWheel}
       data-cw={Math.round(cw)}
@@ -198,7 +214,8 @@ export default function Hand({ ids, playable, armedId, selected = [], onTap, onR
       {ids.map((id, i) => {
         const delta = rowMode ? i - (n - 1) / 2 : i - rotC;
         const ad = Math.abs(rowMode ? 0 : delta);
-        if (!rowMode && ad > maxAd + 0.8) return null;
+        // Removing the card under the finger would lose the touch with it.
+        if (!rowMode && ad > maxAd + 0.8 && drag.current?.id !== id) return null;
         // Position on the arc, then the tilt that matches it.
         const x = delta * spacing;
         const xr = rowMode ? 0 : clamp(x, -R * 0.92, R * 0.92);
@@ -221,12 +238,12 @@ export default function Hand({ ids, playable, armedId, selected = [], onTap, onR
             onPointerDown={(e) => onPointerDown(e, id, i)}
             onPointerMove={onPointerMove}
             onPointerUp={onPointerUp}
-            onPointerCancel={onPointerUp}
+            onPointerCancel={onPointerCancel}
             onContextMenu={(e) => e.preventDefault()}
           >
             <div className="hand-lift">
               <div className={`card ${cardById(id).kind}${playable ? ' playable' : ''}`} data-card-id={id}>
-                <CardFace card={cardById(id)} />
+                <HandFace id={id} />
               </div>
               <button
                 className="eye-btn"

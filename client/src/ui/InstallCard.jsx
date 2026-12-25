@@ -1,14 +1,12 @@
 import { useState } from 'react';
-import { install, useInstall } from '../net/install.js';
+import { hideInstall, install, offerInstall, useInstall } from '../net/install.js';
 import Icon from './Icon.jsx';
-
-const HIDDEN = 'md-install-hidden';
 
 // Offers to put the game on the home screen, until it is there or the player says no.
 export default function InstallCard() {
   const how = useInstall();
-  const [hidden, setHidden] = useState(() => localStorage.getItem(HIDDEN) === '1');
-  if (how === 'none' || hidden) return null;
+  const [hidden, setHidden] = useState(false);
+  if (hidden || !offerInstall(how)) return null;
   return (
     <section className="glass home-panel install-card">
       <img src="/icons/icon-192.png" alt="" width="48" height="48" />
@@ -18,7 +16,7 @@ export default function InstallCard() {
       </div>
       <div className="install-buttons">
         {how === 'prompt' && <button className="btn small" onClick={install}>Install</button>}
-        <button className="btn ghost small" onClick={() => { localStorage.setItem(HIDDEN, '1'); setHidden(true); }}>Not now</button>
+        <button className="btn ghost small" onClick={() => { hideInstall(); setHidden(true); }}>Not now</button>
       </div>
     </section>
   );
