@@ -40,7 +40,11 @@ async function main() {
   const roomId = clients[0].msgs.find((m) => m.type === 'joined').roomId;
   console.log('P0 hosts room', roomId);
 
-  for (let i = 1; i < 6; i++) send(clients[i], { type: 'joinRoom', roomId, name: clients[i].name });
+  // One at a time: over a real network, separate connections don't arrive in the order they were sent.
+  for (let i = 1; i < 6; i++) {
+    send(clients[i], { type: 'joinRoom', roomId, name: clients[i].name });
+    if (i < 5) await waitFor(clients[i], (s) => s.pid);
+  }
   await waitFor(clients[0], (s) => s.lastLobby && s.lastLobby.players.length === 5);
   console.log('5 players joined successfully.');
   await waitFor(clients[5], (s) => s.msgs.some((m) => m.type === 'error'));

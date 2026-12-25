@@ -1,5 +1,5 @@
-// The Cloudflare version of server/server.js. Cloudflare serves client/dist itself; only /ws gets
-// here. One Durable Object holds every room, so players share one list of games and one address.
+// The Cloudflare version of server/server.js. Cloudflare serves client/dist itself; only the page
+// (to insist on https) and /ws get here. One Durable Object holds every room, so players share one list of games and one address.
 // It sleeps whenever nobody is sending anything, while the connections stay open, so whatever it
 // needs after waking is in its storage or attached to the sockets.
 import { DurableObject } from 'cloudflare:workers';
@@ -71,7 +71,15 @@ export class Hub extends DurableObject {
 
 export default {
   fetch(request, env) {
-    if (new URL(request.url).pathname !== '/ws') return new Response('Not found', { status: 404 });
+    const url = new URL(request.url);
+    if (url.pathname !== '/ws') {
+      // Phones only offer to install the game from https.
+      if (url.protocol === 'http:' && url.hostname !== 'localhost') {
+        url.protocol = 'https:';
+        return Response.redirect(url.href, 301);
+      }
+      return env.ASSETS.fetch(request);
+    }
     if (request.headers.get('Upgrade') !== 'websocket') return new Response('Expected a WebSocket', { status: 426 });
     return env.HUB.getByName('main').fetch(request);
   },

@@ -85,9 +85,9 @@ Done: see DESIGN.md §24.
 
 ## Stage 5: Cloudflare
 
-Built and tested locally: see DESIGN.md §24. It uses one Durable Object for all rooms, not one each.
-Still to do: the first deploy, a full game between two networks, and then removing the Fly and Render
-configs.
+Live since 25 December 2026: see DESIGN.md §24. It uses one Durable Object for all rooms, not one each.
+Still to do: a full game between two networks, installing on a real Android phone and iPhone, and
+then removing the Fly and Render configs.
 
 ## Stage 6: accounts and progress
 

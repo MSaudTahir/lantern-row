@@ -856,6 +856,8 @@ by port or by `PORT=3400` in `/proc/<pid>/environ`, never by process name.
 - **Limits**, in the hub so both hosts have them: 4096 characters a message, a burst of 40 then 10 a
   second, 10 wrong room codes per connection, 1000 rooms. The worker also caps one address at 40
   connections. Codes come from secure randomness.
+- **Https.** The worker answers `/` itself, only to send http visitors to https, without which phones
+  won't offer to install. Everything else in `client/dist` is served without running any code.
 - **Late closes.** An old connection closing after its player returned no longer marks them offline.
 - **The deck** (`client/src/cards/Collection.jsx`) replaces the card case. One popup, no modes: every
   card on one scrolling page, the opened card beside it, and your three always in view. A card on the
