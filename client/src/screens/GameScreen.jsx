@@ -5,7 +5,7 @@ import { canBeColor } from '@shared/cards.js';
 import { useAppStore } from '../store/useAppStore.js';
 import { send } from '../net/connection.js';
 import { playCard } from '../game/promptEngine.js';
-import { runFlights, eventCardIds } from '../table/flight.js';
+import { clearFlights, dealHands, eventCardIds, isOpening, reducedMotion, runFlights } from '../table/flight.js';
 import { beginPlay, beginMove, beginRentFor, isValidTarget, pickTarget, myResponse, MONEY_PENDING, payableCards, rentAmount } from '../game/targeting.js';
 import { tableThemes } from '../table/tableThemes.js';
 import Card, { CardBack, FlatCard } from '../cards/Card.jsx';
@@ -62,8 +62,11 @@ export default function GameScreen() {
   const armRef = useRef(null);
 
   // Fly the cards the server says moved, once React has committed the new view.
+  const seenView = useRef(false);
+  const [dealing, setDealing] = useState(() => isOpening(view) && !reducedMotion());
   useLayoutEffect(() => {
-    if (view) runFlights(view);
+    if (view && seenView.current) runFlights(view);
+    seenView.current = true;
     setArmedId(null);
     // A prompt must never outlive its card: once the play has landed (or the turn moved on) the
     // info line above the hand goes back to normal instead of showing stale text.
@@ -75,6 +78,12 @@ export default function GameScreen() {
       }
     }
   }, [view]);
+
+  // A new game opens with the deal, once the table and the hand have settled into their sizes.
+  useEffect(() => {
+    const t = dealing && setTimeout(() => { dealHands(useAppStore.getState().view); setDealing(false); }, 380);
+    return () => { clearTimeout(t); clearFlights(); };
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   // A fresh turn always starts with the end-turn button unarmed.
   useEffect(() => { setEndArmed(false); clearTimeout(armRef.current); }, [view?.turnNo]);
@@ -166,7 +175,9 @@ export default function GameScreen() {
 
   if (!view || !me) return null;
 
-  const orderedHand = handOrder.length === handIds.length ? handOrder : handIds;
+  // Your own order, with cards drawn a moment ago at the end, so they can fly to their real place.
+  const kept = handOrder.filter((id) => handIds.includes(id));
+  const orderedHand = [...kept, ...handIds.filter((id) => !kept.includes(id))];
   const payable = payableCards(me);
   const paySelected = targeting?.kind === 'pay' ? targeting.selected : [];
   const payTotal = paySelected.reduce((t, id) => t + cardById(id).value, 0);
@@ -345,13 +356,13 @@ export default function GameScreen() {
                 <button className={tableShape === 'wide' ? 'on' : ''} onClick={() => setTableShape('wide')}>Wide</button>
                 <button className={tableShape === 'round' ? 'on' : ''} onClick={() => setTableShape('round')}>Round</button>
               </div>
-              <div className="section-label" style={{ marginTop: 10 }}>Camera</div>
-              <div className="seg">
+              <div className="section-label wide-only" style={{ marginTop: 10 }}>Camera</div>
+              <div className="seg wide-only">
                 <button className={camera === 'iso' ? 'on' : ''} onClick={() => setCamera('iso')}>Flat angle</button>
                 <button className={camera === 'persp' ? 'on' : ''} onClick={() => setCamera('persp')}>Perspective</button>
               </div>
-              <div className="section-label" style={{ marginTop: 10 }}>Opponent cards</div>
-              <div className="seg">
+              <div className="section-label wide-only" style={{ marginTop: 10 }}>Opponent cards</div>
+              <div className="seg wide-only">
                 <button className={seatStyle === 'float' ? 'on' : ''} onClick={() => setSeatStyle('float')}>Floating</button>
                 <button className={seatStyle === 'flat' ? 'on' : ''} onClick={() => setSeatStyle('flat')}>Flat on table</button>
               </div>
@@ -442,7 +453,7 @@ export default function GameScreen() {
   );
 
   return (
-    <div className="screen game-screen mode-3d" onPointerDownCapture={onScreenPointerDown}>
+    <div className={`screen game-screen mode-3d${dealing ? ' dealing' : ''}`} onPointerDownCapture={onScreenPointerDown}>
       <div className="table-wrap">
         <Table3D
           view={view}

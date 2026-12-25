@@ -2,7 +2,7 @@
 
 ## Context
 
-Build a browser Lantern Row for 2–8 players, playable from anywhere (not just one LAN). One Node
+Build a browser Lantern Row for 2–5 players, playable from anywhere (not just one LAN). One Node
 process holds all game state and talks WebSocket; the client is a separate build. Goals, in order:
 a correct, complete rules engine, and — per a later revision of this brief — an intuitive, polished,
 animated multi-screen UI over "keep it simple." This plan was executed in two passes: §1-§9 below
@@ -196,7 +196,7 @@ Emit an `events` entry for each resolution so the client can animate/toast:
 - `WebSocketServer({server})`. In-memory: `room = { state, sockets: Map<pid, ws>, tokens: Map<token,pid>, hostId }`.
 - Client -> server envelope: `{type, ...}`. Server -> client: `{type:'view', view}`, `{type:'error', msg}`, `{type:'lobby', players:[{id,name,connected}], hostId, you}`.
 - `join {name, token?}`: if token known -> reattach socket to that pid (reconnect). Else if phase is
-  `lobby` and < 8 players -> create pid + random token, reply `{type:'joined', token, pid}`. Else error.
+  `lobby` and < 5 players -> create pid + random token, reply `{type:'joined', token, pid}`. Else error.
 - `start`: host only, ≥2 players -> `createGame`, broadcast views.
 - Any game message: `state = reduce(state, pid, msg)`; on throw send error to sender; on success
   broadcast `viewFor(state, p)` to every connected p, then clear `state.events`.
@@ -333,8 +333,8 @@ to reconnect into the right room after a refresh, without the client needing to 
 
 `app.js` on connect: if `localStorage['md-token']` exists, send `{type:'reconnect', token}`;
 otherwise send `{type:'listRooms'}` and show the **home** screen (a new section, sibling to the
-existing lobby/game sections). Home screen has a name field, a "Host New Game" button, a "join by
-code" field, and a live "Hosted Games" list (one row per open room: host name, `players/8`, code,
+existing lobby/game sections). Home screen has a name field, a "Host a game" button, a "join by
+code" field, and a live "Hosted Games" list (one row per open room: host name, `players/5`, code,
 a Join button). The existing in-room lobby is unchanged except it now shows its room code and has
 Leave/Close buttons.
 
@@ -628,7 +628,7 @@ players' cards were a different size from mine, and cards changed shape in mid-a
 - **The felt is sized by the game, not by constants.** `geometry(shape, players, seatWidth)`
   measures the widest seat zone, puts the seats on a ring just big enough that no two collide, and
   makes the plane that ring plus a zone of margin. Two players get a small table (so their cards
-  render large); eight players get a big one. `tableShape` (auto / wide / circle) chooses the
+  render large); five players get a big one. `tableShape` (auto / wide / circle) chooses the
   ring's aspect; portrait defaults to the circle.
 - **Fit by projection.** The plane's scale comes from its *projected* size — `rotateX` squashes the
   height by `cos(tilt)` — instead of a hand-tuned constant. A phone is allowed to let the felt run
@@ -813,3 +813,21 @@ by port or by `PORT=3400` in `/proc/<pid>/environ`, never by process name.
   offered; with company the button reads "Leave (Bob hosts)" and says so before it acts. The room
   passes to the next player, who can then close it — checked end to end by
   `scripts/checks/lobby-host-test.mjs`.
+
+---
+
+## 23. Addendum: phone rows, centre stage, five players
+
+- **Five players at most.** `MAX_PLAYERS` in `shared/cards.js`; one deck is too thin for more.
+- **Phone table** (`client/src/table/rowsLayout.js`). When the scene is taller than wide and the
+  table shape is Auto, opponents sit in upright rows instead of a ring. It tries every number of
+  seats per row and sets per line and keeps the largest card size at which everything fits, one size
+  for everybody. Tapping a name plate zooms in on that player; tapping again zooms out.
+- **Centre stage** (`client/src/table/flight.js`). A card played from a hand rises, stops large in
+  the middle, then lands at the angle of its real place. Opponents' cards turn face up on the way and
+  carry a caption, which replaces the old toast. Later events wait for it. With reduced motion there
+  are no flights and the toast comes back.
+- **Gliding.** `snapshot()` notes each `[data-glide]` zone and `[data-part]`; after the new view the
+  zones slide from the old layout to the new. Measure positions only at rest (`isGliding()`).
+- **Screens.** The scenery sits behind the routes and stays put. The game screen only fades in,
+  because the opening deal is measured while it arrives.

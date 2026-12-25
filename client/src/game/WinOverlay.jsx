@@ -1,7 +1,8 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
 import { useAppStore } from '../store/useAppStore.js';
 import { send } from '../net/connection.js';
+import { reducedMotion } from '../table/flight.js';
 import Icon from '../ui/Icon.jsx';
 
 function useConfetti(active) {
@@ -47,7 +48,14 @@ function useConfetti(active) {
 }
 
 export default function WinOverlay() {
-  const winInfo = useAppStore((s) => s.winInfo);
+  const win = useAppStore((s) => s.winInfo);
+  const [winInfo, setWinInfo] = useState(null);
+  // Let the winning card reach the table first.
+  useEffect(() => {
+    if (!win) { setWinInfo(null); return undefined; }
+    const t = setTimeout(() => setWinInfo(win), reducedMotion() ? 0 : 1700);
+    return () => clearTimeout(t);
+  }, [win]);
   const hostId = useAppStore((s) => s.hostId);
   const myPid = useAppStore((s) => s.myPid);
   const canvasRef = useConfetti(!!winInfo);

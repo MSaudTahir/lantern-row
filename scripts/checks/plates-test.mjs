@@ -18,7 +18,7 @@ async function run(count, vp, label, shot) {
   const [host, ...rest] = pages;
   await host.goto(URL, { waitUntil: 'networkidle' });
   await host.fill('#name-input', names[0]);
-  await host.click('text=Host New Game');
+  await host.click('text=Host a game');
   await host.waitForTimeout(450);
   const code = (await host.locator('.room-code-btn').first().innerText()).replace(/[^A-Z0-9]/g, '').slice(0, 4);
   for (let i = 0; i < rest.length; i++) {
@@ -62,7 +62,7 @@ async function run(count, vp, label, shot) {
 
   // and again after zooming in and dragging the table about, which is when seats leave the view
   const box = await host.locator('.scene3d').boundingBox();
-  for (let i = 0; i < 3; i++) { await host.locator('.zoom-controls button').first().click(); await host.waitForTimeout(120); }
+  for (let i = 0; i < 3; i++) { await host.mouse.move(box.x + box.width / 2, box.y + box.height / 2); await host.mouse.wheel(0, -200); await host.waitForTimeout(120); }
   const drags = [[0.5, 0.8, 0.5, 0.2], [0.2, 0.5, 0.8, 0.5], [0.5, 0.2, 0.5, 0.85]];
   let worst = 0; let worstWho = '';
   for (const [x1, y1, x2, y2] of drags) {
@@ -94,7 +94,7 @@ async function run(count, vp, label, shot) {
   for (const p of pages) await p.context().close();
 }
 
-await run(6, { width: 390, height: 844 }, 'phone', 'ZA-phone-6p.png');
-await run(6, { width: 1440, height: 900 }, 'desktop', 'ZB-desktop-6p.png');
+await run(5, { width: 390, height: 844 }, 'phone', 'ZA-phone-5p.png');
+await run(5, { width: 1440, height: 900 }, 'desktop', 'ZB-desktop-5p.png');
 await run(2, { width: 390, height: 844 }, 'phone', 'ZC-phone-2p.png');
 await browser.close();

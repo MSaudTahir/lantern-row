@@ -1,7 +1,7 @@
 import { ACTION_NAMES } from '../packs/active.js';
 import { addGame } from '../store/profile.js';
 import { useAppStore } from '../store/useAppStore.js';
-import { snapshot } from '../table/flight.js';
+import { reducedMotion, snapshot } from '../table/flight.js';
 
 let ws = null;
 let reconnectTimer = null;
@@ -32,6 +32,7 @@ function handleGameEvents(view) {
   const store = useAppStore.getState();
   for (const ev of view.events || []) {
     if (ev.type === 'action') {
+      if (!reducedMotion()) continue; // the card itself is shown centre stage with a caption
       const name = playerName(view, ev.pid);
       const label = ev.action === 'rent' ? 'charged Rent' : `played ${ACTION_NAMES[ev.action] || ev.action}`;
       store.pushToast(`${name} ${label}${ev.targetId ? ' on ' + playerName(view, ev.targetId) : ''}`);

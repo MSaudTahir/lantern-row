@@ -1,8 +1,9 @@
 import { useEffect } from 'react';
 import { HashRouter, Routes, Route, useNavigate, useLocation } from 'react-router-dom';
-import { AnimatePresence, motion } from 'framer-motion';
+import { AnimatePresence, MotionConfig, motion } from 'framer-motion';
 import { useAppStore } from './store/useAppStore.js';
 import { connect } from './net/connection.js';
+import { packArt } from './packs/index.js';
 import HomeScreen from './screens/HomeScreen.jsx';
 import LobbyScreen from './screens/LobbyScreen.jsx';
 import GameScreen from './screens/GameScreen.jsx';
@@ -29,11 +30,32 @@ function RouteSync() {
 }
 
 const pageTransition = {
-  initial: { opacity: 0, x: 24 },
-  animate: { opacity: 1, x: 0 },
-  exit: { opacity: 0, x: -24 },
-  transition: { type: 'spring', stiffness: 300, damping: 32 },
+  initial: { opacity: 0, y: 14, scale: 0.985 },
+  animate: { opacity: 1, y: 0, scale: 1, transition: { duration: 0.32, ease: [0.2, 0.8, 0.3, 1] } },
+  exit: { opacity: 0, scale: 1.015, transition: { duration: 0.16 } },
 };
+// The table only fades: the opening deal is measured while it arrives, so it must not move.
+const tableTransition = {
+  initial: { opacity: 0 },
+  animate: { opacity: 1, transition: { duration: 0.35 } },
+  exit: { opacity: 0, transition: { duration: 0.2 } },
+};
+
+// The scenery stays put while the screens in front of it change, and dissolves between packs.
+function Scenery() {
+  const screen = useAppStore((s) => s.screen);
+  const packId = useAppStore((s) => s.packId);
+  const { Backdrop } = packArt();
+  return (
+    <AnimatePresence initial={false}>
+      {screen !== 'game' && (
+        <motion.div key={packId} className="scenery" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.5 }}>
+          <Backdrop />
+        </motion.div>
+      )}
+    </AnimatePresence>
+  );
+}
 
 function AnimatedRoutes() {
   const location = useLocation();
@@ -42,7 +64,7 @@ function AnimatedRoutes() {
       <Routes location={location} key={location.pathname}>
         <Route path="/" element={<motion.div className="route-frame" {...pageTransition}><HomeScreen /></motion.div>} />
         <Route path="/lobby" element={<motion.div className="route-frame" {...pageTransition}><LobbyScreen /></motion.div>} />
-        <Route path="/game" element={<motion.div className="route-frame" {...pageTransition}><GameScreen /></motion.div>} />
+        <Route path="/game" element={<motion.div className="route-frame" {...tableTransition}><GameScreen /></motion.div>} />
         <Route path="/faces" element={<FacesGallery />} />
       </Routes>
     </AnimatePresence>
@@ -53,8 +75,10 @@ export default function App() {
   useEffect(() => { connect(); }, []);
 
   return (
+    <MotionConfig reducedMotion="user">
     <HashRouter>
       <div className="app-shell">
+        <Scenery />
         <RouteSync />
         <AnimatedRoutes />
         <Toasts />
@@ -63,5 +87,6 @@ export default function App() {
         <Modal />
       </div>
     </HashRouter>
+    </MotionConfig>
   );
 }

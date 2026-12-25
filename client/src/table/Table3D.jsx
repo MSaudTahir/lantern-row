@@ -6,6 +6,8 @@ import { packArt } from '../packs/index.js';
 import { themeVars } from './tableThemes.js';
 import { useLongPress } from '../ui/useLongPress.js';
 import { tint } from './tint.js';
+import { isGliding } from './flight.js';
+import { CW, CH, rowsLayout, stackLayers, stackStep, zoneSize } from './rowsLayout.js';
 import CardFace from '../cards/CardFace.jsx';
 import Icon from '../ui/Icon.jsx';
 
@@ -15,7 +17,7 @@ import Icon from '../ui/Icon.jsx';
 // pointing at their seat when the seat itself is out of view.
 // The felt is only as big as the game needs. Seats sit on a ring just wide enough that no two
 // zones collide, and the plane is that ring plus a zone of margin, so a two-player table is small
-// (and its cards therefore render large) while an eight-player table grows.
+// (and its cards therefore render large) while a five-player table grows.
 function geometry(shapeKey, n, seatW) {
   // Beyond the seat ring the plane only needs room for one seat's own cards, its hand backs and
   // its tag, at the top and at the bottom. Any more than that is empty felt that shrinks the view.
@@ -32,8 +34,6 @@ function geometry(shapeKey, n, seatW) {
 const TILT = { iso: 34, persp: 46 };
 const PORTRAIT_TILT = 24;        // nearer to top-down on a phone, so the table is not a sliver
 const PORTRAIT_BLEED = 1.5;      // a phone may let the felt run off the sides to fill the height
-const CW = 116;   // card width in plane units
-const CH = 163;
 const ARROW_R = 52;    // how far the pointer arrow orbits from the middle of a name plate
 const SEAT_COLORS = ['#f7c828', '#5ec8ff', '#ff7a7a', '#8dff9a', '#d79bff', '#ffb35c', '#7af0e2', '#ff9de2'];
 
@@ -74,6 +74,32 @@ function placePlates(pids, cards, sizes, w, h) {
   return out;
 }
 
+// The phone felt: a rounded rectangle filling the screen, lamps along its edge. Drawn in a -1..1
+// box that is stretched to w by h, so every length is divided by half of the matching side.
+function UprightFelt({ w, h }) {
+  const X = (px) => px / (w / 2);
+  const Y = (px) => px / (h / 2);
+  const rect = (inset, radius) => ({ x: -1 + X(inset), y: -1 + Y(inset), width: 2 - X(inset * 2), height: 2 - Y(inset * 2), rx: X(radius), ry: Y(radius) });
+  const lamps = [];
+  const nx = Math.round(w / 52), ny = Math.round(h / 52);
+  for (let i = 0; i < nx; i++) for (const side of [-1, 1]) lamps.push([-1 + (2 * (i + 0.5)) / nx, side * (1 - Y(6))]);
+  for (let i = 0; i < ny; i++) for (const side of [-1, 1]) lamps.push([side * (1 - X(6)), -1 + (2 * (i + 0.5)) / ny]);
+  return (
+    <>
+      <rect {...rect(0, 22)} fill="url(#rimGrad)" />
+      <rect {...rect(12, 16)} fill="url(#feltGrad)" />
+      <rect {...rect(12, 16)} fill="none" stroke="rgba(255,225,150,0.22)" strokeWidth={Y(1.5)} />
+      <rect {...rect(24, 12)} fill="none" stroke="#fff" strokeWidth={Y(1)} opacity="0.1" />
+      {lamps.map(([x, y], i) => (
+        <g key={i} transform={`translate(${x} ${y})`} fill={packArt().lamp}>
+          <ellipse rx={X(5)} ry={Y(5)} opacity="0.16" />
+          <ellipse rx={X(2)} ry={Y(2)} />
+        </g>
+      ))}
+    </>
+  );
+}
+
 function useBox(ref) {
   const [box, setBox] = useState({ w: 0, h: 0 });
   useEffect(() => {
@@ -85,12 +111,13 @@ function useBox(ref) {
   return box;
 }
 
-function FeltCard({ id, style, className = '', onClick, onView, targetable, color }) {
+function FeltCard({ id, style, className = '', onClick, onView, targetable, color, turn }) {
   const lp = useLongPress(onView);
   return (
     <div
       className={`c3 card${targetable ? ' targetable' : ''} ${className}`}
       data-card-id={id}
+      data-turn={turn}
       style={style}
       onClick={(e) => { if (lp.didLongPress()) return; onClick?.(e); }}
       onDoubleClick={onView}
@@ -107,22 +134,17 @@ function FeltCard({ id, style, className = '', onClick, onView, targetable, colo
 
 // The width one player's felt zone wants, in plane units. Every seat uses full-size cards, so the
 // zones are measured together and share one scale — nobody's cards are smaller than anybody else's.
-function neededWidth(player, mine) {
-  const propsWidth = Math.max(player.sets.length * (CW + 12), mine ? 220 : CW);
-  return propsWidth + CW + 34;
-}
+const neededWidth = (player, mine) => zoneSize(player, mine).width;
 
 // One player's cards on the felt: mine carries the drop zones, everyone else's is rotated to face
 // the middle (used by the "flat" seat style). Cards are the same size at every seat.
-function SeatCards({ player, view, mine, seat, fit = 1, slotColors = [], movable, onTarget, valid, onView }) {
+function SeatCards({ player, view, mine, seat, cols, upright, fit = 1, slotColors = [], movable, onTarget, valid, onView }) {
   const size = 1;
   const w = CW;
   const h = CH;
   const gap = 12;
   const stacks = player.sets;
-  const bankW = w + 34;
-  const propsWidth = Math.max(stacks.length * (w + gap), mine ? 220 : w);
-  const needed = propsWidth + bankW;
+  const { propsWidth, width: needed, height, tops } = zoneSize(player, mine, cols);
   const originX = -needed / 2;
 
   return (
@@ -137,9 +159,10 @@ function SeatCards({ player, view, mine, seat, fit = 1, slotColors = [], movable
         '--srot': `${mine ? 0 : seat.rotate}deg`,
       }}
       data-anchor={`seat-${player.id}`}
+      data-glide={player.id}
     >
       {mine && slotColors.length > 0 && (
-        <div className="color-slots" style={{ top: -h / 2 - 74 }}>
+        <div className={`color-slots${upright ? ' wrap' : ''}`} style={{ bottom: h / 2 - 10 }}>
           {slotColors.map((c) => (
             <div
               key={c}
@@ -159,26 +182,29 @@ function SeatCards({ player, view, mine, seat, fit = 1, slotColors = [], movable
         className="props-zone"
         data-drop={mine ? 'props' : undefined}
         data-anchor={`props-${player.id}`}
-        style={{ left: originX, top: -h / 2, width: propsWidth, height: h }}
+        style={{ left: originX, top: -h / 2, width: propsWidth, height: upright && stacks.length ? height - 40 : h }}
       >
         {mine && stacks.length === 0 && <div className="empty-slot">Drop a property here</div>}
         {!mine && stacks.length === 0 && player.bank.length === 0 && <div className="felt-tag sm" style={{ left: w / 2, top: h / 2 }}>nothing yet</div>}
         {stacks.map((s, i) => {
           const full = s.cards.length >= COLORS[s.color].size;
           const setDesc = { type: 'set', pid: player.id, index: i, color: s.color, full, house: !!s.house, hotel: !!s.hotel };
-          // A tall stack (a full set plus its buildings) overlaps more, so it stays on the felt.
-          const layers = s.cards.length + (s.house ? 1 : 0) + (s.hotel ? 1 : 0);
-          const step = (layers > 3 ? 21 : 30) * size;
+          const layers = stackLayers(s);
+          const step = stackStep(s) * size;
+          const col = upright ? i % cols : i;
+          const row = upright ? Math.floor(i / cols) : 0;
           return (
             <div
               key={i}
               className={`felt-stack${valid(setDesc) ? ' targetable' : ''}`}
               style={{
-                left: i * (w + gap),
+                left: col * (w + gap),
+                top: tops[row],
                 width: w,
                 '--sc': tint(COLORS[s.color].hex, 0.5),
                 '--sh': `${h + (layers - 1) * step}px`,
               }}
+              data-part={s.cards[0]}
               data-drop={mine ? 'set' : undefined}
               data-color={s.color}
               data-index={i}
@@ -232,6 +258,7 @@ function SeatCards({ player, view, mine, seat, fit = 1, slotColors = [], movable
 
       <div
         className="bank-zone"
+        data-part="bank"
         data-drop={mine ? 'bank' : undefined}
         data-anchor={`bank-${player.id}`}
         style={{ left: originX + propsWidth + 34 * size, top: -h / 2, width: w, height: h }}
@@ -257,7 +284,7 @@ function SeatCards({ player, view, mine, seat, fit = 1, slotColors = [], movable
         )}
       </div>
 
-      {!mine && (
+      {!mine && !upright && (
         <div className="seat-hand" data-anchor={`hand-${player.id}`} style={{ top: h / 2 + 26 }}>
           {Array.from({ length: Math.min(player.handCount, 7) }, (_, i) => (
             <div key={i} className="c3-back mini" style={{ left: i * 22 - Math.min(player.handCount, 7) * 11 }} />
@@ -337,21 +364,26 @@ function FloatCards({ player, onTarget, valid, onView }) {
 }
 
 export default function Table3D({
-  view, connectedMap, theme, seatStyle = 'flat', tableShape = 'auto', camera = 'iso',
+  view, connectedMap, theme, seatStyle: wantedSeats = 'flat', tableShape = 'auto', camera: wantedCamera = 'iso',
   targeting, dragCard, onTarget, valid, onView, pendingText,
 }) {
   const sceneRef = useRef(null);
   const { w, h } = useBox(sceneRef);
   const portrait = h > w * 1.02;
+  // On a phone the table is upright rows instead of a ring of seats, always flat and always whole.
+  const rows = portrait && tableShape === 'auto' && w > 0;
+  const seatStyle = rows ? 'flat' : wantedSeats;
+  const camera = rows ? 'iso' : wantedCamera;
   const shapeKey = tableShape === 'auto' ? (portrait ? 'round' : 'wide') : tableShape;
-  const tilt = portrait ? PORTRAIT_TILT : (TILT[camera] ?? TILT.iso);
+  const tilt = rows ? 0 : portrait ? PORTRAIT_TILT : (TILT[camera] ?? TILT.iso);
 
   const me = view.players.find((p) => p.id === view.you);
   const ordered = [me, ...view.order.filter((pid) => pid !== view.you).map((pid) => view.players.find((p) => p.id === pid))].filter(Boolean);
   const opponents = ordered.slice(1);
   // Cards are the same size for everybody, so the widest zone decides how far apart the seats go.
   const seatW = clamp(Math.max(...ordered.map((p, i) => neededWidth(p, i === 0))), 420, 820);
-  const S = geometry(shapeKey, seatStyle === 'flat' ? ordered.length : 1 + opponents.length * 0.55, seatW);
+  const upright = rows ? rowsLayout(me, opponents, w, h) : null;
+  const S = upright || geometry(shapeKey, seatStyle === 'flat' ? ordered.length : 1 + opponents.length * 0.55, seatW);
 
   const [zoom, setZoom] = useState(1);
   const [pan, setPan] = useState({ x: 0, y: 0 });
@@ -362,6 +394,14 @@ export default function Table3D({
   const [cardBox, setCardBox] = useState({});
   const gesture = useRef({ pointers: new Map(), mode: null, startDist: 0, startZoom: 1, start: null, captured: false });
   const glideTimer = useRef(null);
+  const measured = useRef(null);
+  const settleTimer = useRef(null);
+  const directTimer = useRef(null);
+  const [, setSettled] = useState(0);
+  const [focused, setFocused] = useState(null);
+  // The card this one was played on top of, still visible while the new one is on its way.
+  const [pile, setPile] = useState({ top: view.discardTop, under: null });
+  if (pile.top !== view.discardTop) setPile({ top: view.discardTop, under: view.discardTop ? pile.top : null });
 
   // Fit from the actual projected size: rotateX squashes the height by cos(tilt). On a phone the
   // table may overflow the sides a little so it can fill the height instead of sitting in a band.
@@ -373,10 +413,10 @@ export default function Table3D({
   const widthFit = w ? (w * 0.98) / S.PW : 0.4;
   const heightFit = h ? (h * 0.98) / (S.PH * cos * comp) : 0.4;
   const bleed = portrait ? PORTRAIT_BLEED : 1;
-  const base = Math.max(0.12, Math.min(widthFit * bleed, heightFit, 1.6));
+  const base = upright ? upright.scale : Math.max(0.12, Math.min(widthFit * bleed, heightFit, 1.6));
   const scale = base * zoom;
 
-  const seats = ringLayout(ordered.length, { cx: S.PW / 2, cy: S.PH / 2, rx: S.rx, ry: S.ry });
+  const seats = upright ? upright.seats : ringLayout(ordered.length, { cx: S.PW / 2, cy: S.PH / 2, rx: S.rx, ry: S.ry });
   // Opponents in the floating style are plain screen-space elements, so their cards are sized to
   // the on-screen size of a card lying on the felt: every player's cards match.
   const floatCardScale = (CW * scale) / 66;
@@ -384,6 +424,14 @@ export default function Table3D({
   useLayoutEffect(() => {
     const scene = sceneRef.current;
     if (!scene) return;
+    // Zones sliding to a new place would be measured halfway there. The first pass after a view
+    // sees them at rest; later passes wait for the slide to end.
+    if (measured.current === view && isGliding()) {
+      clearTimeout(settleTimer.current);
+      settleTimer.current = setTimeout(() => setSettled((n) => n + 1), 440);
+      return;
+    }
+    measured.current = view;
     const sr = scene.getBoundingClientRect();
     const next = {};
     scene.querySelectorAll('[data-seatanchor]').forEach((el) => {
@@ -433,16 +481,38 @@ export default function Table3D({
     if (!sameSize) setPlateSize(sizes);
   });
 
-  function glideTo(point) {
-    if (!point || !w || !h) return;
+  function startGlide() {
     setGliding(true);
-    setPan((p) => ({ x: p.x + (w / 2 - point.x), y: p.y + (h * 0.42 - point.y) }));
     clearTimeout(glideTimer.current);
     glideTimer.current = setTimeout(() => setGliding(false), 460);
+  }
+  function glideTo(point) {
+    if (!point || !w || !h) return;
+    startGlide();
+    setPan((p) => ({ x: p.x + (w / 2 - point.x), y: p.y + (h * 0.42 - point.y) }));
+  }
+  // On a phone, tapping a name zooms in on that player's cards; tapping it again zooms back out.
+  function focusOn(pid) {
+    const box = cardBox[pid];
+    if (!box) return;
+    startGlide();
+    if (focused === pid) { resetView(); return; }
+    const ratio = Math.max(1, Math.min((w * 0.9) / (box.r - box.l), (h * 0.6) / (box.b - box.t), 4 / zoom));
+    const slide = (size, a, b, p) => size / 2 - ((a + b) / 2 - size / 2 - p) * ratio - size / 2;
+    setPan({ x: slide(w, box.l, box.r, pan.x), y: slide(h, box.t, box.b, pan.y) });
+    setZoom(zoom * ratio);
+    setFocused(pid);
+  }
+  // Name plates ease into place, except while a finger or wheel is moving the table directly.
+  function moveDirectly() {
+    sceneRef.current?.classList.add('direct');
+    clearTimeout(directTimer.current);
+    directTimer.current = setTimeout(() => sceneRef.current?.classList.remove('direct'), 200);
   }
 
   function onWheel(e) {
     e.preventDefault();
+    moveDirectly();
     setZoom((z) => clamp(z * (1 - e.deltaY * 0.0016), 0.5, 4));
   }
   function onPointerDown(e) {
@@ -464,6 +534,7 @@ export default function Table3D({
     const g = gesture.current;
     if (!g.pointers.has(e.pointerId) && g.mode !== 'maybe-pan' && g.mode !== 'pan') return;
     if (g.pointers.has(e.pointerId)) g.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (g.mode === 'pan' || g.mode === 'pinch') moveDirectly();
     if (g.mode === 'pinch' && g.pointers.size >= 2) {
       const [a, b] = [...g.pointers.values()];
       const dist = Math.hypot(a.x - b.x, a.y - b.y);
@@ -488,7 +559,7 @@ export default function Table3D({
     if (g.captured) { sceneRef.current?.releasePointerCapture?.(e.pointerId); g.captured = false; }
     if (g.pointers.size === 0) { g.mode = null; g.start = null; }
   }
-  function resetView() { setZoom(1); setPan({ x: 0, y: 0 }); }
+  function resetView() { setZoom(1); setPan({ x: 0, y: 0 }); setFocused(null); }
 
   const rimPath = d3Arc()({ innerRadius: 0, outerRadius: 1, startAngle: 0, endAngle: Math.PI * 2 });
   const deckLayers = Math.min(9, Math.max(1, Math.ceil(view.deckCount / 12)));
@@ -502,12 +573,13 @@ export default function Table3D({
     return [];
   })();
 
-  const mySeat = { x: S.PW / 2, y: S.PH - CH / 2 - 130, rotate: 0 };
+  const centre = upright ? upright.centre : { x: S.PW / 2, y: S.PH / 2 - 40 };
+  const mySeat = upright ? seats[0] : { x: S.PW / 2, y: S.PH - CH / 2 - 130, rotate: 0 };
   const flatPlates = seatStyle === 'flat' ? placePlates(opponents.map((p) => p.id), cardBox, plateSize, w, h) : {};
 
   return (
     <div
-      className={`scene3d${camera === 'iso' ? ' iso' : ''}`}
+      className={`scene3d${camera === 'iso' ? ' iso' : ''}${rows ? ' rows' : ''}${upright?.tight ? ' tight' : ''}`}
       ref={sceneRef}
       style={{ ...themeVars(theme), '--fc': floatCardScale }}
       onWheel={onWheel}
@@ -520,9 +592,11 @@ export default function Table3D({
       <div
         className={`plane3d${gliding ? ' gliding' : ''}`}
         data-drop="play"
+        data-scale={scale}
         style={{
           width: S.PW,
           height: S.PH,
+          top: rows ? '50%' : undefined,
           transform: `translate(-50%, -50%) translate3d(${pan.x}px, ${pan.y}px, 0) scale(${scale}) rotateX(${tilt}deg) scaleY(${comp})`,
         }}
       >
@@ -538,26 +612,30 @@ export default function Table3D({
               <stop offset="100%" style={{ stopColor: 'var(--rim-b)' }} />
             </radialGradient>
           </defs>
-          <path d={rimPath} fill="url(#rimGrad)" />
-          <path d={rimPath} fill="url(#feltGrad)" transform={feltInset} />
-          <path d={rimPath} fill="none" stroke="rgba(255,225,150,0.22)" strokeWidth="0.008" transform={feltInset} />
-          <g fill="none" stroke="#ffffff" transform={feltInset}>
-            {[0.93, 0.62, 0.34].map((r) => <circle key={r} r={r} strokeWidth="0.005" opacity="0.1" />)}
-            {Array.from({ length: 16 }, (_, i) => {
-              const a = (i * Math.PI) / 8;
-              return <line key={i} x1={Math.cos(a) * 0.62} y1={Math.sin(a) * 0.62} x2={Math.cos(a) * 0.93} y2={Math.sin(a) * 0.93} strokeWidth="0.005" opacity="0.07" />;
-            })}
-          </g>
-          {Array.from({ length: 28 }, (_, i) => {
-            const a = ((i + 0.5) * Math.PI) / 14;
-            const [rx, ry] = [15 / S.PW, 15 / S.PH];
-            return (
-              <g key={i} transform={`translate(${Math.cos(a) * 0.97} ${Math.sin(a) * 0.96})`}>
-                <ellipse rx={rx * 1.9} ry={ry * 1.9} fill={packArt().lamp} opacity="0.16" />
-                <ellipse rx={rx * 0.75} ry={ry * 0.75} fill={packArt().lamp} />
+          {upright ? <UprightFelt w={w} h={h} /> : (
+            <>
+              <path d={rimPath} fill="url(#rimGrad)" />
+              <path d={rimPath} fill="url(#feltGrad)" transform={feltInset} />
+              <path d={rimPath} fill="none" stroke="rgba(255,225,150,0.22)" strokeWidth="0.008" transform={feltInset} />
+              <g fill="none" stroke="#ffffff" transform={feltInset}>
+                {[0.93, 0.62, 0.34].map((r) => <circle key={r} r={r} strokeWidth="0.005" opacity="0.1" />)}
+                {Array.from({ length: 16 }, (_, i) => {
+                  const a = (i * Math.PI) / 8;
+                  return <line key={i} x1={Math.cos(a) * 0.62} y1={Math.sin(a) * 0.62} x2={Math.cos(a) * 0.93} y2={Math.sin(a) * 0.93} strokeWidth="0.005" opacity="0.07" />;
+                })}
               </g>
-            );
-          })}
+              {Array.from({ length: 28 }, (_, i) => {
+                const a = ((i + 0.5) * Math.PI) / 14;
+                const [rx, ry] = [15 / S.PW, 15 / S.PH];
+                return (
+                  <g key={i} transform={`translate(${Math.cos(a) * 0.97} ${Math.sin(a) * 0.96})`}>
+                    <ellipse rx={rx * 1.9} ry={ry * 1.9} fill={packArt().lamp} opacity="0.16" />
+                    <ellipse rx={rx * 0.75} ry={ry * 0.75} fill={packArt().lamp} />
+                  </g>
+                );
+              })}
+            </>
+          )}
         </svg>
 
         {ordered.map((p, i) => {
@@ -571,7 +649,7 @@ export default function Table3D({
           );
         })}
 
-        <div className="center-piles" style={{ left: S.PW / 2 - CW - 18, top: S.PH / 2 - CH / 2 - 40 }}>
+        <div className="center-piles" data-glide="piles" style={{ left: centre.x - CW - 17, top: centre.y - CH / 2 }}>
           <div className="pile" data-anchor="deck">
             {Array.from({ length: deckLayers }, (_, i) => (
               <div key={i} className="c3-back" style={{ transform: `translateZ(${i * 1.1}px)` }} />
@@ -580,7 +658,8 @@ export default function Table3D({
           </div>
           <div className="pile" data-anchor="discard" style={{ left: CW + 34 }}>
             <div className="discard-slot" />
-            {view.discardTop && <FeltCard id={view.discardTop} style={{ transform: 'rotate(-5deg)' }} onView={() => onView(view.discardTop)} />}
+            {pile.under && <div className="c3 card" style={{ transform: 'rotate(4deg)' }}><CardFace card={cardById(pile.under)} /></div>}
+            {view.discardTop && <FeltCard key={view.discardTop} id={view.discardTop} turn={-5} style={{ transform: 'rotate(-5deg)' }} onView={() => onView(view.discardTop)} />}
           </div>
         </div>
 
@@ -589,6 +668,8 @@ export default function Table3D({
           view={view}
           mine
           seat={mySeat}
+          cols={upright?.myCols}
+          upright={rows}
           slotColors={slotColors}
           movable={view.turn === view.you && !view.pending}
           onTarget={onTarget}
@@ -605,12 +686,14 @@ export default function Table3D({
             player={p}
             view={view}
             seat={seats[i + 1]}
+            cols={upright?.cols}
+            upright={rows}
             onTarget={onTarget}
             valid={valid}
             onView={onView}
           />
         ))}
-        <div className="seat-anchor" data-seatanchor="__centre" style={{ left: S.PW / 2, top: S.PH / 2 - CH }} />
+        <div className="seat-anchor" data-seatanchor="__centre" style={{ left: centre.x, top: upright ? centre.y : S.PH / 2 - CH }} />
       </div>
 
       <div className="overlay2d">
@@ -635,7 +718,7 @@ export default function Table3D({
           const off = flat
             ? at.x < 0 || at.x > w || at.y < 0 || at.y > h
             : Math.hypot(at.x - first.x, at.y - first.y) > 8;
-          const plateAt = flat || (off ? fit(ARROW_R + 12) : first);
+          const plateAt = off ? fit(ARROW_R + 12) : flat || first;
           const cx = plateAt.x;
           const cy = plateAt.y;
           const groupLeft = cx - sz.w / 2;
@@ -655,7 +738,11 @@ export default function Table3D({
               <div
                 className={`fs-plate${valid(plateDesc) ? ' targetable' : ''}`}
                 style={{ borderColor: colour }}
-                onClick={() => { onTarget([plateDesc]); glideTo(at); }}
+                data-anchor={rows ? `hand-${p.id}` : undefined}
+                onClick={() => {
+                  if (valid(plateDesc)) { onTarget([plateDesc]); return; }
+                  if (rows) focusOn(p.id); else glideTo(at);
+                }}
                 title="Tap to look at this player"
               >
                 <span className="fs-dot" style={{ background: colour }} />
@@ -691,7 +778,7 @@ export default function Table3D({
         )}
       </div>
 
-      <div className="zoom-controls">
+      <div className={`zoom-controls${zoom !== 1 || pan.x || pan.y ? ' moved' : ''}`}>
         <button className="zbtn" onClick={() => setZoom((z) => clamp(z + 0.3, 0.5, 4))} title="Zoom in"><Icon name="plus" size={17} /></button>
         <button className="zbtn" onClick={() => setZoom((z) => clamp(z - 0.3, 0.5, 4))} title="Zoom out"><Icon name="minus" size={17} /></button>
         <button className="zbtn" onClick={resetView} title="Reset view"><Icon name="reset" size={16} /></button>

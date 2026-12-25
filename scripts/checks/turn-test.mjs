@@ -18,7 +18,7 @@ const desk = await mk({ width: 1440, height: 900 }, false);
 const phone = await mk({ width: 390, height: 844 }, true);
 await desk.goto(URL, { waitUntil: 'networkidle' });
 await desk.fill('#name-input', 'Alice');
-await desk.click('text=Host New Game');
+await desk.click('text=Host a game');
 await desk.waitForTimeout(500);
 const code = (await desk.locator('.room-code-btn').first().innerText()).replace(/[^A-Z0-9]/g, '').slice(0, 4);
 await phone.goto(URL, { waitUntil: 'networkidle' });

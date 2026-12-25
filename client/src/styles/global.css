@@ -29,7 +29,9 @@ body {
   flex-direction: column;
   overflow: hidden;
   position: relative;
+  isolation: isolate;
 }
+.scenery { position: absolute; inset: 0; z-index: -1; pointer-events: none; }
 
 .route-frame {
   flex: 1;

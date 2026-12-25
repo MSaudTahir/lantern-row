@@ -8,7 +8,7 @@ const mk = async () => (await (await b.newContext({ viewport: { width: 900, heig
 const a = await mk(); const c = await mk();
 a.on('dialog', (d) => d.accept()); c.on('dialog', (d) => d.accept());
 await a.goto(URL, { waitUntil: 'networkidle' });
-await a.fill('#name-input', 'Alice'); await a.click('text=Host New Game'); await a.waitForTimeout(400);
+await a.fill('#name-input', 'Alice'); await a.click('text=Host a game'); await a.waitForTimeout(400);
 const code = (await a.locator('.room-code-btn').first().innerText()).replace(/[^A-Z0-9]/g, '').slice(0, 4);
 
 console.log('host alone  — buttons:', (await a.locator('.lobby-actions-row').innerText()).replace(/\n/g, ' | '));

@@ -24,6 +24,9 @@ const DISTRICTS = {
 
 const byKey = (obj, fn) => Object.fromEntries(Object.entries(obj).map(([k, v]) => [k, fn(v, k)]));
 
+// One 106-card deck serves this many players before sets get too hard to finish.
+export const MAX_PLAYERS = 5;
+
 export const HOUSE_BONUS = 3;
 export const HOTEL_BONUS = 4;
 

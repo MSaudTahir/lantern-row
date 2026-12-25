@@ -50,7 +50,7 @@ const a = await mk({ width: 1440, height: 900 });
 const b2 = await mk({ width: 900, height: 700 });
 await a.goto(URL, { waitUntil: 'networkidle' });
 await a.fill('#name-input', 'Alice');
-await a.click('text=Host New Game');
+await a.click('text=Host a game');
 await a.waitForTimeout(450);
 const code = (await a.locator('.room-code-btn').first().innerText()).replace(/[^A-Z0-9]/g, '').slice(0, 4);
 await b2.goto(URL, { waitUntil: 'networkidle' });

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { cardById } from '../packs/active.js';
 import CardFace from '../cards/CardFace.jsx';
+import { rememberDrop } from '../table/flight.js';
 import Icon from '../ui/Icon.jsx';
 
 // Your hand. On a wide screen every card is laid out flat, side by side, so you can always see the
@@ -130,6 +131,7 @@ export default function Hand({ ids, playable, armedId, selected = [], onTap, onR
         if (!rowMode) setRot(d.insert);
       }
     } else {
+      rememberDrop(d.id, e.clientX, e.clientY + cw * 0.09, cw);
       onDropOnTable?.(d.id, d.over, e.clientX, e.clientY);
     }
   }

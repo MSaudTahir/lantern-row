@@ -9,8 +9,7 @@ import CardViewer from '../cards/CardViewer.jsx';
 import Icon from '../ui/Icon.jsx';
 import PackPicker from '../packs/PackPicker.jsx';
 import { cardById } from '../packs/active.js';
-import { packArt } from '../packs/index.js';
-import { buildDeck } from '@shared/cards.js';
+import { buildDeck, MAX_PLAYERS } from '@shared/cards.js';
 
 // Short, punchy table names — the dice button picks one, and never the one already in the box.
 const SUGGESTIONS = [
@@ -65,7 +64,6 @@ export default function HomeScreen() {
   const choosePack = useAppStore((s) => s.choosePack);
   const profile = useAppStore((s) => s.profile);
   const updateProfile = useAppStore((s) => s.updateProfile);
-  const { Backdrop } = packArt();
 
   const ready = !!name.trim();
   const faves = profile.faves || STARTER_FAVES;
@@ -88,8 +86,6 @@ export default function HomeScreen() {
 
   return (
     <div className="screen home-screen">
-      <Backdrop />
-
       <div className="home-scroll scroll-y">
         <header className="home-top">
           <h1 className="home-mark"><span>Lantern</span> Row</h1>
@@ -112,7 +108,7 @@ export default function HomeScreen() {
             />
             <button className="btn ghost icon" onClick={surprise} title="Random name" aria-label="Random name"><Icon name="dice" size={20} /></button>
           </div>
-          <p className="home-line">{profile.last ? lastGame(profile.last) : 'Finish three sets before anyone else does. 2–8 players, any device.'}</p>
+          <p className="home-line">{profile.last ? lastGame(profile.last) : `Finish three sets before anyone else does. 2–${MAX_PLAYERS} players, any device.`}</p>
 
           <div className="home-faves">
             {faves.map((id, i) => (
@@ -172,7 +168,7 @@ export default function HomeScreen() {
                           <span className="seat-pips">
                             {Array.from({ length: 8 }, (_, i) => <i key={i} className={i < r.playerCount ? 'on' : ''} />)}
                           </span>
-                          {r.playerCount}/8 · <code>{r.roomId}</code>
+                          {r.playerCount}/{MAX_PLAYERS} · <code>{r.roomId}</code>
                         </span>
                       </div>
                       <button className="btn secondary small" onClick={() => joinRoom(r.roomId)} disabled={!ready}>Join</button>

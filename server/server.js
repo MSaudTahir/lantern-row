@@ -5,7 +5,7 @@ import os from 'node:os';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { WebSocketServer } from 'ws';
-import { deckFor, isPack } from '../shared/cards.js';
+import { deckFor, isPack, MAX_PLAYERS } from '../shared/cards.js';
 import { createGame, reduce, DEFAULT_RULES } from './game.js';
 import { viewFor } from './view.js';
 import { sweepRooms } from './rooms.js';
@@ -19,7 +19,6 @@ function cleanName(raw) {
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.join(__dirname, '..');
 const PORT = process.env.PORT || 3000;
-const MAX_PLAYERS = 8;
 const ROOM_CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // no 0/O/1/I, avoids look-alikes
 
 const MIME = {

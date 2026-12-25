@@ -1,8 +1,8 @@
 import { motion, AnimatePresence } from 'framer-motion';
+import { MAX_PLAYERS } from '@shared/cards.js';
 import { useAppStore } from '../store/useAppStore.js';
 import { send } from '../net/connection.js';
 import { money } from '../packs/active.js';
-import { packArt } from '../packs/index.js';
 import PackPicker from '../packs/PackPicker.jsx';
 import Icon from '../ui/Icon.jsx';
 
@@ -20,7 +20,6 @@ export default function LobbyScreen() {
   const others = lobby.players.filter((p) => p.id !== myPid);
   const rules = lobby.rules || { setsToWin: 3, cashRequired: 0 };
 
-  const { Backdrop } = packArt();
 
   function copyCode() {
     navigator.clipboard?.writeText(lobby.roomId).then(() => pushToast('Room code copied'), () => {});
@@ -28,7 +27,6 @@ export default function LobbyScreen() {
 
   return (
     <div className="screen lobby-screen">
-      <Backdrop />
       <div className="home-body scroll-y">
         <motion.div className="glass home-card" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }}>
           <h1 className="gold-text" style={{ textAlign: 'center', marginBottom: 4 }}>Waiting room</h1>
@@ -41,7 +39,7 @@ export default function LobbyScreen() {
             {lobby.isPublic ? 'Public — listed for anyone on this server' : 'Private — only this code gets people in'}
           </p>
 
-          <div className="section-label" style={{ margin: '14px 0 8px' }}>Players ({lobby.players.length}/8)</div>
+          <div className="section-label" style={{ margin: '14px 0 8px' }}>Players ({lobby.players.length}/{MAX_PLAYERS})</div>
           <div className="room-rows">
             <AnimatePresence>
               {lobby.players.map((p) => (

@@ -15,7 +15,7 @@ export default defineConfig({
       manifest: {
         name: 'Lantern Row',
         short_name: 'Lantern Row',
-        description: 'Fast-paced Lantern Row card game for 2-8 players',
+        description: 'Fast-paced Lantern Row card game for 2-5 players',
         theme_color: '#22315a',
         background_color: '#16203a',
         display: 'standalone',

@@ -1,38 +1,117 @@
-// Uno-style card flights. Before a new game view is applied we snapshot where every visible card
-// (and every zone anchor) is on screen; after React commits the new view we look at the server's
-// events, work out where each moved card came from and landed, and fly a clone between the two
-// spots in a fixed overlay while the real destination card stays hidden. This works in both the
-// 2D and 3D views because it only uses projected screen rectangles.
+// Card flights. Before a new game view is applied we note where every visible card and zone is on
+// screen; after React commits the view we read the server's events, work out where each moved card
+// came from and went to, and fly a clone between the two in a fixed overlay while the real card
+// stays hidden. A card played from a hand stops large in the middle of the table on the way, so
+// everybody sees what was played. Only projected screen positions are used, so this does not care
+// how the table is laid out.
+import { ACTION_NAMES, cardById, money } from '../packs/active.js';
 
-let prevCards = new Map();
-let prevAnchors = new Map();
+const ASPECT = 116 / 163; // a real card's width / height
+const OUT = 'cubic-bezier(0.2, 0.85, 0.3, 1)';
+const IN_OUT = 'cubic-bezier(0.55, 0, 0.2, 1)';
+const GLIDE_MS = 420;
 
-function rectOf(el) {
+export const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* ---------- where things are ---------- */
+
+// A spot is a card-shaped place on screen: its centre, true width, and how far it is turned.
+function angleOf(el) {
+  const slot = el.closest('.hand-slot');
+  if (slot) return parseFloat(slot.style.transform.match(/rotate\((-?[\d.]+)deg/)?.[1]) || 0;
+  const zone = el.closest('.seat-zone');
+  const deg = zone ? parseFloat(zone.style.getPropertyValue('--srot')) || 0 : parseFloat(el.dataset.turn) || 0;
+  return ((deg + 540) % 360) - 180;
+}
+
+function cardSpot(el) {
   const r = el.getBoundingClientRect();
-  return { x: r.left, y: r.top, w: r.width, h: r.height };
+  const a = angleOf(el);
+  const rad = (a * Math.PI) / 180;
+  // The rectangle is the box around a turned card; this undoes the turn to get its real width.
+  const w = r.width / (Math.abs(Math.cos(rad)) + Math.abs(Math.sin(rad)) / ASPECT);
+  return { x: r.left + r.width / 2, y: r.top + r.height / 2, w, a };
+}
+
+function anchorSpot(el) {
+  const r = el.getBoundingClientRect();
+  return { x: r.left + r.width / 2, y: r.top + r.height / 2, w: Math.min(r.width, r.height * ASPECT), a: 0 };
 }
 
 function collect() {
   const cards = new Map();
   document.querySelectorAll('[data-card-id]').forEach((el) => {
-    // Prefer the first (most "canonical") occurrence: stencils are marked and skipped.
-    if (el.closest('#flight-stencils') || el.closest('#flight-layer')) return;
-    const rect = rectOf(el);
-    if (rect.w < 4 || rect.h < 4) return;
-    if (!cards.has(el.dataset.cardId)) cards.set(el.dataset.cardId, { el, rect });
+    if (cards.has(el.dataset.cardId) || el.closest('#flight-stencils, #flight-layer, .card-viewer, .log-drawer')) return;
+    const spot = cardSpot(el);
+    if (spot.w >= 4) cards.set(el.dataset.cardId, { el, spot });
   });
   const anchors = new Map();
   document.querySelectorAll('[data-anchor]').forEach((el) => {
-    if (!anchors.has(el.dataset.anchor)) anchors.set(el.dataset.anchor, { el, rect: rectOf(el) });
+    if (!anchors.has(el.dataset.anchor)) anchors.set(el.dataset.anchor, anchorSpot(el));
   });
   return { cards, anchors };
 }
 
+let prev = { cards: new Map(), anchors: new Map() };
+let prevZones = new Map();
+let dropped = null; // the card you just let go of over the table, and where
+
+export function rememberDrop(id, x, y, w) { dropped = { id, at: performance.now(), spot: { x, y, w, a: -3 } }; }
+
 export function snapshot() {
-  const { cards, anchors } = collect();
-  prevCards = new Map([...cards].map(([k, v]) => [k, v.rect]));
-  prevAnchors = new Map([...anchors].map(([k, v]) => [k, v.rect]));
+  prev = collect();
+  prevZones = readZones();
+  stopGlides(); // positions are noted, so the next layout can be measured at rest
 }
+
+/* ---------- gliding: the table making room ---------- */
+
+let glides = [];
+export const isGliding = () => glides.length > 0;
+function stopGlides() { glides.forEach((g) => g.cancel()); glides = []; }
+
+function readZones() {
+  const zones = new Map();
+  const plane = document.querySelector('.scene3d.iso .plane3d');
+  if (!plane) return zones; // only the flat camera is a plain scale, which is what this relies on
+  const s = Number(plane.dataset.scale);
+  plane.querySelectorAll('[data-glide]').forEach((el) => {
+    const r = el.getBoundingClientRect();
+    const parts = new Map();
+    el.querySelectorAll('[data-part]').forEach((p) => {
+      parts.set(p.dataset.part, { el: p, x: p.offsetLeft + (p.offsetParent === el ? 0 : p.offsetParent?.offsetLeft || 0), y: p.offsetTop });
+    });
+    zones.set(el.dataset.glide, { el, x: r.left, y: r.top, s, parts });
+  });
+  return zones;
+}
+
+function glide(el, dx, dy, k = 1) {
+  const base = el.style.transform || '';
+  const anim = el.animate(
+    [{ transform: `translate(${dx}px, ${dy}px) scale(${k}) ${base}` }, { transform: `translate(0px, 0px) scale(1) ${base}` }],
+    { duration: GLIDE_MS, easing: OUT },
+  );
+  glides.push(anim);
+  anim.onfinish = () => { glides = glides.filter((g) => g !== anim); };
+}
+
+function runGlides() {
+  for (const [key, now] of readZones()) {
+    const was = prevZones.get(key);
+    if (!was) continue;
+    const dx = was.x - now.x;
+    const dy = was.y - now.y;
+    const k = was.s / now.s;
+    if (Math.abs(dx) > 1 || Math.abs(dy) > 1 || Math.abs(k - 1) > 0.01) glide(now.el, dx / now.s, dy / now.s, k);
+    for (const [id, part] of now.parts) {
+      const old = was.parts.get(id);
+      if (old && (old.x !== part.x || old.y !== part.y)) glide(part.el, old.x - part.x, old.y - part.y);
+    }
+  }
+}
+
+/* ---------- the clones ---------- */
 
 function layer() {
   let el = document.getElementById('flight-layer');
@@ -44,132 +123,223 @@ function layer() {
   return el;
 }
 
-// Clones keep their own internal SVG references: without this a cloned url(#id) would point at
-// the original element and the clone would render blank.
-function uniquifyIds(node) {
-  const owners = node.querySelectorAll('[id]');
-  if (!owners.length) return node;
-  const suffix = `-f${Math.random().toString(36).slice(2, 8)}`;
-  let html = node.innerHTML;
-  owners.forEach((el) => {
-    const id = el.id;
-    html = html.split(`"${id}"`).join(`"${id}${suffix}"`).split(`url(#${id})`).join(`url(#${id}${suffix})`);
-  });
-  node.innerHTML = html;
-  return node;
+let timers = new Set();
+function later(fn, ms) {
+  const t = setTimeout(() => { timers.delete(t); fn(); }, ms);
+  timers.add(t);
 }
 
-function stencilFor(cardId) {
-  const s = document.querySelector(`#flight-stencils [data-card-id="${cardId}"]`);
-  return s ? uniquifyIds(s.cloneNode(true)) : null;
+// Leaving the game: nothing may keep flying over the next screen.
+export function clearFlights() {
+  timers.forEach(clearTimeout);
+  timers = new Set();
+  stopGlides();
+  stageFreeAt = 0;
+  document.getElementById('flight-layer')?.replaceChildren();
 }
 
-function backStencil() {
-  const s = document.querySelector('#flight-stencils [data-stencil-back]');
-  return s ? s.cloneNode(true) : null;
+function div(className, text) {
+  const el = document.createElement('div');
+  el.className = className;
+  if (text) el.textContent = text;
+  return el;
 }
 
-const ASPECT = 116 / 163; // a real card's width / height
+// A clone with a face, a back, or both (when it turns over on the way).
+function cloneCard(id, { back = false } = {}) {
+  const node = div('flying-card');
+  const turner = div('flying-turn');
+  node.appendChild(turner);
+  const stencil = id && document.querySelector(`#flight-stencils [data-card-id="${id}"]`);
+  if (stencil) turner.appendChild(stencil.cloneNode(true)).classList.add('flying-face');
+  if (back || !stencil) {
+    const b = div('flying-back');
+    if (!stencil) b.style.transform = 'none';
+    turner.appendChild(b);
+  }
+  return { node, turner, flips: !!stencil && back };
+}
 
-function fly(node, src, dst, delay = 0, hideEl = null) {
-  if (!node || !src || !dst) return;
-  const root = layer();
-  // The clone is always a true card shape. A rect measured on the tilted table is foreshortened
-  // (the deck especially), and copying that rect is what made flying cards look squat and fat.
-  const w0 = src.w;
-  const h0 = w0 / ASPECT;
-  node.style.cssText += `position:fixed;left:0;top:0;margin:0;width:${w0}px;height:${h0}px;visibility:visible;pointer-events:none;z-index:1;transform-origin:50% 50%;`;
-  node.classList.add('flying-card');
-  root.appendChild(node);
+const at = (spot, w) => `translate(${spot.x - w / 2}px, ${spot.y - w / ASPECT / 2}px) scale(${Math.max(0.05, spot.w / w)}) rotate(${spot.a}deg)`;
 
+// Puts a clone on the layer, moves it through `frames`, and shows the real card when it lands.
+function launch({ node, turner, flips }, w, frames, { duration, delay, hideEl, hidden, turnMs }) {
+  node.style.width = `${w}px`;
+  node.style.height = `${w / ASPECT}px`;
+  layer().appendChild(node);
   if (hideEl) hideEl.style.visibility = 'hidden';
+  node.animate(frames, { duration, delay, fill: 'both' });
+  if (hidden) node.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 90, delay, fill: 'both' });
+  if (flips) turner.animate([{ transform: 'rotateY(180deg)' }, { transform: 'rotateY(0deg)' }], { duration: turnMs, delay, easing: IN_OUT, fill: 'both' });
+  later(() => { if (hideEl) hideEl.style.visibility = ''; node.remove(); }, delay + duration);
+}
 
-  // One uniform scale, never separate x/y.
-  const k = Math.max(0.15, Math.min(4, dst.w / Math.max(w0, 1)));
-  const x0 = src.x;
-  const y0 = src.y + src.h / 2 - h0 / 2;   // keep the clone centred on the rect it grew out of
-  const dx = (dst.x + dst.w / 2) - (x0 + w0 / 2);
-  const dy = (dst.y + dst.h / 2) - (y0 + h0 / 2);
-  // The scale only ever moves one way. It used to overshoot on the way past, which is what made a
-  // card drawn from the deck balloon towards you before dropping into your hand.
-  const midScale = 1 + (k - 1) * 0.55;
-  const lift = -Math.min(64, (Math.abs(dx) + Math.abs(dy)) * 0.1 + 18);
-  const spin = (dx > 0 ? 1 : -1) * Math.min(10, Math.abs(dx) / 40 + 3);
+// Straight from one place to another, with a little arc.
+function fly(clone, src, dst, { delay = 0, hideEl = null, hidden = false } = {}) {
+  const w = Math.max(src.w, dst.w, 20);
+  const dx = dst.x - src.x;
+  const lift = Math.min(64, (Math.abs(dx) + Math.abs(dst.y - src.y)) * 0.1 + 18);
+  const mid = { x: src.x + dx * 0.5, y: (src.y + dst.y) / 2 - lift, w: (src.w + dst.w) / 2, a: (src.a + dst.a) / 2 + Math.sign(dx) * 5 };
   const duration = 520;
-  const land = 0.92;
-
-  const anim = node.animate(
-    [
-      { transform: `translate(${x0}px, ${y0}px) scale(1) rotate(0deg)`, opacity: 1, offset: 0 },
-      { transform: `translate(${x0 + dx * 0.5}px, ${y0 + dy * 0.5 + lift}px) scale(${midScale}) rotate(${spin}deg)`, opacity: 1, offset: 0.55 },
-      { transform: `translate(${x0 + dx}px, ${y0 + dy}px) scale(${k}) rotate(0deg)`, opacity: 1, offset: land },
-      { transform: `translate(${x0 + dx}px, ${y0 + dy}px) scale(${k}) rotate(0deg)`, opacity: 0, offset: 1 },
-    ],
-    { duration, delay, easing: 'cubic-bezier(0.3, 0.85, 0.35, 1)', fill: 'both' }
-  );
-
-  // Reveal the real card as the clone lands, so the hand-off is invisible.
-  const reveal = setTimeout(() => { if (hideEl) hideEl.style.visibility = ''; }, delay + duration * land);
-  anim.onfinish = () => { clearTimeout(reveal); node.remove(); if (hideEl) hideEl.style.visibility = ''; };
-  setTimeout(() => { clearTimeout(reveal); node.remove(); if (hideEl) hideEl.style.visibility = ''; }, delay + duration + 400);
+  launch(clone, w, [
+    { transform: at(src, w), easing: 'ease-in' },
+    { transform: at(mid, w), offset: 0.45, easing: OUT },
+    { transform: at(dst, w) },
+  ], { duration, delay, hideEl, hidden, turnMs: duration * 0.8 });
 }
 
-function anchorRect(anchors, key) {
-  const a = anchors.get(key);
-  return a ? a.rect : null;
+/* ---------- centre stage ---------- */
+
+let stageFreeAt = 0; // when the card now being shown off starts moving to its place
+
+function showOff(moves, { delay, mine, caption, dim }) {
+  const box = document.querySelector('.scene3d')?.getBoundingClientRect();
+  if (!box) return delay;
+  const w = Math.min(230, box.width * 0.46, box.height * 0.56 * ASPECT);
+  const cx = box.left + box.width / 2;
+  const cy = box.top + box.height * 0.46;
+  const rise = mine ? 320 : 420;
+  const busy = stageFreeAt - performance.now() > 1200;          // plays are queueing: keep up
+  const hold = (busy ? 180 : mine ? 380 : 900) * (dim && !mine ? 1.2 : 1);
+  const land = 440;
+  const duration = rise + hold + land;
+  const spread = Math.min(w * 0.7, (box.width - w) / Math.max(1, moves.length - 1));
+
+  moves.forEach(({ id, src, dst, hideEl }, i) => {
+    const off = i - (moves.length - 1) / 2;
+    const stage = { x: cx + off * spread, y: cy, w, a: off * 5 };
+    const clone = cloneCard(id, { back: !mine });
+    clone.node.classList.add('on-stage');
+    launch(clone, w, [
+      { transform: at(src, w), easing: OUT },
+      { transform: at(stage, w), offset: rise / duration, easing: 'linear' },
+      { transform: at({ ...stage, y: cy - 4, w: w * 1.03 }, w), offset: (rise + hold) / duration, easing: IN_OUT },
+      { transform: at(dst, w) },
+    ], { duration, delay, hideEl, hidden: !mine, turnMs: rise });
+  });
+
+  const fade = (el, peak = 1) => {
+    layer().prepend(el);
+    const ms = rise + hold + 160;
+    el.animate([{ opacity: 0 }, { opacity: peak, offset: rise / ms }, { opacity: peak, offset: (rise + hold) / ms }, { opacity: 0 }], { duration: ms, delay, fill: 'both' });
+    later(() => el.remove(), delay + ms);
+  };
+  if (caption) {
+    const el = div('stage-caption');
+    el.appendChild(div('', caption));
+    el.style.cssText = `left:${box.left}px;width:${box.width}px;top:${cy + w / ASPECT / 2 + 16}px`;
+    fade(el);
+  }
+  if (dim) {
+    const el = div('stage-dim');
+    el.style.cssText = `left:${box.left}px;top:${box.top}px;width:${box.width}px;height:${box.height}px`;
+    fade(el);
+  }
+  stageFreeAt = performance.now() + delay + rise + hold + land / 2;
+  return delay + rise + hold + land / 2;
 }
+
+/* ---------- reading the events ---------- */
 
 function zoneKey(zone, pid) {
-  if (zone === 'deck') return 'deck';
-  if (zone === 'discard') return 'discard';
+  if (zone === 'deck' || zone === 'discard') return zone;
   if (zone === 'hand') return `hand-${pid}`;
   if (zone === 'bank') return `bank-${pid}`;
   if (zone === 'property') return `props-${pid}`;
   return `seat-${pid}`;
 }
 
+// What a card leaving a hand was for. Throwing cards away at the end of a turn is not a play.
+function playOf(ev, events) {
+  if (ev.from.zone !== 'hand') return null;
+  if (ev.to.zone !== 'discard') return { kind: ev.to.zone };
+  const use = events.find((e) => (e.type === 'action' || e.type === 'jsn') && ev.cardIds.includes(e.cardId));
+  if (use) return { kind: 'action', targetId: use.targetId };
+  return events.some((e) => e.type === 'draw' && e.pid === ev.from.pid) ? { kind: 'action' } : null;
+}
+
+function captionFor(play, ev, view) {
+  const nameOf = (pid) => view.players.find((p) => p.id === pid)?.name;
+  const who = nameOf(ev.from.pid);
+  const card = cardById(ev.cardIds[0]);
+  if (play.kind === 'bank') return `${who} banked ${money(card.value)}`;
+  const target = play.targetId && (play.targetId === view.you ? ' on you' : ` on ${nameOf(play.targetId)}`);
+  return `${who} played ${card.action ? ACTION_NAMES[card.action] : card.name}${target || ''}`;
+}
+
+// The first card of a set brings its stack with it, so the count does not appear before the card.
+function wholeStack(el) {
+  const stack = el.closest('.felt-stack');
+  return stack && stack.querySelectorAll('[data-card-id]').length === 1 ? stack : el;
+}
+
 export function runFlights(view) {
   const events = view.events || [];
-  if (!events.length) return;
-  const { cards: nowCards, anchors: nowAnchors } = collect();
-  let delay = 0;
+  if (reducedMotion()) return;
+  const now = collect();
+  runGlides();
+  const anchor = (key) => now.anchors.get(key) || prev.anchors.get(key);
+  let delay = Math.max(0, stageFreeAt - performance.now());
   const step = 70;
 
   for (const ev of events) {
     if (ev.type === 'cardsMoved') {
-      for (const id of ev.cardIds) {
-        const src = prevCards.get(id) || anchorRect(prevAnchors, zoneKey(ev.from.zone, ev.from.pid)) || anchorRect(nowAnchors, zoneKey(ev.from.zone, ev.from.pid));
-        const dstEntry = nowCards.get(id);
-        const dst = dstEntry ? dstEntry.rect : (anchorRect(nowAnchors, zoneKey(ev.to.zone, ev.to.pid)) || anchorRect(nowAnchors, `seat-${ev.to.pid}`));
-        if (!src || !dst) continue;
-        const node = stencilFor(id) || (dstEntry ? dstEntry.el.cloneNode(true) : null);
-        fly(node, src, dst, delay, dstEntry ? dstEntry.el : null);
-        delay += step;
+      const moves = ev.cardIds.map((id) => {
+        const real = now.cards.get(id);
+        const letGo = dropped?.id === id && performance.now() - dropped.at < 3000 ? dropped.spot : null;
+        const src = letGo || prev.cards.get(id)?.spot || prev.anchors.get(zoneKey(ev.from.zone, ev.from.pid)) || anchor(zoneKey(ev.from.zone, ev.from.pid));
+        const dst = real?.spot || anchor(zoneKey(ev.to.zone, ev.to.pid)) || anchor(`seat-${ev.to.pid}`);
+        return { id, src, dst, hideEl: real ? wholeStack(real.el) : null };
+      }).filter((m) => m.src && m.dst);
+      if (!moves.length) continue;
+      const play = playOf(ev, events);
+      if (play) {
+        const mine = ev.from.pid === view.you;
+        delay = showOff(moves, { delay, mine, caption: mine ? null : captionFor(play, ev, view), dim: play.kind === 'action' });
+      } else {
+        for (const m of moves) { fly(cloneCard(m.id), m.src, m.dst, { delay, hideEl: m.hideEl }); delay += step; }
       }
     } else if (ev.type === 'draw') {
-      const deck = anchorRect(nowAnchors, 'deck') || anchorRect(prevAnchors, 'deck');
+      const deck = anchor('deck');
       if (!deck) continue;
       if (ev.pid === view.you) {
         const me = view.players.find((p) => p.id === view.you);
-        const handBox = anchorRect(nowAnchors, `hand-${view.you}`);
         for (const id of me.hand) {
-          if (prevCards.has(id)) continue;
-          const dstEntry = nowCards.get(id);
-          const dst = dstEntry ? dstEntry.rect : handBox;
+          if (prev.cards.has(id)) continue;
+          const real = now.cards.get(id);
+          const dst = real?.spot || anchor(`hand-${view.you}`);
           if (!dst) continue;
-          const node = stencilFor(id);
-          if (!node) continue;
-          fly(node, deck, dst, delay, dstEntry ? dstEntry.el : null);
+          fly(cloneCard(id, { back: true }), deck, dst, { delay, hideEl: real?.el, hidden: true });
           delay += step;
         }
       } else {
-        const dst = anchorRect(nowAnchors, `hand-${ev.pid}`) || anchorRect(nowAnchors, `seat-${ev.pid}`);
-        if (!dst) continue;
-        for (let i = 0; i < ev.count; i++) {
-          fly(backStencil(), deck, dst, delay, null);
-          delay += step;
-        }
+        const dst = anchor(`hand-${ev.pid}`) || anchor(`seat-${ev.pid}`);
+        for (let i = 0; dst && i < ev.count; i++) { fly(cloneCard(null), deck, dst, { delay, hidden: true }); delay += step; }
       }
+    }
+  }
+  dropped = null;
+}
+
+// The opening deal: one card each, round the table, until every hand is full.
+export const isOpening = (view) => view?.turnNo === 1 && (view.events || []).some((e) => e.type === 'draw');
+export function dealHands(view) {
+  const { cards, anchors } = collect();
+  const deck = anchors.get('deck');
+  if (!deck || reducedMotion()) return;
+  const start = view.order.indexOf(view.turn);
+  const seats = view.order.map((_, i) => view.players.find((p) => p.id === view.order[(start + i) % view.order.length]));
+  const count = (p) => (p.id === view.you ? p.hand.length : p.handCount);
+  const step = Math.min(70, 1500 / seats.reduce((t, p) => t + count(p), 0));
+  let delay = 0;
+  for (let round = 0; round < Math.max(...seats.map(count)); round++) {
+    for (const p of seats) {
+      if (round >= count(p)) continue;
+      const id = p.id === view.you ? p.hand[round] : null;
+      const real = id && cards.get(id);
+      const dst = real?.spot || anchors.get(`hand-${p.id}`) || anchors.get(`seat-${p.id}`);
+      if (dst) fly(cloneCard(id, { back: true }), deck, dst, { delay, hideEl: real?.el, hidden: true });
+      delay += step;
     }
   }
 }

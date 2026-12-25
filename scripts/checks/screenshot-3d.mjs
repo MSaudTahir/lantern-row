@@ -90,7 +90,7 @@ await page.waitForTimeout(250);
 await page.screenshot({ path: `${out}/01-home.png` });
 console.log('01-home');
 
-await page.click('text=Host New Game');
+await page.click('text=Host a game');
 await page.waitForSelector('.code-tile');
 const code = (await page.locator('.code-tile').allTextContents()).join('');
 console.log('room', code);

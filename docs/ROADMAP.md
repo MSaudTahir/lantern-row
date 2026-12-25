@@ -67,14 +67,14 @@ whole table in the waiting room. Words are in `shared/packs/`, drawings in `clie
 
 ## Stage 3: layout and feel
 
-- Phone first: opponents' cards currently run off both sides. Show each opponent as a compact
-  summary that expands on tap, and keep the felt for the active exchange.
+- Phone first (done): every opponent on screen in rows; tap a name to zoom in.
+- Played cards shown large on their way to the table (done).
 - Show set progress and distance to winning for every player without zooming.
 - Stop the "tap again" hint covering the selected card's name.
 - Clearer moments for rent, theft, refusal and a completed set. Respect reduced motion.
 - Break up `Table3D.jsx` and `table3d.css` by responsibility.
 
-Done when: two, four and eight players are playable at 375x812 with nothing clipped or overlapping.
+Done when: two, four and five players are playable at 375x812 with nothing clipped or overlapping.
 
 ## Stage 4: server split
 

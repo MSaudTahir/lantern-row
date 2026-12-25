@@ -52,5 +52,7 @@
 }
 
 @media (max-width: 900px) { :root { --card-w: 110px; } }
-@media (max-width: 640px) { :root { --card-w: 92px; } }
-@media (max-width: 400px) { :root { --card-w: 84px; } }
+/* Phones: a hand you can read, a little smaller when the screen is short. Plain px: Hand.jsx reads it. */
+@media (max-width: 640px) { :root { --card-w: 114px; } }
+@media (max-width: 400px) { :root { --card-w: 108px; } }
+@media (max-width: 640px) and (max-height: 700px) { :root { --card-w: 92px; } }

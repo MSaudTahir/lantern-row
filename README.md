@@ -1,6 +1,6 @@
 # Lantern Row
 
-A card game for 2–8 players about buying up a canal town at dusk. Finish three districts to win. Host a game from any machine that stays
+A card game for 2–5 players about buying up a canal town at dusk. Finish three districts to win. Host a game from any machine that stays
 reachable to your players — on your LAN, or on a real host if you deploy it — and everyone else
 just opens a URL, no installs required (though it's installable as a PWA if you want an app icon).
 
@@ -30,7 +30,7 @@ For development (auto-rebuilding client, no separate build step needed), run `bu
 
 ### Playing
 
-- Everyone lands on a home screen: **Host New Game** (choose Public or Private) to start a fresh
+- Everyone lands on a home screen: **Host a game** (choose Public or Private) to start a fresh
   lobby, or join an existing one from the **Hosted Games** list or by typing its 4-character room
   code. Private games never appear in the list — only someone with the code can join.
 - The home screen has a **card case**: a cabinet holding one of every card in the deck, so you can
@@ -68,7 +68,7 @@ For development (auto-rebuilding client, no separate build step needed), run `bu
 - Everyone's cards are drawn at the same size, wherever they sit. The default camera is a flat
   angle with no perspective, so a card across the table is exactly as big as one in front of you and
   keeps its true shape, and the felt itself is only as large as the game needs: two players get a
-  small table, eight get a big one. A pool of light marks whose turn it is. Player name plates
+  small table, five get a big one. A pool of light marks whose turn it is. Player name plates
   stay on screen with an arrow pointing at their seat; tap one to slide the view over to them, which
   is also how you pick a player for a card like Last Call.
 - A property stack glows in its own colour, and a two-colour wild is turned so the colour it is

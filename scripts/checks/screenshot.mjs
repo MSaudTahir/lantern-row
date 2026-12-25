@@ -34,7 +34,7 @@ await host.screenshot({ path: `${outDir}/home.png` });
 console.log('saved home.png');
 
 await host.fill('#name-input', NAMES[0]);
-await host.click('text=Host New Game');
+await host.click('text=Host a game');
 await host.waitForTimeout(400);
 const codeText = await host.locator('.room-code-display strong').textContent();
 console.log('Room code:', codeText);

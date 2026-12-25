@@ -15,7 +15,7 @@ async function mk(vp, name) {
 async function hostGame(page, name) {
   await page.goto(URL, { waitUntil: 'networkidle' });
   await page.fill('#name-input', name);
-  await page.click('text=Host New Game');
+  await page.click('text=Host a game');
   await page.waitForTimeout(500);
   return (await page.locator('.room-code-display strong, .room-code-btn').first().innerText()).replace(/[^A-Z0-9]/g, '').slice(0, 4);
 }
