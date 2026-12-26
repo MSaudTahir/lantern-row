@@ -3,6 +3,7 @@ import { loadPack, packReady, wait } from '../packs/index.js';
 import { addGame } from '../store/profile.js';
 import { useAppStore, waitingOn } from '../store/useAppStore.js';
 import { reducedMotion, snapshot } from '../table/flight.js';
+import { onNudge, watchTouches } from './nudge.js';
 import { getDevice, onProfile } from './device.js';
 
 let ws = null;
@@ -22,7 +23,7 @@ function wsUrl() {
 }
 
 // Housekeeping: nobody is waiting for an answer to these.
-const QUIET = new Set(['reconnect', 'listRooms', 'saveProfile', 'forgetMe', 'clearGames', 'setPack', 'setRules', 'kick']);
+const QUIET = new Set(['reconnect', 'listRooms', 'saveProfile', 'forgetMe', 'clearGames', 'setPack', 'setRules', 'kick', 'nudge', 'here', 'react']);
 
 // Returns whether it went out. Anything a player asked for is remembered until it is answered, so
 // the screen can show it is on its way and a second press of the same thing does nothing.
@@ -74,6 +75,8 @@ function handleGameEvents(view, before) {
       store.pushToast(`${name} ${label}${ev.targetId ? ' on ' + playerName(view, ev.targetId) : ''}`);
     } else if (ev.type === 'jsn') {
       store.stampRefusal(ev.pid === view.you ? 'by you' : `by ${playerName(view, ev.pid)}`);
+    } else if (ev.type === 'skipped') {
+      store.pushToast(ev.pid === view.you ? 'You were skipped' : `${playerName(view, ev.pid)} was skipped`);
     } else if (ev.type === 'left') {
       store.pushToast(`${name(ev.pid)} left the game`);
     } else if (ev.type === 'win') {
@@ -83,6 +86,16 @@ function handleGameEvents(view, before) {
       store.updateProfile((p) => addGame(p, { won: ev.pid === view.you, winner, others, at: Date.now() }));
     }
   }
+}
+
+// The server says how long ago, because no two clocks agree.
+function hearIdle(idle) {
+  if (!idle) return;
+  const now = Date.now();
+  const { idle: before, myPid, setIdle } = useAppStore.getState();
+  const nudged = idle.nudged && { pid: idle.nudged.pid, by: idle.nudged.by, at: now - idle.nudged.ago };
+  setIdle({ since: now - idle.ago, nudged, dozing: idle.dozing });
+  if (nudged?.pid === myPid && before?.nudged?.pid !== myPid) onNudge();
 }
 
 let loading = null; // a deck being fetched, with the messages waiting behind it
@@ -161,8 +174,17 @@ function handle(msg) {
       send({ type: 'listRooms' });
       break;
     }
+    case 'idle': {
+      hearIdle(msg.idle);
+      break;
+    }
+    case 'reaction': {
+      store.setReaction({ pid: msg.pid, face: msg.face, to: msg.to });
+      break;
+    }
     case 'lobby': {
       store.setIdentity(msg.you, msg.roomId);
+      if (store.invited) { const other = store.invited !== msg.roomId; useAppStore.setState({ invited: '' }); if (other) store.pushToast('You are still in this game. Leave it to join another.'); }
       store.setPack(msg.pack);
       store.showLobby(msg);
       store.setWinInfo(null);
@@ -172,9 +194,11 @@ function handle(msg) {
       store.setIdentity(msg.view.you, msg.roomId || store.myRoomId);
       const before = store.view;
       snapshot();
+      if (store.invited) { useAppStore.setState({ invited: '' }); store.pushToast('You are still in this game. Leave it to join another.'); }
       store.setPack(msg.view.pack);
       store.showGame(msg);
       if (msg.view.phase === 'playing') store.setWinInfo(null);
+      hearIdle(msg.idle);
       handleGameEvents(msg.view, before);
       // Coming back to a game that finished meanwhile.
       if (msg.view.phase === 'over' && !useAppStore.getState().winInfo) store.setWinInfo({ name: playerName(msg.view, msg.view.winner) });
@@ -212,6 +236,7 @@ let watching = false;
 function watchNetwork() {
   if (watching) return;
   watching = true;
+  watchTouches();
   window.addEventListener('online', connect);
   document.addEventListener('visibilitychange', checkLine);
   setInterval(checkLine, PING_EVERY);

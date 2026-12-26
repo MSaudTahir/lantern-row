@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { MAX_PLAYERS, PACKS } from '@shared/cards.js';
 import { useAppStore, useWaiting } from '../store/useAppStore.js';
@@ -7,6 +8,7 @@ import { money } from '../packs/active.js';
 import PackPicker from '../packs/PackPicker.jsx';
 import Avatar from '../ui/Avatar.jsx';
 import Spinner from '../ui/Spinner.jsx';
+import InviteSheet from '../ui/InviteSheet.jsx';
 import Icon from '../ui/Icon.jsx';
 
 const SET_OPTIONS = [2, 3, 4];
@@ -19,6 +21,7 @@ export default function LobbyScreen() {
   const pushToast = useAppStore((s) => s.pushToast);
 
   const connected = useAppStore((s) => s.connected);
+  const [inviting, setInviting] = useState(false);
   const starting = useWaiting('start');
   const leaving = useWaiting('leaveRoom', 'closeRoom');
 
@@ -34,6 +37,7 @@ export default function LobbyScreen() {
 
   return (
     <div className="screen lobby-screen">
+      <AnimatePresence>{inviting && <InviteSheet code={lobby.roomId} onClose={() => setInviting(false)} />}</AnimatePresence>
       {!connected && <div className="away-bar" role="status"><Spinner /><span>Reconnecting…</span></div>}
       <div className="lobby-body scroll-y">
         <motion.section className="glass" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }}>
@@ -42,6 +46,7 @@ export default function LobbyScreen() {
             {lobby.roomId.split('').map((ch, i) => <span key={i} className="code-tile">{ch}</span>)}
             <span className="code-copy">tap to copy</span>
           </button>
+          <button className="btn block invite-btn" onClick={() => setInviting(true)}><Icon name="share" size={17} /> Invite friends</button>
           <p className="lobby-open">
             <Icon name={lobby.isPublic ? 'globe' : 'lock'} size={14} />{' '}
             {lobby.isPublic ? 'Anyone can join' : 'Code only'}

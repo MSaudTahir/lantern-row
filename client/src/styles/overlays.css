@@ -74,3 +74,38 @@
 .turn-banner { position: fixed; left: 0; top: 0; padding: 9px 30px 11px; white-space: nowrap; font-size: clamp(1.5rem, 5vw, 2.1rem); font-weight: 900; line-height: 1.1; color: var(--ink-btn); background: var(--gold-2); border: 3px solid var(--line); border-radius: var(--radius-md); box-shadow: 0 5px 0 var(--line), 0 16px 30px rgba(0,0,0,0.4); }
 .turn-token { width: 20px; height: 20px; margin: -10px 0 0 -10px; border-radius: 50%; background: var(--gold-2); border: 3px solid var(--line); }
 .flying-shadow { position: fixed; left: 0; top: 0; border-radius: 6%; background: #000; filter: blur(5px); }
+
+/* ---- faces ---- */
+.dock-me { position: relative; }
+.react-btn { position: relative; display: block; width: 100%; padding: 0; background: none; border: 0; border-radius: 50%; cursor: pointer; }
+.react-hint { position: absolute; right: -5px; bottom: -4px; line-height: 0; }
+.react-pop { position: absolute; left: 0; bottom: calc(100% + 18px); z-index: 300; width: max-content; max-width: calc(100vw - 20px); padding: 10px; background: var(--panel); border-radius: var(--radius-md); box-shadow: var(--sheet); }
+.react-to { display: flex; gap: 6px; margin-bottom: 9px; overflow-x: auto; }
+.react-to button { display: flex; align-items: center; gap: 5px; flex: none; min-height: 34px; padding: 4px 10px; font: inherit; font-size: 0.8rem; font-weight: 700; color: var(--ink); background: var(--well); border: 2px solid transparent; border-radius: var(--radius-pill); cursor: pointer; }
+.react-to button span { max-width: 74px; overflow: hidden; text-overflow: ellipsis; }
+.react-to button.on { border-color: var(--gold-2); }
+.face-row { display: grid; grid-template-columns: repeat(8, auto); gap: 4px; justify-content: center; }
+.face-row button { display: grid; place-items: center; width: 46px; height: 46px; padding: 0; background: none; border: 0; border-radius: 50%; cursor: pointer; transition: transform 0.12s, opacity 0.12s; }
+.face-row button:active { transform: scale(0.88); }
+html:not(.touch) .face-row button:hover { transform: scale(1.12); }
+.face-row button:disabled { opacity: 0.45; }
+@media (max-width: 440px) { .face-row { grid-template-columns: repeat(4, 58px); } .face-row button { width: 58px; } }
+.face-layer { position: fixed; inset: 0; z-index: 670; pointer-events: none; overflow: hidden; }
+.sent-face { position: absolute; width: 54px; height: 54px; }
+.sent-face { display: grid; justify-items: center; will-change: transform, opacity; } /* its own layer, or Safari leaves streaks of shadow behind it */
+.sent-face .face { border-radius: 50%; box-shadow: 0 5px 0 rgba(0,0,0,0.35); }
+.sent-face b { position: absolute; top: calc(100% - 7px); width: max-content; padding: 1px 8px; font-size: 0.72rem; background: var(--paper); color: #14192b; border: 2px solid var(--line); border-radius: var(--radius-pill); }
+
+/* ---- someone is waiting for you ---- */
+.away-bar.calling { background: var(--gold-2); border-width: 3px; padding: 11px 20px; font-size: 1.05rem; animation: call 0.5s 3; }
+@keyframes call { 20%, 60% { translate: -7px 0; } 40%, 80% { translate: 7px 0; } }
+
+/* ---- invite ---- */
+.invite { align-items: center; gap: 10px; text-align: center; }
+.invite header { display: flex; align-items: center; justify-content: space-between; width: 100%; }
+.invite header h2 { margin: 0; }
+.invite .qr { width: min(240px, 60vw, 38dvh); aspect-ratio: 1; flex: none; border-radius: var(--radius-sm); }
+.invite p { margin: 0; font-size: 0.9rem; }
+.invite-link { max-width: 100%; padding: 8px 14px; overflow-wrap: anywhere; font-size: 0.86rem; background: var(--well); border-radius: var(--radius-sm); user-select: all; -webkit-user-select: all; }
+.invite .invite-warn { color: var(--gold-2); }
+.invite-btn { margin-top: 14px; }

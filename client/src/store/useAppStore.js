@@ -3,6 +3,7 @@ import { activatePack, cardById } from '../packs/active.js';
 import { loadPack, packReady } from '../packs/index.js';
 import { create } from 'zustand';
 import { ICONS } from '@shared/icons.js';
+import { takeInvite } from '../net/invite.js';
 import { readProfile, writeProfile } from './profile.js';
 
 function readPref(key, fallback) {
@@ -73,6 +74,7 @@ export const useAppStore = create((set, get) => ({
   setSaved: (saved) => set({ saved }),
   wantsSaving: readPref('md-save', 'on') === 'on',
   setWantsSaving: (v) => { writePref('md-save', v ? 'on' : 'off'); set({ wantsSaving: v }); },
+  invited: takeInvite(), // the code in the link this page was opened with, until it is used
   opened: false, // the opening has finished or was skipped
 
   profile: readProfile(),
@@ -91,6 +93,11 @@ export const useAppStore = create((set, get) => ({
   handOrder: [],        // client-side hand ordering, so players can rearrange their hand
   targeting: null,      // on-table action in progress — see lib/targeting.js
   viewCardId: null,     // card being inspected full-screen
+
+  idle: null,           // how long the table has waited: { since, nudged: { pid, by, at }, dozing }, in our own time
+  setIdle: (idle) => set({ idle }),
+  reaction: null,       // the last face sent: { key, pid, face, to }
+  setReaction: (r) => set((s) => ({ reaction: { ...r, key: (s.reaction?.key || 0) + 1 } })),
 
   toasts: [],
   modal: null,          // the question being asked, see ui/ask.js

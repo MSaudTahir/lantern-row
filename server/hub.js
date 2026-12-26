@@ -7,6 +7,8 @@
 // optional; with it, a connection that has a `device` id is remembered between visits.
 import { deckFor, isPack, MAX_PLAYERS } from '../shared/cards.js';
 import { ICONS } from '../shared/icons.js';
+import { REACTIONS } from '../shared/reactions.js';
+import { awaited, DOZE_AFTER, NUDGE_AFTER, SKIP_AFTER } from '../shared/turn.js';
 import { createGame, reduce, DEFAULT_RULES } from './game.js';
 import { viewFor } from './view.js';
 import { sweepRooms } from './rooms.js';
@@ -17,6 +19,7 @@ const MAX_MESSAGE = 4096;      // the longest real move is a few hundred charact
 const BURST = 40;              // messages a connection may send at once,
 const PER_SECOND = 10;         // and how fast that allowance comes back
 const AWAY_MS = 60 * 1000;     // how long someone must be gone before the table may play on without them
+const REACT_EVERY = 1200;      // one face at a time
 const WRONG_CODES = 10;        // guesses at a private room before a connection stops being heard
 
 const bytes = (n) => crypto.getRandomValues(new Uint8Array(n));
@@ -58,11 +61,19 @@ export function createHub({ save = () => {}, drop = () => {}, now = Date.now, pl
   function broadcastViews(room) {
     for (const p of room.players) {
       room.sockets.get(p.id)?.send({
-        type: 'view', view: viewFor(room.gameState, p.id), connected: connectedMapFor(room), icons: Object.fromEntries(room.players.map((q) => [q.id, q.icon])), hostId: room.hostId, roomId: room.id,
+        type: 'view', view: viewFor(room.gameState, p.id), connected: connectedMapFor(room), icons: Object.fromEntries(room.players.map((q) => [q.id, q.icon])), hostId: room.hostId, roomId: room.id, idle: idleFor(room),
       });
     }
     room.gameState.events = []; // consumed: a later re-broadcast (a reconnect, say) must not replay them
   }
+
+  // How long the table has been waiting, as times ago: no two clocks agree.
+  function idleFor({ quiet, players: seated }) {
+    const { since, nudged } = quiet;
+    return { ago: now() - since, nudged: nudged && { pid: nudged.pid, by: nudged.by, ago: now() - nudged.at }, dozing: seated.filter((p) => p.dozing).map((p) => p.id) };
+  }
+  const tellAll = (room, msg) => { for (const p of room.players) room.sockets.get(p.id)?.send(msg); };
+  const tellIdle = (room) => tellAll(room, { type: 'idle', idle: idleFor(room) });
 
   const broadcast = (room) => (room.phase === 'lobby' ? broadcastLobby(room) : broadcastViews(room));
 
@@ -151,6 +162,8 @@ export function createHub({ save = () => {}, drop = () => {}, now = Date.now, pl
   // One move, by a player or on their behalf.
   function play(room, pid, msg) {
     room.gameState = reduce(room.gameState, pid, msg);
+    room.quiet = { since: now(), nudged: null };
+    if (msg.type !== 'skip' && msg.type !== 'leave') delete playerIn(room, pid).dozing;
     const over = room.gameState.phase === 'over';
     if (over) room.phase = 'over';
     return over;
@@ -169,6 +182,8 @@ export function createHub({ save = () => {}, drop = () => {}, now = Date.now, pl
     if (room.players.length < 2) throw new Error('Need at least 2 players');
     room.gameState = createGame(room.players.map((p) => ({ id: p.id, name: p.name })), undefined, room.rules, room.pack);
     room.phase = 'playing';
+    room.quiet = { since: now(), nudged: null };
+    for (const p of room.players) delete p.dozing;
     broadcastViews(room);
   }
 
@@ -206,6 +221,7 @@ export function createHub({ save = () => {}, drop = () => {}, now = Date.now, pl
     isPublic: true,        // private rooms are still joinable by code, just hidden from the list
     rules: { ...DEFAULT_RULES },
     pack: deckFor().id,    // names and art only, never rules
+    quiet: { since: now(), nudged: null }, // since the last move, and who has been nudged: { pid, by, at }
     emptySince: null,      // when the last player left, for the abandoned-room sweep
     ...extra,
   });
@@ -214,6 +230,14 @@ export function createHub({ save = () => {}, drop = () => {}, now = Date.now, pl
 
   function hostOnly(conn, room, what) {
     if (conn.pid !== room.hostId) throw new Error(`Only the host can ${what}`);
+  }
+
+  function waitedFor(conn, room, pid) {
+    if (room.phase !== 'playing') throw new Error('Game is not in progress');
+    const slow = playerIn(room, pid);
+    if (!slow || pid === conn.pid || !awaited(room.gameState).includes(pid)) throw new Error('Nobody is waiting for them any more');
+    if (!room.connected.get(pid)) throw new Error(`${slow.name} lost connection`);
+    return slow;
   }
 
   // Before a room: these work from the home screen.
@@ -283,6 +307,42 @@ export function createHub({ save = () => {}, drop = () => {}, now = Date.now, pl
       const wait = Math.ceil((gone.awaySince + AWAY_MS - now()) / 1000);
       if (wait > 0) throw new Error(`Give ${gone.name} ${wait} more second${wait === 1 ? '' : 's'}`);
       leaveTable(room, gone.id);
+    },
+
+    // Someone who is here but not playing: first a nudge, then, without an answer, their go is skipped.
+    nudge(conn, room, msg) {
+      const slow = waitedFor(conn, room, msg.pid);
+      if (room.quiet.nudged) return;
+      if (now() - room.quiet.since < NUDGE_AFTER) throw new Error(`Give ${slow.name} a little longer`);
+      room.quiet.nudged = { pid: slow.id, by: conn.pid, at: now() };
+      tellIdle(room);
+    },
+    skip(conn, room, msg) {
+      const slow = waitedFor(conn, room, msg.pid);
+      const { since, nudged } = room.quiet;
+      const ready = slow.dozing ? now() - since >= DOZE_AFTER : nudged?.pid === slow.id && now() - nudged.at >= SKIP_AFTER;
+      if (!ready) throw new Error(`Give ${slow.name} a little longer`);
+      const over = play(room, slow.id, { type: 'skip' });
+      slow.dozing = true;
+      broadcastViews(room);
+      if (over) quietly(() => countGame(room));
+    },
+    here(conn, room) {
+      const p = playerIn(room, conn.pid);
+      if (room.phase !== 'playing' || (!p.dozing && room.quiet.nudged?.pid !== p.id)) return;
+      delete p.dozing;
+      if (awaited(room.gameState).includes(p.id)) room.quiet = { since: now(), nudged: null };
+      tellIdle(room);
+    },
+
+    // A face for everyone, or for one player. Everyone sees it; nothing is kept.
+    react(conn, room, msg) {
+      if (!REACTIONS.includes(msg.face)) throw new Error('Unknown reaction');
+      const meter = meters.get(conn);
+      if (now() - (meter.reacted ?? -Infinity) < REACT_EVERY) return;
+      meter.reacted = now();
+      const to = msg.to !== conn.pid && playerIn(room, msg.to)?.id;
+      tellAll(room, { type: 'reaction', pid: conn.pid, face: msg.face, to: to || null });
     },
 
     closeRoom(conn, room) {
@@ -394,9 +454,9 @@ export function createHub({ save = () => {}, drop = () => {}, now = Date.now, pl
   /* ---------- keeping rooms ---------- */
 
   function record(room) {
-    const { id, players, hostId, phase, gameState, isPublic, rules, pack, emptySince } = room;
+    const { id, players, hostId, phase, gameState, isPublic, rules, pack, quiet, emptySince } = room;
     const own = [...tokens].filter(([, e]) => e.roomId === id).map(([token, e]) => [token, e.pid]);
-    return { id, players, hostId, phase, gameState, isPublic, rules, pack, emptySince, tokens: own };
+    return { id, players, hostId, phase, gameState, isPublic, rules, pack, quiet, emptySince, tokens: own };
   }
 
   function keep(roomId) {
@@ -424,6 +484,7 @@ export function createHub({ save = () => {}, drop = () => {}, now = Date.now, pl
         conn.send({ type: 'error', msg: err.message || 'Invalid move' });
         return;
       }
+      if (msg.type === 'react') return; // nothing changed
       keep(before);
       if (conn.roomId !== before) keep(conn.roomId);
     },

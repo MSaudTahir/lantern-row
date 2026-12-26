@@ -3,6 +3,7 @@ import { COLORS, ACTION_NAMES, cardById, money } from '../packs/active.js';
 import { MONEY_PENDING, rentAmount } from './targeting.js';
 import Icon from '../ui/Icon.jsx';
 import Avatar from '../ui/Avatar.jsx';
+import { ReactButton } from './Reactions.jsx';
 import Goal from '../table/Goal.jsx';
 import { bankTotal } from '../table/bank.js';
 
@@ -165,7 +166,7 @@ export default function ActionBar({
     const turnPlayer = view.players.find((p) => p.id === view.turn);
     body = (
       <>
-        <Status label={`${turnPlayer?.name}'s turn`} tone="idle" me={me} rules={view.rules} />
+        <Status label={turnPlayer ? `${turnPlayer.name}'s turn` : 'Game over'} tone="idle" me={me} rules={view.rules} />
         <span className="turn-of"><PlayRing icon={icons?.[view.turn]} left={view.playsLeft} live /></span>
       </>
     );
@@ -191,7 +192,7 @@ export default function ActionBar({
         )}
       </AnimatePresence>
     <div className={`action-dock${myTurn ? ' mine' : ''}${targeting || resp ? ' asking' : ''}${crowded ? ' crowded' : ''}`}>
-      <span className="dock-me"><PlayRing icon={icons?.[view.you]} left={playsLeft} live={myTurn} sending={sending} /></span>
+      <ReactButton view={view} icons={icons}><PlayRing icon={icons?.[view.you]} left={playsLeft} live={myTurn} sending={sending} /></ReactButton>
       <AnimatePresence mode="wait">
         <motion.div
           className={`action-bar${targeting || resp ? ' active' : ''}`}

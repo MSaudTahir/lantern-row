@@ -295,3 +295,66 @@ test('another game starts at once, with the next player going first', () => {
   assert.equal(ann.last('view').view.turn, ben.pid);
   assert.equal(ann.last('view').view.turnNo, 1);
 });
+
+test('someone who is here but not playing is nudged, then skipped, and keeps their seat', () => {
+  const { hub, ann, ben, cat, tick } = threePlaying();
+  const try_ = (conn, type, pid) => { conn.got.length = 0; say(hub, conn, { type, pid }); return conn.last('error')?.msg; };
+  assert.match(try_(ben, 'nudge', ann.pid), /longer/);
+  assert.match(try_(ben, 'nudge', cat.pid), /Nobody is waiting/);
+  assert.match(try_(ann, 'nudge', ann.pid), /Nobody is waiting/);
+  tick(26000);
+  assert.match(try_(ben, 'skip', ann.pid), /longer/, 'never without a nudge');
+  assert.equal(try_(ben, 'nudge', ann.pid), undefined);
+  assert.deepEqual(ann.last('idle').idle.nudged, { pid: ann.pid, by: ben.pid, ago: 0 });
+  tick(15000);
+  assert.match(try_(cat, 'skip', ann.pid), /longer/);
+
+  // A touch is enough to say you are there, and the wait starts over.
+  say(hub, ann, { type: 'here' });
+  tick(6000);
+  assert.match(try_(cat, 'skip', ann.pid), /longer/);
+  tick(20000); try_(cat, 'nudge', ann.pid); tick(21000);
+  assert.equal(try_(cat, 'skip', ann.pid), undefined);
+  const { view, idle } = cat.last('view');
+  assert.equal(view.turn, ben.pid);
+  assert.equal(view.players.length, 3);
+  assert.deepEqual(idle.dozing, [ann.pid]);
+
+  // Next time round there is no need to nudge first, until they show up.
+  say(hub, ben, { type: 'endTurn' }); say(hub, cat, { type: 'endTurn' });
+  assert.match(try_(ben, 'skip', ann.pid), /longer/);
+  tick(10000);
+  assert.equal(try_(ben, 'skip', ann.pid), undefined);
+  say(hub, ann, { type: 'here' });
+  assert.deepEqual(ann.last('idle').idle.dozing, []);
+});
+
+test('nudges survive a restart, and someone who is gone is not skipped', () => {
+  const { hub, make, saved, ann, ben, tick } = threePlaying();
+  tick(26000);
+  say(hub, ben, { type: 'nudge', pid: ann.pid });
+  tick(21000);
+  const next = make();
+  next.restore([...saved.values()]);
+  next.adopt(ann); next.adopt(ben);
+  next.close(ann);
+  const pid = ann.last('joined').pid;
+  say(next, ben, { type: 'skip', pid });
+  assert.match(ben.last('error').msg, /lost connection/);
+  join(next, { type: 'reconnect', token: ann.last('joined').token });
+  say(next, ben, { type: 'skip', pid });
+  assert.equal(ben.last('view').view.turn, ben.pid);
+});
+
+test('faces reach the table, one at a time, and only ones we draw', () => {
+  const { hub, ann, ben, cat, tick } = threePlaying();
+  say(hub, ann, { type: 'react', face: 'laugh', to: ben.pid });
+  assert.deepEqual(cat.last('reaction'), { type: 'reaction', pid: ann.pid, face: 'laugh', to: ben.pid });
+  say(hub, ann, { type: 'react', face: 'cry' });
+  assert.equal(cat.last('reaction').face, 'laugh');
+  tick(1300);
+  say(hub, ann, { type: 'react', face: 'cry', to: 'nobody' });
+  assert.equal(cat.last('reaction').to, null);
+  say(hub, ann, { type: 'react', face: '<b>' });
+  assert.match(ann.last('error').msg, /Unknown reaction/);
+});

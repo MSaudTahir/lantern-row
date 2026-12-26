@@ -5,9 +5,10 @@ import { useAppStore, waitingOn } from '../store/useAppStore.js';
 import { leaveRoom, send } from '../net/connection.js';
 import { ask } from '../ui/ask.js';
 import { useAttention, useScreenOn } from '../ui/attention.js';
+import Reactions from '../game/Reactions.jsx';
 import AwayBar from '../game/AwayBar.jsx';
 import { sortHand } from '../game/sortHand.js';
-import { suggestPayment, togglePayment } from '../game/payment.js';
+import { suggestPayment, togglePayment } from '@shared/payment.js';
 import { showTurn } from '../table/turns.js';
 import { clearFlights, dealHands, eventCardIds, isOpening, reducedMotion, runFlights } from '../table/flight.js';
 import { runMoments } from '../table/moments.js';
@@ -493,6 +494,7 @@ function Table() {
   const overlays = (
     <>
       <CardViewer id={viewCardId} onClose={() => setViewCardId(null)} />
+      <Reactions view={view} />
       {stencils}
     </>
   );

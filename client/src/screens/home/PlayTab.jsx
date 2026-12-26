@@ -12,7 +12,7 @@ import Faves from './Faves.jsx';
 import { lastGame } from './story.js';
 
 // `asMe(fn)` runs fn once you have a name, asking for one first if need be.
-export default function PlayTab({ asMe, online, onCards }) {
+export default function PlayTab({ startCode, asMe, online, onCards }) {
   const roomList = useAppStore((s) => s.roomList);
   const connected = useAppStore((s) => s.connected);
   const packId = useAppStore((s) => s.packId);
@@ -22,7 +22,7 @@ export default function PlayTab({ asMe, online, onCards }) {
   const asked = useAppStore((s) => waitingOn(s)?.msg);
   const hosting = asked?.type === 'hostGame';
   const joining = asked?.type === 'joinRoom' && asked.roomId;
-  const [code, setCode] = useState('');
+  const [code, setCode] = useState(startCode);
   const [isPublic, setIsPublic] = useState(true);
   const codeBox = useRef(null);
 

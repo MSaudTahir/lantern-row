@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { buildDeck, cardById } from '../shared/cards.js';
-import { suggestPayment, togglePayment } from '../client/src/game/payment.js';
+import { suggestPayment, togglePayment } from '../shared/payment.js';
 
 const deck = buildDeck();
 const cash = (value, nth = 0) => deck.filter((id) => cardById(id).kind === 'money' && cardById(id).value === value)[nth];

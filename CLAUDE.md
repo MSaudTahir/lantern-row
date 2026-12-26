@@ -104,6 +104,8 @@ one-page POSIX shell helpers: `scripts/run.sh` (run a file with the caller's run
   box on every card and fails loudly on overflow, overlap, or text hidden behind a shape.
 - The engine refuses every illegal move (74 throws in `server/game.js`); `test/illegal.test.js`
   pins the important ones. The client only ever offers legal choices as a convenience.
+- Invite links, nudging and skipping, and faces are in §29 (Friends). `shared/turn.js` says who the table waits for and
+  for how long; `skip` reaches `reduce` only through the hub. Check with `scripts/checks/friends-test.mjs`.
 - Anything that waits on the network shows it: `ui/Spinner.jsx`, `useWaiting` for the button that asked, `useDeckStatus` for
   decks (§29, Waiting). Check with `scripts/checks/waiting-test.mjs`.
 - Ask before anything final with `ask()` from `client/src/ui/ask.js`, not `confirm()`.

@@ -2,6 +2,8 @@
 // createGame(playerIds, seed?) -> state
 // reduce(state, pid, msg) -> new state (throws Error on illegal move)
 
+import { suggestPayment } from '../shared/payment.js';
+import { awaited } from '../shared/turn.js';
 import { buildDeck, cardById, shuffle, makeRng, isProperty, canBeColor, canBuildOn, rentFor, COLORS, deckFor } from '../shared/cards.js';
 
 const HAND_LIMIT = 7;
@@ -725,6 +727,31 @@ function handleLeave(state, pid) {
   } else if (state.turn === pid) startTurn(state, nextId);
 }
 
+// The others stop waiting for someone: whatever they were being asked is settled the plain way, or
+// their turn ends. They keep their seat. Only the hub sends this, once they have had fair warning.
+function handleSkip(state, pid) {
+  if (!awaited(state).includes(pid)) throw new Error('Nobody is waiting for them');
+  const player = findPlayer(state, pid);
+  pushEvent(state, { type: 'skipped', pid });
+  if (state.pending) {
+    const { type, amount, targets } = state.pending;
+    const owes = ['rent', 'birthday', 'debtCollector'].includes(type);
+    for (const targetId of Object.keys(targets)) {
+      if (!state.pending || activeResponder(state.pending, targetId) !== pid) continue;
+      if (targetId === pid && owes) handleRespond(state, pid, { action: 'pay', cardIds: suggestPayment(player, amount) });
+      else handleRespond(state, pid, { action: 'accept', targetId });
+    }
+    return;
+  }
+  const over = player.hand.length - HAND_LIMIT;
+  if (over > 0) {
+    // Money goes first, then actions, then property, the cheapest of each.
+    const keep = (id) => ({ money: 0, property: 200 }[cardById(id).kind] ?? 100) + cardById(id).value;
+    handleDiscard(state, pid, { cardIds: [...player.hand].sort((a, b) => keep(a) - keep(b)).slice(0, over) });
+  }
+  handleEndTurn(state, pid);
+}
+
 // --- main reducer -------------------------------------------------------------
 
 const HANDLERS = {
@@ -743,6 +770,7 @@ const HANDLERS = {
   respond: handleRespond,
   discard: handleDiscard,
   leave: handleLeave,
+  skip: handleSkip,
 };
 
 export function reduce(stateIn, pid, msg) {

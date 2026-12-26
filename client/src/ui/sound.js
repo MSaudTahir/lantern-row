@@ -86,6 +86,8 @@ const SOUNDS = {
   party: (t) => { puff(t, 1200, 0.09, { gain: 0.32 }); tune(t + 0.08, [523, 659, 784, 1047], 0.08, 0.2, { type: 'triangle', gain: 0.12 }); },
   no: (t) => { tone(t, 196, 0.16, { type: 'square', gain: 0.1 }); tone(t + 0.17, 147, 0.34, { type: 'square', gain: 0.1 }); puff(t, 300, 0.1, { gain: 0.3 }); },
   full: (t) => { tune(t, [523, 659, 784, 1047, 1319], 0.075, 0.32, { type: 'triangle', gain: 0.13 }); },
+  face: (t) => { tone(t, 380, 0.09, { to: 760, type: 'triangle', gain: 0.13 }); },
+  nudge: (t) => { [0, 0.3].forEach((d) => tune(t + d, [988, 740], 0.1, 0.16, { type: 'square', gain: 0.07 })); },
   myturn: (t) => { tune(t, [587, 880], 0.13, 0.4, { gain: 0.16 }); },
   win: (t) => { tune(t, [523, 523, 523, 698, 880, 1047], 0.14, 0.4, { type: 'triangle', gain: 0.16 }); [698, 880, 1047].forEach((f) => tone(t + 0.95, f, 1.3, { type: 'triangle', gain: 0.1 })); },
   lose: (t) => { tune(t, [440, 392, 349, 294], 0.19, 0.4, { type: 'triangle', gain: 0.13 }); },
@@ -93,7 +95,7 @@ const SOUNDS = {
 
 // `after` is in milliseconds, so a sound can be lined up with the moment a card lands.
 export function play(name, after = 0) {
-  if (!on || !ctx || ctx.state !== 'running' || document.hidden) return;
+  if (!on || !ctx || ctx.state !== 'running' || (document.hidden && name !== 'nudge')) return;
   SOUNDS[name]?.(ctx.currentTime + 0.005 + after / 1000);
 }
 

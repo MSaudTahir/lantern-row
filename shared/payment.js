@@ -1,6 +1,6 @@
 // What to hand over when you owe money. The tray opens with this already picked, so paying is
 // usually one press: your bank first, then loose cards, and a finished set only if nothing else will do.
-import { cardById, COLORS } from '../../../shared/cards.js';
+import { cardById, COLORS } from './cards.js';
 
 const worth = (ids) => ids.reduce((t, id) => t + cardById(id).value, 0);
 

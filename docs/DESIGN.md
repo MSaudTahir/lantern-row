@@ -1028,3 +1028,11 @@ Every wait shows something, and a wait too short to notice shows nothing (the si
 - **Moves**: `send` remembers what was asked in `sent` until a new view, lobby or error comes back. Read it through `waitingOn` / `useWaiting`. The same message is not sent twice meanwhile. After 1.5 s the bar at the top says so, after 4 s the line is tested, after 12 s you may press again. Housekeeping messages are listed in `QUIET`.
 - **Lost line**: `connected` turns true only once the server has put you back in your seat. Until then cards and End turn do nothing, and an automatic answer that was lost is given again.
 - `scripts/checks/waiting-test.mjs` holds requests and socket messages up to test all of this.
+
+### Friends
+
+- **Invites**: `/?join=CODE` seats you at that table, after asking for a name if there is none. `net/invite.js` takes the code out of the address at once, so a reload doesn't join again. If you still have a seat elsewhere you go back to it and are told so. `ui/qr.js` draws the QR code itself (byte mode, level M, versions 1 to 6, so 106 bytes at most; longer addresses get no code). On localhost the sheet warns that the link is of no use to others.
+- **Slow players**: `room.quiet` holds when the last move was and who has been nudged. After 25 s without a move anyone may `nudge` whoever the table waits for (`awaited` in `shared/turn.js`); 20 s later anyone may `skip` them. Any touch sends `here`, which starts the wait over, so nobody who is really there gets skipped. Someone skipped is `dozing` until they touch the screen, and can then be skipped after 10 s with no nudge. They always keep their seat.
+- **What a skip does** (`handleSkip`): an answer they owe is given the plain way, paying with the same choice the tray suggests (`shared/payment.js`); on their own turn they discard down to seven, money first, and the turn ends.
+- **Times** go out as "how long ago" (`idle` on every view, and its own `idle` message), because no two clocks agree.
+- **Faces**: ids in `shared/reactions.js`, drawings in `ui/Face.jsx`. `react` is passed on to the whole room and never stored; one every 1.2 s for each player. Your own picture in the bar opens them, and they are on the winner's screen too.

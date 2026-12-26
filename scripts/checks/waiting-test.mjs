@@ -117,7 +117,7 @@ async function line() {
   await ann.waitForSelector('.scene3d');
   await sleep(3200);
 
-  lag = 2400;
+  lag = 3600;
   // Money, or a property of one colour: both play with two taps. Put last, where nothing covers it.
   const id = await store(ann, (s) => {
     const hand = s.view.players.find((p) => p.id === s.view.you).hand;
@@ -138,7 +138,7 @@ async function line() {
     check('one that takes long says so', true);
     await tapTwice();
     await ann.waitForFunction((n) => window.__mdStore.getState().view.playsLeft === n - 1, plays);
-    await sleep(2700);
+    await sleep(3900);
     check('pressing again in the meantime plays it once', await store(ann, (s) => s.view.playsLeft) === plays - 1 && await ann.locator('.toast').count() === 0, await ann.locator('.toast').allInnerTexts());
     check('and the sign goes when it lands', await ann.locator('.sending').count() === 0);
   }

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { motion } from 'framer-motion';
 import { cardById, COLORS, money } from '../packs/active.js';
-import { payables } from './payment.js';
+import { payables } from '@shared/payment.js';
 import InspectCard from '../cards/InspectCard.jsx';
 import Icon from '../ui/Icon.jsx';
 

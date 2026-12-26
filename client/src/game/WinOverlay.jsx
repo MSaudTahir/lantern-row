@@ -7,6 +7,7 @@ import { play as sound } from '../ui/sound.js';
 import { COLORS } from '../packs/active.js';
 import { inkOn } from '../cards/cardArt.js';
 import { doneSets } from '../table/Goal.jsx';
+import { FaceRow } from './Reactions.jsx';
 import Avatar from '../ui/Avatar.jsx';
 import Spinner from '../ui/Spinner.jsx';
 import Icon from '../ui/Icon.jsx';
@@ -97,6 +98,7 @@ export default function WinOverlay() {
             {winInfo.name} wins!
           </motion.h1>
           {winner && <div className="win-sets">{doneSets(winner).map((s, i) => <span key={i} style={{ background: COLORS[s.color].hex, color: inkOn(COLORS[s.color].hex) }}>{COLORS[s.color].name}</span>)}</div>}
+          {here > 1 && <FaceRow />}
           <div className="win-next">
             {myPid === hostId && here > 1 && <button className="btn big" disabled={!connected || again} onClick={() => send({ type: 'rematch' })}>{again && <Spinner />} Play again</button>}
             {myPid === hostId && <button className={here > 1 ? 'btn ghost' : 'btn big'} disabled={!connected || again} onClick={() => send({ type: 'restart' })}>Back to the waiting room</button>}

@@ -4,6 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { ACTION_NAMES, buildDeck } from '../shared/cards.js';
 import { createGame, reduce } from '../server/game.js';
+import { awaited } from '../shared/turn.js';
 import { decide } from '../scripts/lib/brain.mjs';
 
 const ALL = buildDeck().sort().join();
@@ -37,4 +38,24 @@ test('scripted games are legal, keep all 106 cards, finish, and use every action
   assert.ok(finished >= games * 0.95, `only ${finished} of ${games} games finished`);
   const missing = Object.keys(ACTION_NAMES).filter((a) => !used.has(a === 'justSayNo' ? 'jsn' : a));
   assert.deepEqual(missing, []);
+});
+
+test('skipping whoever is slow never breaks a game', () => {
+  let skipped = 0;
+  for (let seed = 1; seed <= 40; seed++) {
+    let state = createGame(Array.from({ length: 2 + (seed % 4) }, (_, i) => ({ id: `p${i}`, name: `P${i}` })), seed);
+    for (let move = 0; move < 600 && state.phase === 'playing'; move++) {
+      const slow = awaited(state)[move % awaited(state).length];
+      const view = { ...state, you: slow, players: state.players.map((x) => (x.id === slow ? x : { ...x, hand: [] })) };
+      const skip = (move * 7 + seed) % 5 === 0;
+      if (skip) skipped++;
+      const msg = skip ? { type: 'skip' } : decide(view);
+      assert.ok(msg, `seed ${seed}: the one awaited has nothing to do`);
+      state = reduce(state, slow, msg);
+      assert.equal(cardsIn(state), ALL, `seed ${seed}: cards went missing after ${JSON.stringify(msg)}`);
+      assert.ok(state.pending || state.players.every((p) => p.id === state.turn || p.hand.length <= 7));
+    }
+  }
+  assert.ok(skipped > 200);
+  assert.throws(() => reduce(createGame([{ id: 'a', name: 'A' }, { id: 'b', name: 'B' }], 1), 'b', { type: 'skip' }), /Nobody is waiting/);
 });
